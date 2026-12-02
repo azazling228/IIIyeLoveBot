@@ -37,6 +37,9 @@ from database import (
     get_messages,
     get_next_profile,
     get_user,
+    get_user_ban,
+    get_admin_reports,
+    get_active_user_bans,
     get_profile_photo_ids,
     get_connection,
     get_quiz_best_result,
@@ -52,15 +55,18 @@ from database import (
     is_blocked,
     message_matches_banned_words,
     mark_messages_read,
+    delete_report,
     delete_match,
     delete_user,
     remove_like,
+    remove_user_ban,
     reset_views,
     update_profile_active,
     update_profile_preferences,
     update_search_settings,
     update_profile_fields,
     update_message_media_file_id,
+    set_user_ban,
 )
 from quiz_data import QUESTIONS, quiz_title
 
@@ -71,6 +77,15 @@ MAX_INIT_DATA_AGE = 60 * 60 * 24
 MAX_CHAT_MESSAGE_LENGTH = 3900
 MAX_CHAT_MEDIA_SIZE = 20 * 1024 * 1024
 MAX_QUIZ_QUESTIONS = len(QUESTIONS)
+ADMIN_BAN_DURATIONS = {
+    "1h": timedelta(hours=1),
+    "7h": timedelta(hours=7),
+    "1d": timedelta(days=1),
+    "3d": timedelta(days=3),
+    "7d": timedelta(days=7),
+    "30d": timedelta(days=30),
+    "forever": None,
+}
 _PUBLIC_FONT_PATHS = frozenset(
     {
         "/fonts/balsamiq-sans-bold-cyrillic.woff2",
@@ -326,6 +341,19 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             return _json_error("Telegram authorization expired. Reopen the app.", 401)
         request["telegram_user"] = telegram_user
         request["telegram_id"] = telegram_user["id"]
+        if request["telegram_id"] != admin_id:
+            ban = get_user_ban(request["telegram_id"])
+            if ban:
+                expires = (
+                    "навсегда"
+                    if not ban["expires_at"]
+                    else f"{ban['expires_at']} UTC"
+                )
+                reason = f" Причина: {ban['reason']}" if ban["reason"] else ""
+                return _json_error(
+                    f"Доступ к приложению и боту заблокирован до {expires}.{reason}",
+                    403,
+                )
         return await handler(request)
 
     app = web.Application(
@@ -451,6 +479,87 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
                 ),
             }
         )
+
+    def admin_only(request):
+        return request["telegram_id"] == admin_id
+
+    async def admin_reports(request):
+        if not admin_only(request):
+            return _json_error("Только администратор может просматривать жалобы.", 403)
+        return web.json_response(
+            {
+                "reports": [
+                    dict(report) for report in get_admin_reports()
+                ]
+            }
+        )
+
+    async def admin_dismiss_report(request):
+        if not admin_only(request):
+            return _json_error("Только администратор может обрабатывать жалобы.", 403)
+        try:
+            report_id = int(request.match_info["report_id"])
+        except ValueError:
+            return _json_error("Жалоба не найдена.", 404)
+        if not delete_report(report_id):
+            return _json_error("Жалоба уже закрыта или не найдена.", 404)
+        return web.json_response({"dismissed": True})
+
+    async def admin_bans(request):
+        if not admin_only(request):
+            return _json_error("Только администратор может просматривать баны.", 403)
+        return web.json_response(
+            {"bans": [dict(ban) for ban in get_active_user_bans()]}
+        )
+
+    async def admin_create_ban(request):
+        if not admin_only(request):
+            return _json_error("Только администратор может выдавать баны.", 403)
+        try:
+            payload = await request.json()
+        except (TypeError, json.JSONDecodeError):
+            return _json_error("Некорректные данные для бана.", 400)
+        if not isinstance(payload, dict):
+            return _json_error("Некорректные данные для бана.", 400)
+        telegram_id = payload.get("telegram_id")
+        duration = payload.get("duration")
+        reason = payload.get("reason", "")
+        if (
+            type(telegram_id) is not int
+            or telegram_id <= 0
+            or telegram_id == admin_id
+        ):
+            return _json_error("Укажи корректный Telegram ID пользователя.", 400)
+        if not isinstance(duration, str) or duration not in ADMIN_BAN_DURATIONS:
+            return _json_error("Выбран неизвестный срок бана.", 400)
+        if not isinstance(reason, str) or len(reason.strip()) > 500:
+            return _json_error("Причина может содержать до 500 символов.", 400)
+        user = get_user(telegram_id)
+        if not user:
+            return _json_error("Пользователь с таким Telegram ID не найден.", 404)
+        expires_at = ADMIN_BAN_DURATIONS[duration]
+        if expires_at is not None:
+            expires_at = (
+                datetime.now(timezone.utc) + expires_at
+            ).strftime("%Y-%m-%d %H:%M:%S")
+        set_user_ban(
+            telegram_id,
+            request["telegram_id"],
+            reason.strip(),
+            expires_at,
+        )
+        return web.json_response({"banned": True, "telegram_id": telegram_id})
+
+    async def admin_remove_ban(request):
+        if not admin_only(request):
+            return _json_error("Только администратор может снимать баны.", 403)
+        try:
+            telegram_id = int(request.match_info["telegram_id"])
+        except ValueError:
+            return _json_error("Пользователь не найден.", 404)
+        if not remove_user_ban(telegram_id):
+            return _json_error("Активный бан не найден.", 404)
+        return web.json_response({"unbanned": True})
 
     async def quiz_status(request):
         user_id = request["telegram_id"]
@@ -1359,6 +1468,15 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
     app.router.add_get("/legal", legal)
     app.router.add_get("/healthz", health)
     app.router.add_get("/api/me", me)
+    app.router.add_get("/api/admin/reports", admin_reports)
+    app.router.add_delete(
+        "/api/admin/reports/{report_id}", admin_dismiss_report
+    )
+    app.router.add_get("/api/admin/bans", admin_bans)
+    app.router.add_post("/api/admin/bans", admin_create_ban)
+    app.router.add_delete(
+        "/api/admin/bans/{telegram_id}", admin_remove_ban
+    )
     app.router.add_post("/api/location/suggest-city", suggest_city_from_location)
     app.router.add_delete("/api/location", delete_saved_location)
     app.router.add_get("/api/quiz", quiz_status)

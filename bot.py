@@ -4,7 +4,7 @@ import os
 import random
 from urllib.parse import urlsplit
 from dotenv import load_dotenv
-from aiogram import Bot, Dispatcher
+from aiogram import BaseMiddleware, Bot, Dispatcher
 from aiogram.filters import CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
@@ -24,6 +24,7 @@ from aiogram.utils.backoff import BackoffConfig
 from database import (
     init_database,
     get_user,
+    get_user_ban,
     create_user,
     get_next_profile,
     add_view,
@@ -86,6 +87,36 @@ if MINI_APP_URL:
 
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
+
+class UserBanMiddleware(BaseMiddleware):
+    async def __call__(self, handler, event, data):
+        telegram_event = getattr(event, "event", event)
+        sender = getattr(telegram_event, "from_user", None)
+        if sender and sender.id != BOT_ADMIN_ID:
+            ban = get_user_ban(sender.id)
+            if ban:
+                reason = f"\nПричина: {ban['reason']}" if ban["reason"] else ""
+                expiry = (
+                    f"до {ban['expires_at']} UTC"
+                    if ban["expires_at"]
+                    else "навсегда"
+                )
+                message = (
+                    f"🚫 Доступ к боту и приложению заблокирован {expiry}."
+                    f"{reason}"
+                )
+                if isinstance(telegram_event, Message):
+                    await telegram_event.answer(message)
+                elif isinstance(telegram_event, CallbackQuery):
+                    await telegram_event.answer(
+                        "Доступ заблокирован.",
+                        show_alert=True,
+                    )
+                return None
+        return await handler(event, data)
+
+
+dp.update.outer_middleware(UserBanMiddleware())
 
 def limit_caption(text, max_length=1024):
     return text[:max_length]

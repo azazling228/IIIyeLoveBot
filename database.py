@@ -245,6 +245,15 @@ def init_database():
                 ALTER TABLE reports
                 ADD COLUMN notified INTEGER NOT NULL DEFAULT 0
             """)
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS user_bans (
+                telegram_id INTEGER PRIMARY KEY,
+                banned_by INTEGER NOT NULL,
+                reason TEXT NOT NULL DEFAULT '',
+                expires_at TEXT,
+                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
 
         # ======================================
         # ИНДЕКСЫ
@@ -558,6 +567,14 @@ def find_profiles(
                   AND is_active = 1
                   AND age BETWEEN ? AND ?
                   AND NOT EXISTS (
+                      SELECT 1 FROM user_bans
+                      WHERE user_bans.telegram_id = users.telegram_id
+                        AND (
+                            user_bans.expires_at IS NULL
+                            OR datetime(user_bans.expires_at) > CURRENT_TIMESTAMP
+                        )
+                  )
+                  AND NOT EXISTS (
                       SELECT 1 FROM blocks
                       WHERE (blocker_id = ? AND blocked_id = users.telegram_id)
                          OR (blocker_id = users.telegram_id AND blocked_id = ?)
@@ -587,6 +604,14 @@ def find_profiles(
                   AND is_active = 1
                   AND gender = ?
                   AND age BETWEEN ? AND ?
+                  AND NOT EXISTS (
+                      SELECT 1 FROM user_bans
+                      WHERE user_bans.telegram_id = users.telegram_id
+                        AND (
+                            user_bans.expires_at IS NULL
+                            OR datetime(user_bans.expires_at) > CURRENT_TIMESTAMP
+                        )
+                  )
                   AND NOT EXISTS (
                       SELECT 1 FROM blocks
                       WHERE (blocker_id = ? AND blocked_id = users.telegram_id)
@@ -635,6 +660,14 @@ def get_next_profile(telegram_id, city, search_gender, age_min, age_max):
                   AND is_active = 1
                   AND age BETWEEN ? AND ?
                   AND NOT EXISTS (
+                      SELECT 1 FROM user_bans
+                      WHERE user_bans.telegram_id = users.telegram_id
+                        AND (
+                            user_bans.expires_at IS NULL
+                            OR datetime(user_bans.expires_at) > CURRENT_TIMESTAMP
+                        )
+                  )
+                  AND NOT EXISTS (
                       SELECT 1 FROM blocks
                       WHERE (blocker_id = ? AND blocked_id = users.telegram_id)
                          OR (blocker_id = users.telegram_id AND blocked_id = ?)
@@ -668,6 +701,14 @@ def get_next_profile(telegram_id, city, search_gender, age_min, age_max):
                   AND is_active = 1
                   AND gender = ?
                   AND age BETWEEN ? AND ?
+                  AND NOT EXISTS (
+                      SELECT 1 FROM user_bans
+                      WHERE user_bans.telegram_id = users.telegram_id
+                        AND (
+                            user_bans.expires_at IS NULL
+                            OR datetime(user_bans.expires_at) > CURRENT_TIMESTAMP
+                        )
+                  )
                   AND NOT EXISTS (
                       SELECT 1 FROM blocks
                       WHERE (blocker_id = ? AND blocked_id = users.telegram_id)
@@ -1292,6 +1333,113 @@ def mark_report_notified(reporter_id, reported_id):
             (reporter_id, reported_id),
         )
         connection.commit()
+    finally:
+        connection.close()
+
+def get_admin_reports():
+    connection = get_connection()
+    try:
+        return connection.execute(
+            """
+            SELECT
+                reports.id,
+                reports.reporter_id,
+                reporters.name AS reporter_name,
+                reports.reported_id,
+                reported.name AS reported_name,
+                reported.age AS reported_age,
+                reported.city AS reported_city,
+                reports.created_at
+            FROM reports
+            LEFT JOIN users AS reporters
+                ON reporters.telegram_id = reports.reporter_id
+            LEFT JOIN users AS reported
+                ON reported.telegram_id = reports.reported_id
+            ORDER BY reports.created_at DESC, reports.id DESC
+            """
+        ).fetchall()
+    finally:
+        connection.close()
+
+def delete_report(report_id):
+    connection = get_connection()
+    try:
+        cursor = connection.execute(
+            "DELETE FROM reports WHERE id = ?",
+            (report_id,),
+        )
+        connection.commit()
+        return cursor.rowcount > 0
+    finally:
+        connection.close()
+
+def get_user_ban(telegram_id):
+    connection = get_connection()
+    try:
+        return connection.execute(
+            """
+            SELECT telegram_id, banned_by, reason, expires_at, created_at
+            FROM user_bans
+            WHERE telegram_id = ?
+              AND (expires_at IS NULL OR datetime(expires_at) > CURRENT_TIMESTAMP)
+            """,
+            (telegram_id,),
+        ).fetchone()
+    finally:
+        connection.close()
+
+def get_active_user_bans():
+    connection = get_connection()
+    try:
+        return connection.execute(
+            """
+            SELECT
+                user_bans.telegram_id,
+                user_bans.banned_by,
+                user_bans.reason,
+                user_bans.expires_at,
+                user_bans.created_at,
+                users.name,
+                users.age,
+                users.city
+            FROM user_bans
+            LEFT JOIN users ON users.telegram_id = user_bans.telegram_id
+            WHERE user_bans.expires_at IS NULL
+               OR datetime(user_bans.expires_at) > CURRENT_TIMESTAMP
+            ORDER BY user_bans.created_at DESC
+            """
+        ).fetchall()
+    finally:
+        connection.close()
+
+def set_user_ban(telegram_id, banned_by, reason, expires_at):
+    connection = get_connection()
+    try:
+        connection.execute(
+            """
+            INSERT INTO user_bans (telegram_id, banned_by, reason, expires_at)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT(telegram_id) DO UPDATE SET
+                banned_by = excluded.banned_by,
+                reason = excluded.reason,
+                expires_at = excluded.expires_at,
+                created_at = CURRENT_TIMESTAMP
+            """,
+            (telegram_id, banned_by, reason, expires_at),
+        )
+        connection.commit()
+    finally:
+        connection.close()
+
+def remove_user_ban(telegram_id):
+    connection = get_connection()
+    try:
+        cursor = connection.execute(
+            "DELETE FROM user_bans WHERE telegram_id = ?",
+            (telegram_id,),
+        )
+        connection.commit()
+        return cursor.rowcount > 0
     finally:
         connection.close()
 

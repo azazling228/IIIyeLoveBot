@@ -1090,40 +1090,182 @@
     await loadQuizLeaderboard(state.quizGender);
   }
 
-  function loadFontTests() {
+  function formatBanExpiry(expiresAt) {
+    if (!expiresAt) return "Навсегда";
+    const date = new Date(`${expiresAt.replace(" ", "T")}Z`);
+    return `до ${date.toLocaleString("ru-RU")}`;
+  }
+
+  async function loadAdminPanel(section = "home", targetId = "") {
     if (!state.me?.is_admin) {
-      showError(new Error("Раздел доступен только администратору."));
+      showToast("Раздел доступен только администратору.");
       return;
     }
     setActiveTab("profile");
-    const phrase = "Съешь ещё этих мягких французских булок, да выпей же чаю. 1234567890.";
-    const fonts = [
-      ["Comfortaa", "comfortaa"],
-      ["Rubik", "rubik"],
-      ["Nunito", "nunito"],
-      ["Balsamiq Sans", "balsamiq"],
-      ["Balsamiq Sans Bold", "balsamiq-bold"],
-      ["Yeseva One", "yeseva"],
-      ["Onest", "onest"],
-      ["Izvod", "izvod"],
-      ["Mon Amour One", "mon-amour"],
-      ["Consola Mono Book (для чата)", "consola-mono"],
-    ];
-    main.innerHTML = `
-      <button class="back-button" id="font-tests-back" type="button">‹ В профиль</button>
-      <p class="eyebrow">Только для администратора</p>
-      <h1 class="page-heading">Тест шрифтов</h1>
-      <div class="font-test-list">
-        ${fonts.map(([name, className], index) => `
-          <section class="font-test-card">
-            <h2>${index + 1}. ${name}</h2>
-            <p class="font-test-sample font-test-${className}">${phrase}</p>
-          </section>`).join("")}
-      </div>`;
-    document.getElementById("font-tests-back").addEventListener(
-      "click",
-      () => runAction(loadProfile),
-    );
+    if (section === "home") {
+      const [reports, bans] = await Promise.all([
+        api("/api/admin/reports"),
+        api("/api/admin/bans"),
+      ]);
+      main.innerHTML = `
+        <button class="back-button" id="admin-back-profile" type="button">‹ В профиль</button>
+        <p class="eyebrow">Панель администратора</p>
+        <h1 class="page-heading">Модерация</h1>
+        <div class="admin-panel-links">
+          <button class="profile-setting-row" id="admin-open-reports" type="button">
+            <span class="setting-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-shield"></use></svg></span>
+            <span class="setting-copy">
+              <strong>Жалобы на анкеты</strong>
+              <small>${reports.reports.length} ожидают рассмотрения</small>
+            </span>
+            <span class="setting-chevron">›</span>
+          </button>
+          <button class="profile-setting-row" id="admin-open-bans" type="button">
+            <span class="setting-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-pause"></use></svg></span>
+            <span class="setting-copy">
+              <strong>Баны пользователей</strong>
+              <small>${bans.bans.length} активных</small>
+            </span>
+            <span class="setting-chevron">›</span>
+          </button>
+        </div>`;
+      document.getElementById("admin-back-profile").addEventListener(
+        "click",
+        () => runAction(loadProfile),
+      );
+      document.getElementById("admin-open-reports").addEventListener(
+        "click",
+        () => runAction(() => loadAdminPanel("reports")),
+      );
+      document.getElementById("admin-open-bans").addEventListener(
+        "click",
+        () => runAction(() => loadAdminPanel("bans")),
+      );
+      return;
+    }
+    if (section === "reports") {
+      const { reports } = await api("/api/admin/reports");
+      main.innerHTML = `
+        <button class="back-button" id="admin-back" type="button">‹ В админ-раздел</button>
+        <p class="eyebrow">Модерация</p>
+        <h1 class="page-heading">Жалобы на анкеты</h1>
+        ${reports.length ? `<div class="admin-record-list">
+          ${reports.map((report) => `
+            <article class="admin-record">
+              <h2>${escapeHtml(report.reported_name || "Анкета недоступна")}${report.reported_age ? `, ${report.reported_age}` : ""}</h2>
+              <p>Пользователь: ${escapeHtml(String(report.reported_id))}${report.reported_city ? ` · ${escapeHtml(report.reported_city)}` : ""}</p>
+              <p>Пожаловался: ${escapeHtml(report.reporter_name || "Пользователь")}, ID ${escapeHtml(String(report.reporter_id))}</p>
+              <small>${escapeHtml(report.created_at || "")}</small>
+              <div class="admin-record-actions">
+                <button class="secondary-button" type="button"
+                  data-admin-ban-id="${escapeHtml(String(report.reported_id))}">Выдать бан</button>
+                <button class="secondary-button" type="button"
+                  data-admin-dismiss="${escapeHtml(String(report.id))}">Закрыть жалобу</button>
+              </div>
+            </article>`).join("")}
+        </div>` : `<section class="empty-state"><h2>Жалоб нет</h2><p>Новые жалобы появятся здесь.</p></section>`}`;
+      document.getElementById("admin-back").addEventListener(
+        "click",
+        () => runAction(() => loadAdminPanel()),
+      );
+      main.querySelectorAll("[data-admin-ban-id]").forEach((button) => {
+        button.addEventListener("click", () => {
+          runAction(() => loadAdminPanel("bans", button.dataset.adminBanId));
+        });
+      });
+      main.querySelectorAll("[data-admin-dismiss]").forEach((button) => {
+        button.addEventListener("click", () => runAction(async () => {
+          await api(`/api/admin/reports/${button.dataset.adminDismiss}`, {
+            method: "DELETE",
+          });
+          showToast("Жалоба закрыта.");
+          await loadAdminPanel("reports");
+        }));
+      });
+      return;
+    }
+    if (section === "bans") {
+      const { bans } = await api("/api/admin/bans");
+      main.innerHTML = `
+        <button class="back-button" id="admin-back" type="button">‹ В админ-раздел</button>
+        <p class="eyebrow">Модерация</p>
+        <h1 class="page-heading">Баны пользователей</h1>
+        <section class="admin-record">
+          <h2>Выдать бан</h2>
+          <form class="admin-ban-form" id="admin-ban-form">
+            <label class="field-label" for="admin-ban-user-id">Telegram ID пользователя</label>
+            <input class="chat-input" id="admin-ban-user-id" name="telegram_id"
+              type="number" min="1" step="1" required value="${escapeHtml(String(targetId || ""))}">
+            <label class="field-label" for="admin-ban-duration">Срок</label>
+            <select class="chat-input" id="admin-ban-duration" name="duration" required>
+              <option value="1h">1 час</option>
+              <option value="7h">7 часов</option>
+              <option value="1d" selected>1 день</option>
+              <option value="3d">3 дня</option>
+              <option value="7d">1 неделя</option>
+              <option value="30d">1 месяц</option>
+              <option value="forever">Навсегда</option>
+            </select>
+            <label class="field-label" for="admin-ban-reason">Причина (необязательно)</label>
+            <textarea class="chat-input" id="admin-ban-reason" name="reason"
+              maxlength="500" rows="3"></textarea>
+            <button class="primary-button" type="submit">Выдать бан</button>
+          </form>
+        </section>
+        <h2 class="admin-list-heading">Активные баны (${bans.length})</h2>
+        ${bans.length ? `<div class="admin-record-list">
+          ${bans.map((ban) => `
+            <article class="admin-record">
+              <h2>${escapeHtml(ban.name || "Пользователь")}</h2>
+              <p>ID ${escapeHtml(String(ban.telegram_id))}${ban.age ? ` · ${ban.age}` : ""}${ban.city ? ` · ${escapeHtml(ban.city)}` : ""}</p>
+              <p>Срок: ${escapeHtml(formatBanExpiry(ban.expires_at))}</p>
+              ${ban.reason ? `<p>Причина: ${escapeHtml(ban.reason)}</p>` : ""}
+              <button class="secondary-button" type="button"
+                data-admin-unban="${escapeHtml(String(ban.telegram_id))}">Снять бан</button>
+            </article>`).join("")}
+        </div>` : `<section class="empty-state"><p>Активных банов сейчас нет.</p></section>`}`;
+      document.getElementById("admin-back").addEventListener(
+        "click",
+        () => runAction(() => loadAdminPanel()),
+      );
+      document.getElementById("admin-ban-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        runAction(async () => {
+          const submit = form.querySelector('button[type="submit"]');
+          const telegramId = Number(form.elements.telegram_id.value);
+          if (!Number.isSafeInteger(telegramId) || telegramId <= 0) {
+            showToast("Введи корректный Telegram ID.");
+            return;
+          }
+          submit.disabled = true;
+          try {
+            await api("/api/admin/bans", {
+              method: "POST",
+              body: JSON.stringify({
+                telegram_id: telegramId,
+                duration: form.elements.duration.value,
+                reason: form.elements.reason.value.trim(),
+              }),
+            });
+            showToast("Бан выдан.");
+            await loadAdminPanel("bans");
+          } finally {
+            submit.disabled = false;
+          }
+        });
+      });
+      main.querySelectorAll("[data-admin-unban]").forEach((button) => {
+        button.addEventListener("click", () => runAction(async () => {
+          if (!await confirmAction("Снять бан с этого пользователя?")) return;
+          await api(`/api/admin/bans/${button.dataset.adminUnban}`, {
+            method: "DELETE",
+          });
+          showToast("Бан снят.");
+          await loadAdminPanel("bans");
+        }));
+      });
+    }
   }
 
   function renderQuizDashboard() {
@@ -1413,27 +1555,27 @@
           <span class="setting-chevron">›</span>
         </button>
       </section>`);
-    if (profile.is_admin) {
-      main.insertAdjacentHTML("beforeend", `
-        <section class="profile-settings-card quiz-profile-link-card">
-          <button class="profile-setting-row" id="open-font-tests" type="button">
-            <span class="setting-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-quiz"></use></svg></span>
-            <span class="setting-copy">
-              <strong>Тест шрифтов</strong>
-              <small>Сравнить кириллические шрифты</small>
-            </span>
-            <span class="setting-chevron">›</span>
-          </button>
-        </section>`);
-      document.getElementById("open-font-tests").addEventListener(
-        "click",
-        loadFontTests,
-      );
-    }
     document.getElementById("open-profile-quiz").addEventListener(
       "click",
       () => runAction(loadQuiz),
     );
+    if (profile.is_admin) {
+      main.insertAdjacentHTML("beforeend", `
+        <section class="profile-settings-card admin-profile-link-card">
+          <button class="profile-setting-row" id="open-admin-panel" type="button">
+            <span class="setting-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-shield"></use></svg></span>
+            <span class="setting-copy">
+              <strong>Администрирование</strong>
+              <small>Жалобы и баны пользователей</small>
+            </span>
+            <span class="setting-chevron">›</span>
+          </button>
+        </section>`);
+      document.getElementById("open-admin-panel").addEventListener(
+        "click",
+        () => runAction(loadAdminPanel),
+      );
+    }
     main.insertAdjacentHTML("beforeend", `
       <section class="profile-settings-card" aria-label="Настройки анкеты">
         <button class="profile-setting-row" data-profile-setting="notifications">
