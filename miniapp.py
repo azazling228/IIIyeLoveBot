@@ -73,8 +73,23 @@ MAX_CHAT_MEDIA_SIZE = 20 * 1024 * 1024
 MAX_QUIZ_QUESTIONS = len(QUESTIONS)
 _PUBLIC_FONT_PATHS = frozenset(
     {
-        "/fonts/mon-amour-one.ttf",
+        "/fonts/balsamiq-sans-bold-cyrillic.woff2",
+        "/fonts/balsamiq-sans-bold-latin.woff2",
+        "/fonts/balsamiq-sans-cyrillic.woff2",
+        "/fonts/balsamiq-sans-latin.woff2",
+        "/fonts/comfortaa-cyrillic.woff2",
+        "/fonts/comfortaa-latin.woff2",
         "/fonts/consola-mono-book.ttf",
+        "/fonts/izvod.ttf",
+        "/fonts/mon-amour-one.ttf",
+        "/fonts/nunito-cyrillic.woff2",
+        "/fonts/nunito-latin.woff2",
+        "/fonts/onest-cyrillic.woff2",
+        "/fonts/onest-latin.woff2",
+        "/fonts/rubik-cyrillic.woff2",
+        "/fonts/rubik-latin.woff2",
+        "/fonts/yeseva-one-cyrillic.woff2",
+        "/fonts/yeseva-one-latin.woff2",
     }
 )
 _LOCATION_FILE_LOCK = asyncio.Lock()
@@ -409,6 +424,7 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
         return web.json_response(
             {
                 **_profile_payload(user, admin_id),
+                "is_admin": user["telegram_id"] == admin_id,
                 "search_gender": user["search_gender"],
                 "search_age_min": user["search_age_min"],
                 "search_age_max": user["search_age_max"],

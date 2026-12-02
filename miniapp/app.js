@@ -1090,6 +1090,42 @@
     await loadQuizLeaderboard(state.quizGender);
   }
 
+  function loadFontTests() {
+    if (!state.me?.is_admin) {
+      showError(new Error("Раздел доступен только администратору."));
+      return;
+    }
+    setActiveTab("profile");
+    const phrase = "Съешь ещё этих мягких французских булок, да выпей же чаю. 1234567890.";
+    const fonts = [
+      ["Comfortaa", "comfortaa"],
+      ["Rubik", "rubik"],
+      ["Nunito", "nunito"],
+      ["Balsamiq Sans", "balsamiq"],
+      ["Balsamiq Sans Bold", "balsamiq-bold"],
+      ["Yeseva One", "yeseva"],
+      ["Onest", "onest"],
+      ["Izvod", "izvod"],
+      ["Mon Amour One", "mon-amour"],
+      ["Consola Mono Book (для чата)", "consola-mono"],
+    ];
+    main.innerHTML = `
+      <button class="back-button" id="font-tests-back" type="button">‹ В профиль</button>
+      <p class="eyebrow">Только для администратора</p>
+      <h1 class="page-heading">Тест шрифтов</h1>
+      <div class="font-test-list">
+        ${fonts.map(([name, className], index) => `
+          <section class="font-test-card">
+            <h2>${index + 1}. ${name}</h2>
+            <p class="font-test-sample font-test-${className}">${phrase}</p>
+          </section>`).join("")}
+      </div>`;
+    document.getElementById("font-tests-back").addEventListener(
+      "click",
+      () => runAction(loadProfile),
+    );
+  }
+
   function renderQuizDashboard() {
     const quiz = state.quiz;
     const hasAttempts = quiz.unlimited_attempts || quiz.attempts_remaining > 0;
@@ -1377,6 +1413,23 @@
           <span class="setting-chevron">›</span>
         </button>
       </section>`);
+    if (profile.is_admin) {
+      main.insertAdjacentHTML("beforeend", `
+        <section class="profile-settings-card quiz-profile-link-card">
+          <button class="profile-setting-row" id="open-font-tests" type="button">
+            <span class="setting-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-quiz"></use></svg></span>
+            <span class="setting-copy">
+              <strong>Тест шрифтов</strong>
+              <small>Сравнить кириллические шрифты</small>
+            </span>
+            <span class="setting-chevron">›</span>
+          </button>
+        </section>`);
+      document.getElementById("open-font-tests").addEventListener(
+        "click",
+        loadFontTests,
+      );
+    }
     document.getElementById("open-profile-quiz").addEventListener(
       "click",
       () => runAction(loadQuiz),
