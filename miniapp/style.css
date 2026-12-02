@@ -125,11 +125,19 @@
 }
 
 @font-face {
-  font-family: "Izvod";
+  font-family: "Mon Amour One";
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url("./fonts/izvod.ttf") format("truetype");
+  src: url("./fonts/mon-amour-one.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "Consola Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/consola-mono-book.ttf") format("truetype");
 }
 
 :root {
@@ -153,7 +161,7 @@
   --telegram-safe-right: 0px;
   --telegram-safe-bottom: 0px;
   --telegram-safe-left: 0px;
-  font-family: "Rubik", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: "Mon Amour One", Georgia, serif;
 }
 
 :root[data-theme="light"] {
@@ -3316,40 +3324,13 @@ body::after {
   }
 }
 
-:root[data-theme] .app-shell {
-  font-family: "Onest", "Rubik", sans-serif;
+:root[data-theme] .app-shell,
+:root[data-theme] .app-shell * {
+  font-family: "Mon Amour One", Georgia, serif !important;
 }
 
-:root[data-theme] .page-heading,
-:root[data-theme] .profile-title,
-:root[data-theme] .profile-panel h2,
-:root[data-theme] .sheet-heading h2 {
-  font-family: "Izvod", "Yeseva One", Georgia, serif;
-  font-weight: 400;
-  letter-spacing: 0;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, .4), 0 2px 12px rgba(67, 200, 220, .14);
-}
-
-:root[data-theme] .brand {
-  font-family: "Onest", "Rubik", sans-serif;
-}
-
-:root[data-theme] .person-name,
-:root[data-theme] .quiz-title-line,
-:root[data-theme] .quiz-question-title,
-:root[data-theme] .quiz-result-card h1,
-:root[data-theme] .empty-state h2 {
-  font-family: "Onest", "Rubik", sans-serif;
-  font-weight: 750;
-  letter-spacing: -.025em;
-}
-
-:root[data-theme] .nav-item,
-:root[data-theme] .primary-button,
-:root[data-theme] .secondary-button,
-:root[data-theme] .back-button,
-:root[data-theme] .profile-setting-row strong {
-  font-family: "Onest", "Rubik", sans-serif;
-  font-weight: 650;
-  letter-spacing: -.02em;
+:root[data-theme] .chat-screen .bubble,
+:root[data-theme] .chat-screen .bubble *,
+:root[data-theme] .chat-screen #chat-input {
+  font-family: "Consola Mono", Consolas, monospace !important;
 }

@@ -71,6 +71,12 @@ MAX_INIT_DATA_AGE = 60 * 60 * 24
 MAX_CHAT_MESSAGE_LENGTH = 3900
 MAX_CHAT_MEDIA_SIZE = 20 * 1024 * 1024
 MAX_QUIZ_QUESTIONS = len(QUESTIONS)
+_PUBLIC_FONT_PATHS = frozenset(
+    {
+        "/fonts/mon-amour-one.ttf",
+        "/fonts/consola-mono-book.ttf",
+    }
+)
 _LOCATION_FILE_LOCK = asyncio.Lock()
 _GEOCODING_LOCK = asyncio.Lock()
 _LAST_GEOCODING_REQUEST = 0.0
@@ -290,7 +296,7 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             "/style.css",
             "/healthz",
             "/legal",
-        }:
+        } or request.path in _PUBLIC_FONT_PATHS:
             return await handler(request)
         authorization = request.headers.get("Authorization", "")
         if not authorization.startswith("tma "):
@@ -326,6 +332,12 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
 
     async def styles(_request):
         return static_file("style.css")
+
+    async def font_asset(request):
+        filename = request.match_info["font_name"]
+        if f"/fonts/{filename}" not in _PUBLIC_FONT_PATHS:
+            raise web.HTTPNotFound()
+        return static_file(f"fonts/{filename}")
 
     async def legal(_request):
         return static_file("legal.html")
@@ -1327,6 +1339,7 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
     app.router.add_get("/", index)
     app.router.add_get("/app.js", script)
     app.router.add_get("/style.css", styles)
+    app.router.add_get("/fonts/{font_name}", font_asset)
     app.router.add_get("/legal", legal)
     app.router.add_get("/healthz", health)
     app.router.add_get("/api/me", me)
