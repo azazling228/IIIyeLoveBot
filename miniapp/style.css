@@ -3099,3 +3099,143 @@ body::after {
 :root[data-theme="light"] .bottom-nav {
   background: rgba(229, 249, 255, .82);
 }
+
+.icon-definitions {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+:root[data-theme] .brand,
+:root[data-theme] .page-heading,
+:root[data-theme] h1,
+:root[data-theme] h2,
+:root[data-theme] h3,
+:root[data-theme] .profile-title,
+:root[data-theme] .person-name,
+:root[data-theme] .profile-panel h2,
+:root[data-theme] .quiz-title-line,
+:root[data-theme] .quiz-question-title,
+:root[data-theme] .quiz-result-card h1,
+:root[data-theme] .empty-state h2,
+:root[data-theme] .sheet-heading h2 {
+  font-family: "Comfortaa", "Nunito", sans-serif;
+  font-weight: 700;
+  letter-spacing: -.035em;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .38), 0 2px 12px rgba(67, 200, 220, .16);
+}
+
+:root[data-theme] .nav-item,
+:root[data-theme] .primary-button,
+:root[data-theme] .secondary-button,
+:root[data-theme] .back-button,
+:root[data-theme] .profile-setting-row strong {
+  font-family: "Comfortaa", "Rubik", sans-serif;
+  font-weight: 700;
+}
+
+:root[data-theme] .primary-button,
+:root[data-theme] .secondary-button,
+:root[data-theme] .back-button {
+  font-size: 13px;
+  letter-spacing: -.035em;
+}
+
+.brand-mark .ui-icon {
+  width: 28px;
+  height: 28px;
+}
+
+.nav-icon-svg {
+  display: block;
+  width: 27px;
+  height: 27px;
+  flex: 0 0 27px;
+  overflow: visible;
+  stroke: none;
+}
+
+.nav-item {
+  gap: 4px;
+  transition: color .18s ease, transform .18s ease;
+}
+
+.nav-item.active .nav-icon-svg {
+  transform: translateY(-1px) scale(1.05);
+  filter: drop-shadow(0 3px 5px rgba(31, 177, 205, .35));
+}
+
+.ui-icon,
+.round-icon,
+.setting-icon svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+  overflow: visible;
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .68),
+    0 3px 10px rgba(11, 55, 85, .16);
+}
+
+.icon-button .ui-icon { width: 23px; height: 23px; }
+.close-settings .ui-icon { width: 25px; height: 25px; }
+
+.round-action .round-icon {
+  width: 31px;
+  height: 31px;
+}
+
+.round-action.message-like .round-icon { width: 29px; height: 29px; }
+.round-action.like { color: inherit; text-shadow: none; }
+
+.profile-setting-row .setting-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--rose) 30%, var(--line));
+  border-radius: 14px;
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, .62), transparent 68%),
+    color-mix(in srgb, var(--surface) 72%, var(--rose));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .68), 0 3px 8px rgba(10, 52, 77, .12);
+}
+
+.profile-setting-row .setting-icon svg { width: 24px; height: 24px; }
+
+.back-button,
+.public-profile-actions .secondary-button {
+  gap: 7px;
+}
+
+.chat-back,
+.attach-button,
+.send-button {
+  display: grid;
+  place-items: center;
+}
+
+.chat-back .ui-icon { width: 27px; height: 27px; }
+.attach-button .ui-icon { width: 22px; height: 22px; }
+.send-button .ui-icon { width: 24px; height: 24px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .nav-icon-svg,
+  .icon-button .ui-icon,
+  .round-action .round-icon {
+    transition: transform .18s ease, filter .18s ease;
+  }
+
+  .nav-item:active .nav-icon-svg,
+  .icon-button:active .ui-icon,
+  .round-action:active .round-icon {
+    transform: scale(.92);
+  }
+}

@@ -205,7 +205,10 @@
     applyTheme(nextTheme);
     const button = document.getElementById("theme-toggle");
     if (button) {
-      button.textContent = nextTheme === "dark" ? "☀️" : "☾";
+      button.innerHTML = `
+        <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true">
+          <use href="#aero-${nextTheme === "dark" ? "sun" : "moon"}"></use>
+        </svg>`;
       button.setAttribute(
         "aria-label",
         nextTheme === "dark" ? "Включить светлую тему" : "Включить тёмную тему",
@@ -355,9 +358,15 @@
         <div class="discovery-tools">
           <button class="icon-button theme-toggle" id="theme-toggle"
             type="button" aria-label="${isDark ? "Включить светлую тему" : "Включить тёмную тему"}"
-            title="${isDark ? "Светлая тема" : "Тёмная тема"}">${isDark ? "☀️" : "☾"}</button>
+            title="${isDark ? "Светлая тема" : "Тёмная тема"}">
+            <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true">
+              <use href="#aero-${isDark ? "sun" : "moon"}"></use>
+            </svg>
+          </button>
           <button class="icon-button settings-trigger" id="open-search-settings"
-            type="button" aria-label="Настройки поиска" aria-expanded="false">☷</button>
+            type="button" aria-label="Настройки поиска" aria-expanded="false">
+            <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-settings"></use></svg>
+          </button>
         </div>
       </div>
       ${renderSearchSettingsModal()}`;
@@ -378,7 +387,9 @@
           <div class="sheet-heading">
             <h2 id="search-settings-title">Настройки поиска</h2>
             <button class="icon-button close-settings" id="close-search-settings"
-              type="button" aria-label="Закрыть настройки">×</button>
+              type="button" aria-label="Закрыть настройки">
+              <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-close"></use></svg>
+            </button>
           </div>
           <form class="search-settings-form" id="search-settings-form">
             <span class="field-label">Ищу</span>
@@ -508,14 +519,15 @@
           </div>
         </article>
         <div class="discover-actions">
-          <button class="round-action" id="skip-profile" aria-label="Пропустить">✕</button>
-          <button class="round-action message-like" id="message-like-profile" aria-label="Лайкнуть с сообщением">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H7l-3.5 2v-5A7.5 7.5 0 1 1 20 11.5Z"></path>
-              <path d="M12 15.6s-3-1.8-3-3.6a1.7 1.7 0 0 1 3-1.1 1.7 1.7 0 0 1 3 1.1c0 1.8-3 3.6-3 3.6Z"></path>
-            </svg>
+          <button class="round-action" id="skip-profile" aria-label="Пропустить">
+            <svg class="round-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-skip"></use></svg>
           </button>
-          <button class="round-action like" id="like-profile" aria-label="Нравится">♥</button>
+          <button class="round-action message-like" id="message-like-profile" aria-label="Лайкнуть с сообщением">
+            <svg class="round-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-chat"></use></svg>
+          </button>
+          <button class="round-action like" id="like-profile" aria-label="Нравится">
+            <svg class="round-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-heart"></use></svg>
+          </button>
         </div>
       </section>`;
     bindSearchSettings();
@@ -542,7 +554,9 @@
         <div class="sheet-heading">
           <h2 id="like-message-title">Лайк с сообщением</h2>
           <button class="icon-button close-settings" type="button"
-            aria-label="Закрыть">×</button>
+            aria-label="Закрыть">
+            <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-close"></use></svg>
+          </button>
         </div>
         <p class="settings-description">
           Одно короткое сообщение появится у человека вместе с уведомлением о лайке.
@@ -673,7 +687,10 @@
     const profile = result.profile;
     setNativeBackAction(() => loadTab(state.tab));
     main.innerHTML = `
-      <button class="back-button" id="close-public-profile" type="button">‹ Назад</button>
+      <button class="back-button" id="close-public-profile" type="button">
+        <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-back"></use></svg>
+        Назад
+      </button>
       <h1 class="page-heading">${escapeHtml(profile.name)}, ${profile.age}</h1>
       <section class="profile-panel public-profile-panel">
         ${renderPhotoGallery(profile, "public-gallery")}
@@ -685,8 +702,14 @@
           ? `<p class="profile-quiz-rating">♛ Рейтинг теста: ${profile.quiz_percent}%</p>`
           : ""}
         <div class="public-profile-actions">
-          <button class="secondary-button" id="block-public-profile" type="button">🚫 Заблокировать</button>
-          <button class="secondary-button" id="report-public-profile" type="button">⚠️ Пожаловаться</button>
+          <button class="secondary-button" id="block-public-profile" type="button">
+            <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-shield"></use></svg>
+            Заблокировать
+          </button>
+          <button class="secondary-button" id="report-public-profile" type="button">
+            <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-alert"></use></svg>
+            Пожаловаться
+          </button>
         </div>
       </section>`;
     loadGalleryPhotos();
@@ -917,7 +940,9 @@
     main.innerHTML = `
       <section class="chat-screen">
         <header class="chat-header">
-          <button id="back-chats" class="chat-back" aria-label="Назад">‹</button>
+          <button id="back-chats" class="chat-back" aria-label="Назад">
+            <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-back"></use></svg>
+          </button>
           ${partner.has_photo ? `<img class="avatar" id="chat-photo" alt="">` : `<span class="avatar"></span>`}
           <div class="person-copy chat-header-profile" data-open-profile="${partner.id}"
             role="button" tabindex="0">
@@ -928,12 +953,14 @@
         <div class="chat-messages">${messages || `<p class="person-preview">Напиши первое сообщение — начните знакомство ❤️</p>`}</div>
         <form class="chat-form" id="chat-form">
           <label class="attach-button" aria-label="Прикрепить фото или аудио">
-            ＋
+            <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-attach"></use></svg>
             <input id="chat-file" class="chat-file-input" type="file"
               accept="image/*,audio/*" aria-label="Выбрать фото или аудиофайл">
           </label>
           <input class="chat-input" id="chat-input" maxlength="3900" autocomplete="off" placeholder="Сообщение…">
-          <button class="send-button" aria-label="Отправить">➤</button>
+          <button class="send-button" aria-label="Отправить">
+            <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-send"></use></svg>
+          </button>
         </form>
         <div class="chat-attachment-pending ${state.pendingFile ? "" : "hidden"}" id="chat-attachment-pending">
           <span id="chat-attachment-name">${escapeHtml(state.pendingFile?.name || "")}</span>
@@ -1340,7 +1367,7 @@
     main.insertAdjacentHTML("beforeend", `
       <section class="profile-settings-card quiz-profile-link-card">
         <button class="profile-setting-row" id="open-profile-quiz" type="button">
-          <span class="setting-icon">♛</span>
+          <span class="setting-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-quiz"></use></svg></span>
           <span class="setting-copy">
             <strong>Тест и таблица лидеров</strong>
             <small>${profile.quiz_percent !== null && profile.quiz_percent !== undefined
@@ -1357,7 +1384,7 @@
     main.insertAdjacentHTML("beforeend", `
       <section class="profile-settings-card" aria-label="Настройки анкеты">
         <button class="profile-setting-row" data-profile-setting="notifications">
-          <span class="setting-icon">♧</span>
+          <span class="setting-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-bell"></use></svg></span>
           <span class="setting-copy">
             <strong>Уведомления</strong>
             <small>Лайки, мэтчи и сообщения</small>
@@ -1365,7 +1392,7 @@
           <span class="setting-chevron">›</span>
         </button>
         <button class="profile-setting-row" data-profile-setting="banned-words">
-          <span class="setting-icon">⛨</span>
+          <span class="setting-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-shield"></use></svg></span>
           <span class="setting-copy">
             <strong>Бан-слова</strong>
             <small>Фильтр нежелательных сообщений</small>
@@ -1373,7 +1400,7 @@
           <span class="setting-chevron">›</span>
         </button>
         <button class="profile-setting-row" data-profile-setting="pause">
-          <span class="setting-icon">♙</span>
+          <span class="setting-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-pause"></use></svg></span>
           <span class="setting-copy">
             <strong>${profile.is_active ? "Приостановить анкету" : "Возобновить анкету"}</strong>
             <small>${profile.is_active ? "Временно скрыть из поиска" : "Снова показывать в поиске"}</small>
@@ -1382,7 +1409,7 @@
         </button>
         ${typeof telegram?.addToHomeScreen === "function" ? `
           <button class="profile-setting-row" data-profile-setting="home-screen">
-            <span class="setting-icon">⌂</span>
+            <span class="setting-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-home"></use></svg></span>
             <span class="setting-copy">
               <strong>Добавить на экран телефона</strong>
               <small>Открывай приложение одним нажатием</small>
@@ -1390,7 +1417,7 @@
             <span class="setting-chevron">›</span>
           </button>` : ""}
         <button class="profile-setting-row" data-profile-setting="forget-location">
-          <span class="setting-icon">⌖</span>
+          <span class="setting-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-pin"></use></svg></span>
           <span class="setting-copy">
             <strong>Удалить сохранённые координаты</strong>
             <small>Управление данными геолокации</small>
@@ -1398,7 +1425,7 @@
           <span class="setting-chevron">›</span>
         </button>
         <button class="profile-setting-row destructive-setting" data-profile-setting="delete">
-          <span class="setting-icon">⌫</span>
+          <span class="setting-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-trash"></use></svg></span>
           <span class="setting-copy"><strong>Удалить анкету</strong></span>
           <span class="setting-chevron">›</span>
         </button>
@@ -1413,7 +1440,9 @@
           <div class="sheet-heading">
             <h2 id="profile-settings-title"></h2>
             <button class="icon-button close-settings" id="close-profile-settings"
-              type="button" aria-label="Закрыть настройки">×</button>
+              type="button" aria-label="Закрыть настройки">
+              <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-close"></use></svg>
+            </button>
           </div>
           <div id="profile-settings-content"></div>
         </section>
