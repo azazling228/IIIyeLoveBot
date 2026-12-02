@@ -1,45 +1,80 @@
+@font-face {
+  font-family: "Comfortaa";
+  font-style: normal;
+  font-weight: 600 700;
+  font-display: swap;
+  src: url("./fonts/comfortaa-cyrillic.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: "Comfortaa";
+  font-style: normal;
+  font-weight: 600 700;
+  font-display: swap;
+  src: url("./fonts/comfortaa-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Rubik";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("./fonts/rubik-cyrillic.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: "Rubik";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("./fonts/rubik-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 :root {
   color-scheme: dark;
-  --ink: #f5efff;
-  --muted: #c1b1cf;
-  --paper: #180f24;
-  --surface: #261832;
-  --line: #50365e;
-  --rose: #c8ff3d;
-  --rose-dark: #d7ff79;
-  --peach: #362343;
-  --green: #c8ff3d;
-  --slime-dark: #4f9d10;
-  --slime-mid: #92ec22;
-  --slime-light: #d3ff7e;
-  --slime-outline: #243d13;
-  --slime-drip-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 30' preserveAspectRatio='none'%3E%3Cpath fill='white' d='M0 0H400V8 C385 11 382 8 377 11 C371 15 375 27 366 28 C357 29 358 14 352 11 C344 8 335 11 326 10 C315 9 318 21 310 22 C301 23 301 11 292 10 C277 9 263 11 248 10 C235 9 238 26 229 28 C219 30 220 12 210 10 C196 9 182 11 168 10 C155 9 158 19 150 20 C141 21 141 11 131 10 C115 9 101 11 85 10 C72 9 75 24 66 27 C57 29 58 12 48 10 C32 9 17 11 0 8Z'/%3E%3C/svg%3E");
-  --slime-button-drip-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 30' preserveAspectRatio='none'%3E%3Cpath fill='white' d='M0 0H120V7 C111 10 108 7 104 10 C98 14 102 26 94 27 C86 28 87 13 81 10 C73 7 67 11 60 10 C52 9 54 21 47 23 C39 25 39 11 32 10 C22 8 13 10 0 7Z'/%3E%3C/svg%3E");
-  --shadow: 0 0 24px rgba(200, 255, 61, .12), 0 18px 55px rgba(0, 0, 0, .4);
+  --ink: #f3edf7;
+  --muted: #b7aabd;
+  --paper: #17111e;
+  --surface: #241b2d;
+  --line: #43354b;
+  --rose: #b8f34a;
+  --rose-dark: #d1ff7f;
+  --peach: #30243a;
+  --green: #b8f34a;
+  --slime-dark: #6fb624;
+  --slime-mid: #aee949;
+  --slime-light: #dcff9a;
+  --slime-outline: #3b5f1c;
+  --button-ink: #26351c;
+  --shadow: 0 12px 32px rgba(0, 0, 0, .2);
   --telegram-safe-top: 0px;
   --telegram-safe-right: 0px;
   --telegram-safe-bottom: 0px;
   --telegram-safe-left: 0px;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: "Rubik", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --ink: #38243a;
-  --muted: #806c80;
-  --paper: #fbf7eb;
+  --ink: #302331;
+  --muted: #7f6d7f;
+  --paper: #faf6ea;
   --surface: #fffdf7;
-  --line: #e7d9c6;
-  --rose: #f52bb8;
-  --rose-dark: #c80a8d;
-  --peach: #fff0f8;
-  --green: #d928a0;
-  --slime-dark: #b41282;
-  --slime-mid: #f52bb8;
-  --slime-light: #ff9be2;
-  --slime-outline: #55103f;
-  --slime-drip-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 30' preserveAspectRatio='none'%3E%3Cpath fill='white' d='M0 0H400V8 C385 11 382 8 377 11 C371 15 375 27 366 28 C357 29 358 14 352 11 C344 8 335 11 326 10 C315 9 318 21 310 22 C301 23 301 11 292 10 C277 9 263 11 248 10 C235 9 238 26 229 28 C219 30 220 12 210 10 C196 9 182 11 168 10 C155 9 158 19 150 20 C141 21 141 11 131 10 C115 9 101 11 85 10 C72 9 75 24 66 27 C57 29 58 12 48 10 C32 9 17 11 0 8Z'/%3E%3C/svg%3E");
-  --shadow: 0 0 25px rgba(245, 43, 184, .14), 0 18px 55px rgba(72, 39, 67, .1);
+  --line: #e8dccb;
+  --rose: #e641a7;
+  --rose-dark: #bb277f;
+  --peach: #fff2f8;
+  --green: #e641a7;
+  --slime-dark: #b92b80;
+  --slime-mid: #e641a7;
+  --slime-light: #ff9bd0;
+  --slime-outline: #6a234d;
+  --button-ink: #fff8fc;
+  --shadow: 0 12px 32px rgba(69, 38, 61, .09);
 }
 
 * { box-sizing: border-box; }
@@ -1691,5 +1726,376 @@ body {
     animation-duration: .01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: .01ms !important;
+  }
+}
+
+/* Restrained slime finish: glossy accents on actions, clean surfaces elsewhere. */
+body {
+  background:
+    radial-gradient(ellipse at 50% -18%, color-mix(in srgb, var(--rose) 9%, transparent), transparent 48%),
+    var(--paper);
+  font-family: "Rubik", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.app-shell {
+  padding-left: max(18px, var(--telegram-safe-left));
+  padding-right: max(18px, var(--telegram-safe-right));
+  background: transparent;
+  box-shadow: none;
+}
+
+:root[data-theme] .brand,
+:root[data-theme] h1,
+:root[data-theme] h2,
+:root[data-theme] .page-heading,
+:root[data-theme] .profile-title,
+:root[data-theme] .profile-panel h2,
+:root[data-theme] .quiz-result-card h1 {
+  font-family: "Comfortaa", "Rubik", sans-serif;
+  font-weight: 700;
+  letter-spacing: -.025em;
+  color: var(--ink);
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+}
+
+.brand {
+  color: var(--ink);
+  font-size: 19px;
+  letter-spacing: -.04em;
+}
+
+.brand-mark {
+  color: var(--rose);
+  text-shadow: none;
+}
+
+.page-heading {
+  margin-bottom: 18px;
+  color: var(--ink);
+  font-size: 28px;
+  line-height: 1.2;
+}
+
+.profile-title {
+  color: var(--ink);
+  font-size: 21px;
+  line-height: 1.25;
+}
+
+.profile-panel,
+.profile-card,
+.person-row,
+.match-card,
+.profile-stats-card,
+.profile-settings-card,
+.quiz-summary-card,
+.quiz-rules-card,
+.quiz-leaderboard,
+.quiz-result-card,
+.quiz-question-card,
+.search-settings-sheet,
+.profile-settings-sheet {
+  border-color: var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.profile-panel,
+.quiz-summary-card,
+.quiz-rules-card,
+.quiz-leaderboard,
+.quiz-result-card,
+.quiz-question-card {
+  position: relative;
+  overflow: hidden;
+  isolation: auto;
+  background: var(--surface);
+}
+
+.profile-card::before,
+.profile-card::after,
+.profile-panel::before,
+.profile-panel::after,
+.quiz-summary-card::before,
+.quiz-summary-card::after,
+.quiz-rules-card::before,
+.quiz-rules-card::after,
+.quiz-leaderboard::before,
+.quiz-leaderboard::after,
+.quiz-result-card::before,
+.quiz-result-card::after,
+.quiz-question-card::before,
+.quiz-question-card::after {
+  content: none;
+}
+
+.primary-button,
+.secondary-button,
+.back-button,
+.location-suggest-button,
+.search-save-button,
+.quiz-start-button {
+  position: relative;
+  min-height: 48px;
+  overflow: visible;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  font-family: "Rubik", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-shadow: none;
+  transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+}
+
+.primary-button,
+.search-save-button,
+.quiz-start-button {
+  color: var(--button-ink);
+  border-color: color-mix(in srgb, var(--slime-dark) 45%, transparent);
+  background:
+    radial-gradient(ellipse at 26% 0%, rgba(255, 255, 255, .6), transparent 38%),
+    linear-gradient(180deg, var(--slime-light), var(--slime-mid) 58%, var(--slime-dark));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .58),
+    inset 0 -2px 0 rgba(35, 20, 38, .12),
+    0 4px 11px color-mix(in srgb, var(--rose) 16%, transparent);
+}
+
+.secondary-button,
+.back-button,
+.location-suggest-button {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--surface) 92%, var(--rose));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08);
+}
+
+.primary-button::before,
+.primary-button::after,
+.secondary-button::before,
+.secondary-button::after,
+.back-button::before,
+.back-button::after,
+.location-suggest-button::before,
+.location-suggest-button::after,
+.search-save-button::before,
+.search-save-button::after,
+.quiz-start-button::before,
+.quiz-start-button::after {
+  content: none;
+}
+
+.discover-actions .primary-button::after,
+.compact-actions .primary-button::after {
+  position: absolute;
+  right: 18%;
+  bottom: -9px;
+  width: 10px;
+  height: 13px;
+  content: "";
+  border-radius: 2px 2px 7px 7px;
+  background: linear-gradient(180deg, var(--slime-mid), var(--slime-dark));
+  box-shadow: inset 1px 0 rgba(255, 255, 255, .32);
+  transform: rotate(4deg);
+  pointer-events: none;
+}
+
+.primary-button:active,
+.secondary-button:active,
+.back-button:active,
+.location-suggest-button:active,
+.search-save-button:active,
+.quiz-start-button:active {
+  transform: translateY(2px) scale(.99);
+  border-radius: 15px;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, .12);
+}
+
+.primary-button:focus-visible,
+.secondary-button:focus-visible,
+.back-button:focus-visible,
+.location-suggest-button:focus-visible,
+.search-save-button:focus-visible,
+.quiz-start-button:focus-visible,
+.icon-button:focus-visible,
+.nav-item:focus-visible {
+  outline: 2px solid var(--rose);
+  outline-offset: 3px;
+}
+
+.icon-button,
+.gender-option,
+.quiz-option,
+.quiz-ranking-row,
+.chat-input,
+.attach-button {
+  border-color: var(--line);
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.icon-button {
+  color: var(--rose);
+}
+
+.round-action {
+  border-color: color-mix(in srgb, var(--rose) 28%, var(--line));
+  background:
+    radial-gradient(ellipse at 30% 10%, rgba(255, 255, 255, .56), transparent 38%),
+    linear-gradient(155deg, var(--slime-light), var(--slime-mid) 68%, var(--slime-dark));
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--rose) 15%, transparent);
+  text-shadow: none;
+}
+
+.round-action:active {
+  transform: scale(.95);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--rose) 12%, transparent);
+}
+
+.profile-stat-value,
+.quiz-stat strong,
+.quiz-question-title span,
+.eyebrow {
+  color: var(--rose);
+  text-shadow: none;
+}
+
+.user-title-inline,
+.empty-state h2 {
+  text-shadow: none;
+}
+
+.title-master,
+.title-mad,
+.title-expert,
+.title-viewer,
+.title-poser,
+.title-lega {
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+}
+
+.nav-item {
+  color: var(--muted);
+}
+
+.nav-item.active {
+  color: var(--rose);
+}
+
+.nav-item.active .nav-icon,
+.nav-item.active .nav-icon-svg {
+  filter: none;
+}
+
+.bottom-nav {
+  border-color: var(--line);
+  background: color-mix(in srgb, var(--paper) 94%, transparent);
+  box-shadow: 0 -6px 20px rgba(0, 0, 0, .08);
+  padding-bottom: calc(10px + max(env(safe-area-inset-bottom, 0px), var(--telegram-safe-bottom)));
+}
+
+.settings-backdrop {
+  padding: max(env(safe-area-inset-top, 0px), var(--telegram-safe-top)) max(0px, var(--telegram-safe-right)) 0 max(0px, var(--telegram-safe-left));
+}
+
+.search-settings-sheet,
+.profile-settings-sheet {
+  box-shadow: 0 -8px 32px rgba(0, 0, 0, .18);
+}
+
+.toast {
+  bottom: calc(90px + max(env(safe-area-inset-bottom, 0px), var(--telegram-safe-bottom)));
+  border-color: color-mix(in srgb, var(--rose) 28%, var(--line));
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.profile-setting-row .setting-icon {
+  color: var(--rose);
+  border-color: var(--line);
+  background: color-mix(in srgb, var(--surface) 88%, var(--rose));
+}
+
+:root[data-theme="dark"] .bubble {
+  border-color: var(--line);
+  background: #2b2234;
+}
+
+:root[data-theme="dark"] .bubble.mine {
+  color: #233218;
+  background: var(--rose);
+}
+
+:root[data-theme="light"] body {
+  background:
+    radial-gradient(ellipse at 50% -18%, color-mix(in srgb, var(--rose) 8%, transparent), transparent 48%),
+    var(--paper);
+}
+
+:root[data-theme="light"] .bottom-nav {
+  background: color-mix(in srgb, var(--paper) 94%, transparent);
+  box-shadow: 0 -6px 20px rgba(69, 38, 61, .06);
+}
+
+:root[data-theme="light"] .primary-button,
+:root[data-theme="light"] .search-save-button,
+:root[data-theme="light"] .quiz-start-button {
+  color: var(--button-ink);
+}
+
+:root[data-theme] .secondary-button,
+:root[data-theme] .back-button,
+:root[data-theme] .location-suggest-button {
+  color: var(--ink);
+}
+
+:root[data-theme="light"] .secondary-button,
+:root[data-theme="light"] .back-button,
+:root[data-theme="light"] .location-suggest-button,
+:root[data-theme="light"] .gender-option,
+:root[data-theme="light"] .quiz-option,
+:root[data-theme="light"] .quiz-ranking-row,
+:root[data-theme="light"] .chat-input,
+:root[data-theme="light"] .attach-button,
+:root[data-theme="light"] .icon-button {
+  color: var(--ink);
+  border-color: var(--line);
+  background-color: var(--surface);
+}
+
+:root[data-theme="light"] .gender-option.selected,
+:root[data-theme="light"] .quiz-gender-tabs button.selected,
+:root[data-theme="light"] .quiz-option:has(input:checked) {
+  color: var(--rose-dark);
+  border-color: var(--rose);
+  background: color-mix(in srgb, var(--rose) 9%, var(--surface));
+  box-shadow: none;
+}
+
+:root[data-theme="light"] .bubble {
+  border-color: var(--line);
+  background: var(--surface);
+}
+
+:root[data-theme="light"] .bubble.mine {
+  color: #fff8fc;
+  background: var(--rose-dark);
+}
+
+:root[data-theme="light"] .toast {
+  border-color: var(--line);
+  background: #302331;
+  color: #fffaf3;
+}
+
+@media (hover: hover) {
+  .primary-button:hover,
+  .search-save-button:hover,
+  .quiz-start-button:hover {
+    filter: brightness(1.04);
+    transform: translateY(-1px);
   }
 }
