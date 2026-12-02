@@ -165,7 +165,7 @@
   function applyTheme(theme) {
     document.documentElement.dataset.theme = theme;
     const isLight = theme === "light";
-    const color = isLight ? "#dff7ff" : "#092339";
+    const color = isLight ? "#c8f2ff" : "#10172b";
     document.querySelector('meta[name="theme-color"]')?.setAttribute(
       "content",
       color,
