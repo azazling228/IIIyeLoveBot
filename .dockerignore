@@ -4,4 +4,5 @@ __pycache__
 *.pyc
 .env
 *.db
+private_user_locations.json
 npm-debug.log*

@@ -17,6 +17,7 @@ from aiogram.types import (
     InlineKeyboardMarkup,
     InlineKeyboardButton,
     WebAppInfo,
+    MenuButtonWebApp,
 )
 from aiogram.exceptions import TelegramAPIError
 from aiogram.utils.backoff import BackoffConfig
@@ -2257,6 +2258,13 @@ async def main():
     init_database()
     from miniapp import start_miniapp_server
 
+    if MINI_APP_URL:
+        await bot.set_chat_menu_button(
+            menu_button=MenuButtonWebApp(
+                text="💖 Открыть приложение",
+                web_app=WebAppInfo(url=MINI_APP_URL),
+            )
+        )
     web_runner = await start_miniapp_server(bot, BOT_TOKEN, BOT_ADMIN_ID)
     logging.info("Bot and Telegram Mini App are starting")
     try:

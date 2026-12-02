@@ -1,30 +1,34 @@
 :root {
   color-scheme: dark;
-  --ink: #fff2fb;
-  --muted: #bd9eb8;
-  --paper: #100b18;
-  --surface: #1a1124;
-  --line: #43213e;
-  --rose: #ff4fc8;
-  --rose-dark: #ff8adf;
-  --peach: #32152f;
-  --green: #68f0c1;
-  --shadow: 0 0 24px rgba(255, 79, 200, .13), 0 18px 55px rgba(0, 0, 0, .4);
+  --ink: #f5efff;
+  --muted: #c1b1cf;
+  --paper: #180f24;
+  --surface: #261832;
+  --line: #50365e;
+  --rose: #c8ff3d;
+  --rose-dark: #d7ff79;
+  --peach: #362343;
+  --green: #c8ff3d;
+  --shadow: 0 0 24px rgba(200, 255, 61, .12), 0 18px 55px rgba(0, 0, 0, .4);
+  --telegram-safe-top: 0px;
+  --telegram-safe-right: 0px;
+  --telegram-safe-bottom: 0px;
+  --telegram-safe-left: 0px;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --ink: #30202d;
-  --muted: #87677f;
-  --paper: #fff7fc;
-  --surface: #fffaff;
-  --line: #f3c9e6;
-  --rose: #f234a9;
-  --rose-dark: #bd187d;
-  --peach: #ffe8f6;
-  --green: #10aa87;
-  --shadow: 0 0 25px rgba(242, 52, 169, .16), 0 18px 55px rgba(124, 36, 100, .12);
+  --ink: #38243a;
+  --muted: #806c80;
+  --paper: #fbf7eb;
+  --surface: #fffdf7;
+  --line: #e7d9c6;
+  --rose: #f52bb8;
+  --rose-dark: #c80a8d;
+  --peach: #fff0f8;
+  --green: #d928a0;
+  --shadow: 0 0 25px rgba(245, 43, 184, .14), 0 18px 55px rgba(72, 39, 67, .1);
 }
 
 * { box-sizing: border-box; }
@@ -42,7 +46,9 @@ button { color: inherit; }
   min-height: 100dvh;
   max-width: 540px;
   margin: 0 auto;
-  padding: env(safe-area-inset-top) 18px calc(88px + env(safe-area-inset-bottom));
+  padding:
+    max(env(safe-area-inset-top, 0px), var(--telegram-safe-top)) 18px
+    calc(88px + max(env(safe-area-inset-bottom, 0px), var(--telegram-safe-bottom)));
 }
 .topbar {
   height: 62px;
@@ -1177,4 +1183,259 @@ button { color: inherit; }
 :root[data-theme="light"] .toast {
   border-color: rgba(220, 49, 95, .22);
   background: #30262b;
+}
+
+body {
+  background:
+    radial-gradient(ellipse at 10% 0%, rgba(114, 56, 149, .28), transparent 42%),
+    radial-gradient(ellipse at 95% 38%, rgba(89, 107, 41, .12), transparent 36%),
+    var(--paper);
+}
+.app-shell {
+  padding-left: max(18px, var(--telegram-safe-left));
+  padding-right: max(18px, var(--telegram-safe-right));
+}
+.bottom-nav {
+  padding-bottom: calc(10px + max(env(safe-area-inset-bottom, 0px), var(--telegram-safe-bottom)));
+  border-color: var(--line);
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  box-shadow: 0 -8px 28px color-mix(in srgb, var(--rose) 8%, transparent);
+}
+.settings-backdrop {
+  padding-top: max(env(safe-area-inset-top, 0px), var(--telegram-safe-top));
+  padding-left: max(0px, var(--telegram-safe-left));
+  padding-right: max(0px, var(--telegram-safe-right));
+}
+.toast {
+  bottom: calc(90px + max(env(safe-area-inset-bottom, 0px), var(--telegram-safe-bottom)));
+  border-color: color-mix(in srgb, var(--rose) 35%, transparent);
+  background: var(--surface);
+  color: var(--ink);
+}
+.search-settings-sheet,
+.profile-settings-sheet {
+  border-color: var(--line);
+  background: var(--surface);
+  box-shadow: 0 -10px 50px rgba(0, 0, 0, .35), 0 0 28px color-mix(in srgb, var(--rose) 12%, transparent);
+}
+.profile-card,
+.profile-panel,
+.person-row,
+.match-card,
+.profile-stats-card,
+.profile-settings-card,
+.quiz-summary-card,
+.quiz-rules-card,
+.quiz-leaderboard,
+.quiz-result-card,
+.quiz-question-card {
+  border-color: var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.gender-option,
+.quiz-option,
+.quiz-ranking-row,
+.chat-input,
+.attach-button,
+.icon-button {
+  border-color: var(--line);
+  background-color: var(--surface);
+}
+.primary-button,
+.secondary-button,
+.back-button,
+.location-suggest-button {
+  position: relative;
+  isolation: isolate;
+  overflow: visible;
+  transition: transform .18s cubic-bezier(.2, .8, .25, 1.2), box-shadow .18s ease;
+}
+.primary-button,
+.search-save-button,
+.quiz-start-button {
+  color: #20192a;
+  background: var(--rose);
+  box-shadow: 0 0 20px color-mix(in srgb, var(--rose) 28%, transparent);
+}
+.secondary-button,
+.back-button,
+.location-suggest-button {
+  color: var(--rose-dark);
+  border-color: color-mix(in srgb, var(--rose) 34%, var(--line));
+  background: var(--peach);
+}
+.primary-button::before,
+.primary-button::after,
+.secondary-button::before,
+.secondary-button::after,
+.back-button::before,
+.back-button::after,
+.location-suggest-button::before,
+.location-suggest-button::after {
+  position: absolute;
+  z-index: -1;
+  bottom: -3px;
+  content: "";
+  width: 12px;
+  height: 7px;
+  border-radius: 0 0 9px 9px;
+  background: var(--rose);
+  transition: height .16s ease, transform .16s ease;
+}
+.primary-button::before,
+.secondary-button::before,
+.back-button::before,
+.location-suggest-button::before {
+  left: 19%;
+}
+.primary-button::after,
+.secondary-button::after,
+.back-button::after,
+.location-suggest-button::after {
+  right: 22%;
+  width: 8px;
+  height: 5px;
+}
+.secondary-button::before,
+.secondary-button::after,
+.back-button::before,
+.back-button::after,
+.location-suggest-button::before,
+.location-suggest-button::after {
+  background: var(--peach);
+}
+.primary-button:active,
+.secondary-button:active,
+.back-button:active,
+.location-suggest-button:active {
+  transform: scale(.97, 1.04);
+}
+.primary-button:active::before,
+.secondary-button:active::before,
+.back-button:active::before,
+.location-suggest-button:active::before {
+  height: 13px;
+  transform: translateY(3px);
+}
+.primary-button:active::after,
+.secondary-button:active::after,
+.back-button:active::after,
+.location-suggest-button:active::after {
+  height: 10px;
+  transform: translateY(2px);
+}
+.primary-button:focus-visible,
+.secondary-button:focus-visible,
+.back-button:focus-visible,
+.location-suggest-button:focus-visible {
+  outline: 2px solid var(--rose);
+  outline-offset: 3px;
+}
+.location-suggest-button { width: 100%; margin-top: 6px; }
+.location-privacy-hint { margin: 0 0 8px; }
+.send-button:active,
+.round-action:active,
+.nav-item:active {
+  transform: scale(.93);
+}
+.profile-setting-row { color: var(--ink); }
+.profile-setting-row .setting-icon {
+  color: var(--rose-dark);
+  border-color: color-mix(in srgb, var(--rose) 22%, var(--line));
+  background: var(--peach);
+}
+.nav-item { color: var(--muted); transition: color .18s ease, transform .18s ease; }
+.nav-item.active { color: var(--rose); }
+.empty-state h2 { text-shadow: 0 0 16px color-mix(in srgb, var(--rose) 20%, transparent); }
+:root[data-theme="dark"] .app-shell {
+  background: radial-gradient(ellipse at 50% 0%, rgba(96, 46, 122, .16), transparent 52%);
+}
+:root[data-theme="dark"] .bubble {
+  border-color: color-mix(in srgb, var(--rose) 16%, var(--line));
+  background: #2b1d38;
+}
+:root[data-theme="dark"] .bubble.mine {
+  color: #1d1723;
+  background: var(--rose);
+}
+:root[data-theme="light"] body {
+  background:
+    radial-gradient(ellipse at 9% 0%, rgba(255, 91, 196, .12), transparent 40%),
+    radial-gradient(ellipse at 94% 30%, rgba(255, 187, 111, .14), transparent 38%),
+    var(--paper);
+}
+:root[data-theme="light"] .app-shell {
+  background: rgba(255, 253, 247, .82);
+  box-shadow: 0 0 70px rgba(225, 59, 162, .1);
+}
+:root[data-theme="light"] .search-settings-sheet,
+:root[data-theme="light"] .profile-settings-sheet {
+  background: linear-gradient(155deg, #fffdf7, #fff7ed 80%);
+}
+:root[data-theme="light"] .profile-card,
+:root[data-theme="light"] .profile-panel,
+:root[data-theme="light"] .person-row,
+:root[data-theme="light"] .match-card,
+:root[data-theme="light"] .profile-stats-card,
+:root[data-theme="light"] .profile-settings-card,
+:root[data-theme="light"] .quiz-summary-card,
+:root[data-theme="light"] .quiz-rules-card,
+:root[data-theme="light"] .quiz-leaderboard,
+:root[data-theme="light"] .quiz-result-card,
+:root[data-theme="light"] .quiz-question-card {
+  border-color: var(--line);
+  background: var(--surface);
+  box-shadow: 0 8px 28px rgba(79, 45, 70, .07);
+}
+:root[data-theme="light"] .gender-option,
+:root[data-theme="light"] .quiz-option,
+:root[data-theme="light"] .quiz-ranking-row,
+:root[data-theme="light"] .chat-input,
+:root[data-theme="light"] .attach-button,
+:root[data-theme="light"] .icon-button {
+  border-color: var(--line);
+  background-color: #fffdf7;
+}
+:root[data-theme="light"] .gender-option.selected,
+:root[data-theme="light"] .quiz-gender-tabs button.selected {
+  color: var(--rose-dark);
+  border-color: var(--rose);
+  background: #fff0f8;
+}
+:root[data-theme="light"] .bottom-nav {
+  border-color: var(--line);
+  background: rgba(251, 247, 235, .94);
+  box-shadow: 0 -8px 28px rgba(72, 39, 67, .08);
+}
+:root[data-theme="light"] .nav-item.active { color: var(--rose-dark); }
+:root[data-theme="light"] .bubble {
+  border-color: var(--line);
+  background: #fffdf7;
+}
+:root[data-theme="light"] .bubble.mine {
+  color: #2b1830;
+  background: var(--rose);
+}
+:root[data-theme="light"] .toast {
+  border-color: color-mix(in srgb, var(--rose) 35%, transparent);
+  background: #38243a;
+  color: #fffaf3;
+}
+:root[data-theme="light"] .primary-button { color: #291526; }
+:root[data-theme="light"] .secondary-button::before,
+:root[data-theme="light"] .secondary-button::after,
+:root[data-theme="light"] .back-button::before,
+:root[data-theme="light"] .back-button::after,
+:root[data-theme="light"] .location-suggest-button::before,
+:root[data-theme="light"] .location-suggest-button::after {
+  background: var(--peach);
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
 }

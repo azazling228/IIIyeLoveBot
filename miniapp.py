@@ -1,17 +1,21 @@
+import asyncio
 import hashlib
 import hmac
 import json
 import logging
+import math
 import os
 import random
 import re
 import secrets
+import tempfile
 import time
 from io import BytesIO
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import parse_qsl
 
+import aiohttp
 from aiohttp import web
 from aiogram.exceptions import TelegramAPIError
 from aiogram.types import BufferedInputFile, InlineKeyboardButton, InlineKeyboardMarkup
@@ -62,10 +66,14 @@ from quiz_data import QUESTIONS, quiz_title
 
 
 MINIAPP_DIR = Path(__file__).resolve().parent / "miniapp"
+PRIVATE_LOCATION_FILE = Path("/app/data/private_user_locations.json")
 MAX_INIT_DATA_AGE = 60 * 60 * 24
 MAX_CHAT_MESSAGE_LENGTH = 3900
 MAX_CHAT_MEDIA_SIZE = 20 * 1024 * 1024
 MAX_QUIZ_QUESTIONS = len(QUESTIONS)
+_LOCATION_FILE_LOCK = asyncio.Lock()
+_GEOCODING_LOCK = asyncio.Lock()
+_LAST_GEOCODING_REQUEST = 0.0
 
 
 def _current_quiz_month():
@@ -177,6 +185,102 @@ def _json_error(message, status):
     return web.json_response({"error": message}, status=status)
 
 
+def _read_private_locations():
+    try:
+        contents = PRIVATE_LOCATION_FILE.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return {}
+    locations = json.loads(contents)
+    if not isinstance(locations, dict):
+        raise ValueError("Private location data must be a JSON object")
+    return locations
+
+
+def _write_private_locations(locations):
+    PRIVATE_LOCATION_FILE.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if os.name == "posix":
+        os.chmod(PRIVATE_LOCATION_FILE.parent, 0o700)
+    file_descriptor, temporary_path = tempfile.mkstemp(
+        dir=PRIVATE_LOCATION_FILE.parent,
+        prefix=".private-locations-",
+    )
+    try:
+        if os.name == "posix":
+            os.fchmod(file_descriptor, 0o600)
+        with os.fdopen(file_descriptor, "w", encoding="utf-8") as location_file:
+            json.dump(locations, location_file, separators=(",", ":"))
+        os.replace(temporary_path, PRIVATE_LOCATION_FILE)
+        if os.name == "posix":
+            os.chmod(PRIVATE_LOCATION_FILE, 0o600)
+    finally:
+        if os.path.exists(temporary_path):
+            os.unlink(temporary_path)
+
+
+async def _save_private_location(user_id, latitude, longitude):
+    async with _LOCATION_FILE_LOCK:
+        locations = _read_private_locations()
+        locations[str(user_id)] = {
+            "latitude": latitude,
+            "longitude": longitude,
+        }
+        _write_private_locations(locations)
+
+
+async def _remove_private_location(user_id):
+    async with _LOCATION_FILE_LOCK:
+        locations = _read_private_locations()
+        if str(user_id) not in locations:
+            return False
+        del locations[str(user_id)]
+        if locations:
+            _write_private_locations(locations)
+        else:
+            PRIVATE_LOCATION_FILE.unlink(missing_ok=True)
+        return True
+
+
+async def _reverse_geocode_city(latitude, longitude):
+    global _LAST_GEOCODING_REQUEST
+    async with _GEOCODING_LOCK:
+        loop = asyncio.get_running_loop()
+        wait_seconds = 1.0 - (loop.time() - _LAST_GEOCODING_REQUEST)
+        if wait_seconds > 0:
+            await asyncio.sleep(wait_seconds)
+        timeout = aiohttp.ClientTimeout(total=10)
+        async with aiohttp.ClientSession(
+            timeout=timeout,
+            headers={"User-Agent": "ShueDatingMiniApp/1.0"},
+        ) as session:
+            async with session.get(
+                "https://nominatim.openstreetmap.org/reverse",
+                params={
+                    "format": "jsonv2",
+                    "addressdetails": 1,
+                    "zoom": 10,
+                    "lat": latitude,
+                    "lon": longitude,
+                    "accept-language": "ru",
+                },
+            ) as response:
+                _LAST_GEOCODING_REQUEST = loop.time()
+                if response.status != 200:
+                    raise RuntimeError(
+                        f"OpenStreetMap reverse geocoding returned HTTP {response.status}"
+                    )
+                result = await response.json()
+        if not isinstance(result, dict):
+            raise RuntimeError("OpenStreetMap returned an invalid response")
+        address = result.get("address", {})
+        if not isinstance(address, dict):
+            raise LookupError("No city was found for these coordinates")
+        for key in ("city", "town", "village", "municipality"):
+            city = address.get(key)
+            if isinstance(city, str) and city.strip():
+                return city.strip()[:100]
+        raise LookupError("No city was found for these coordinates")
+
+
 def create_miniapp_app(bot, bot_token, admin_id=None):
     @web.middleware
     async def telegram_auth_middleware(request, handler):
@@ -228,6 +332,56 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
 
     async def health(_request):
         return web.json_response({"status": "ok"})
+
+    async def suggest_city_from_location(request):
+        user_id = request["telegram_id"]
+        if not get_user(user_id):
+            return _json_error("Create a profile in the bot first.", 404)
+        try:
+            payload = await request.json()
+        except (TypeError, json.JSONDecodeError):
+            return _json_error("Valid location coordinates are required.", 400)
+        if not isinstance(payload, dict) or set(payload) != {
+            "latitude",
+            "longitude",
+        }:
+            return _json_error("Latitude and longitude are required.", 400)
+        latitude = payload["latitude"]
+        longitude = payload["longitude"]
+        if (
+            type(latitude) not in (int, float)
+            or type(longitude) not in (int, float)
+            or not math.isfinite(latitude)
+            or not math.isfinite(longitude)
+            or not -90 <= latitude <= 90
+            or not -180 <= longitude <= 180
+        ):
+            return _json_error("Location coordinates are invalid.", 400)
+        try:
+            await _save_private_location(user_id, latitude, longitude)
+            city = await _reverse_geocode_city(latitude, longitude)
+        except (
+            OSError,
+            ValueError,
+            RuntimeError,
+            LookupError,
+            aiohttp.ClientError,
+            asyncio.TimeoutError,
+        ):
+            logging.exception("Could not suggest a city from Mini App location")
+            return _json_error(
+                "Не удалось определить город. Попробуй позже или введи его вручную.",
+                502,
+            )
+        return web.json_response({"city": city})
+
+    async def delete_saved_location(request):
+        try:
+            deleted = await _remove_private_location(request["telegram_id"])
+        except (OSError, ValueError):
+            logging.exception("Could not delete saved Mini App location")
+            return _json_error("Не удалось удалить сохранённые координаты.", 500)
+        return web.json_response({"deleted": deleted})
 
     async def me(request):
         user = get_user(request["telegram_id"])
@@ -630,6 +784,11 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
         user_id = request["telegram_id"]
         if not get_user(user_id):
             return _json_error("Profile not found.", 404)
+        try:
+            await _remove_private_location(user_id)
+        except (OSError, ValueError):
+            logging.exception("Could not remove private location before account deletion")
+            return _json_error("Profile could not be deleted.", 500)
         former_matches = get_matches(user_id)
         if not delete_user(user_id):
             return _json_error("Profile could not be deleted.", 500)
@@ -1171,6 +1330,8 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
     app.router.add_get("/legal", legal)
     app.router.add_get("/healthz", health)
     app.router.add_get("/api/me", me)
+    app.router.add_post("/api/location/suggest-city", suggest_city_from_location)
+    app.router.add_delete("/api/location", delete_saved_location)
     app.router.add_get("/api/quiz", quiz_status)
     app.router.add_post("/api/quiz/start", quiz_start)
     app.router.add_post("/api/quiz/submit", quiz_submit)

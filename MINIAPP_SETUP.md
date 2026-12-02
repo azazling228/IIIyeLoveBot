@@ -13,6 +13,15 @@ example `https://dating.example.com`. The hosting platform should pass its
 assigned listening port in `PORT`; the app binds to `0.0.0.0` on that port.
 The Mini App button is added to the bot's main keyboard when `MINI_APP_URL` is
 configured. Restart the bot and send `/start` to refresh the keyboard.
+The bot also sets Telegram's persistent chat-menu button to open the Mini App
+on startup.
+
+To make the app available from the bot profile and a direct Telegram link, open
+`@BotFather`, choose `/mybots` and this bot, then open **Bot Settings →
+Configure Mini App** and set the deployed HTTPS URL as the **Main Mini App**.
+Telegram generates a direct link in the form
+`https://t.me/<bot_username>/<short_name>`. Users can add a one-tap home-screen
+shortcut from the app's profile settings on supported Telegram clients.
 
 Install dependencies from `requirements.txt` when deploying. The web server
 also exposes `/healthz` for a hosting-platform health check.
@@ -33,6 +42,15 @@ removed before this counter existed cannot be reconstructed. Search gender and
 age-range preferences can be updated from the discovery tab and are shared with
 the Telegram bot. Discovery settings open in a bottom sheet, and the light/dark
 theme choice is saved in the user's Mini App browser storage.
+The profile editor can request Telegram's location permission to suggest a
+city. After an in-app confirmation, exact coordinates are sent to OpenStreetMap
+Nominatim for reverse geocoding and saved in a private file at
+`/app/data/private_user_locations.json`, outside the repository and the Mini
+App's static directory. The file is not exposed by any bot or Mini App route;
+only the suggested city is returned to the app. Users can delete saved
+coordinates in profile settings, and deleting an account removes them as well.
+The persistent `/app/data` volume must remain private and must never be copied
+into source control or included in deployment artifacts.
 
 The profile page also provides notification preferences, a per-user incoming
 message filter, and pause/delete controls. Pausing hides a profile from

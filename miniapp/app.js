@@ -16,11 +16,27 @@
     pendingFile: null,
     quiz: null,
     quizGender: "all",
+    nativeBackAction: null,
   };
 
-  applyTheme(localStorage.getItem(themeStorageKey) || "dark");
+  applyTheme(
+    localStorage.getItem(themeStorageKey)
+      || (telegram?.colorScheme === "light" ? "light" : "dark"),
+  );
   telegram?.ready();
   telegram?.expand();
+  updateSafeAreaInsets();
+  telegram?.onEvent?.("safeAreaChanged", updateSafeAreaInsets);
+  telegram?.onEvent?.("contentSafeAreaChanged", updateSafeAreaInsets);
+  telegram?.BackButton?.onClick(() => state.nativeBackAction?.());
+  telegram?.onEvent?.("homeScreenAdded", () => {
+    showToast("Ярлык приложения добавлен на главный экран");
+  });
+  document.addEventListener("click", (event) => {
+    if (event.target instanceof Element && event.target.closest("button")) {
+      telegram?.HapticFeedback?.impactOccurred("light");
+    }
+  });
 
   function escapeHtml(value) {
     return String(value ?? "").replace(/[&<>"']/g, (character) => ({
@@ -148,6 +164,37 @@
 
   function applyTheme(theme) {
     document.documentElement.dataset.theme = theme;
+    const isLight = theme === "light";
+    const color = isLight ? "#fbf7eb" : "#180f24";
+    document.querySelector('meta[name="theme-color"]')?.setAttribute(
+      "content",
+      color,
+    );
+    telegram?.setHeaderColor?.(color);
+    telegram?.setBackgroundColor?.(color);
+  }
+
+  function updateSafeAreaInsets() {
+    const safeArea = telegram?.safeAreaInset || {};
+    const contentArea = telegram?.contentSafeAreaInset || {};
+    const insets = {
+      top: Math.max(safeArea.top || 0, contentArea.top || 0),
+      right: Math.max(safeArea.right || 0, contentArea.right || 0),
+      bottom: Math.max(safeArea.bottom || 0, contentArea.bottom || 0),
+      left: Math.max(safeArea.left || 0, contentArea.left || 0),
+    };
+    for (const [side, value] of Object.entries(insets)) {
+      document.documentElement.style.setProperty(
+        `--telegram-safe-${side}`,
+        `${value}px`,
+      );
+    }
+  }
+
+  function setNativeBackAction(action) {
+    state.nativeBackAction = action;
+    if (action) telegram?.BackButton?.show();
+    else telegram?.BackButton?.hide();
   }
 
   function toggleTheme() {
@@ -248,6 +295,7 @@
 
   function setActiveTab(tab) {
     state.tab = tab;
+    setNativeBackAction(null);
     document.querySelectorAll(".nav-item").forEach((item) => {
       item.classList.toggle("active", item.dataset.tab === tab);
     });
@@ -545,7 +593,10 @@
       controls.forEach((button) => { button.disabled = false; });
       throw error;
     }
-    if (result.matched) showToast(`У вас мэтч с ${viewed.name}! 💘`);
+    if (result.matched) {
+      telegram?.HapticFeedback?.notificationOccurred("success");
+      showToast(`У вас мэтч с ${viewed.name}! 💘`);
+    }
     else if (action === "like") showToast("Симпатия отправлена ❤️");
     state.profile = null;
     await discover(true);
@@ -610,13 +661,17 @@
       method: "POST",
       body: JSON.stringify({ profile_id: profileId, action }),
     });
-    if (result.matched) showToast("Это взаимно! У вас мэтч 💘");
+    if (result.matched) {
+      telegram?.HapticFeedback?.notificationOccurred("success");
+      showToast("Это взаимно! У вас мэтч 💘");
+    }
     await loadLikes();
   }
 
   async function openPublicProfile(profileId) {
     const result = await api(`/api/profiles/${profileId}`);
     const profile = result.profile;
+    setNativeBackAction(() => loadTab(state.tab));
     main.innerHTML = `
       <button class="back-button" id="close-public-profile" type="button">‹ Назад</button>
       <h1 class="page-heading">${escapeHtml(profile.name)}, ${profile.age}</h1>
@@ -858,6 +913,7 @@
   function renderChat() {
     const partner = state.partner;
     const messages = state.messages.map(renderChatMessage).join("");
+    setNativeBackAction(loadChats);
     main.innerHTML = `
       <section class="chat-screen">
         <header class="chat-header">
@@ -1136,6 +1192,7 @@
   }
 
   function renderQuizQuestions(session) {
+    setNativeBackAction(() => runAction(loadQuiz));
     main.innerHTML = `
       <p class="eyebrow">${session.unlimited_attempts
         ? "Безлимитные попытки"
@@ -1323,6 +1380,23 @@
           </span>
           <span class="setting-chevron">›</span>
         </button>
+        ${typeof telegram?.addToHomeScreen === "function" ? `
+          <button class="profile-setting-row" data-profile-setting="home-screen">
+            <span class="setting-icon">⌂</span>
+            <span class="setting-copy">
+              <strong>Добавить на экран телефона</strong>
+              <small>Открывай приложение одним нажатием</small>
+            </span>
+            <span class="setting-chevron">›</span>
+          </button>` : ""}
+        <button class="profile-setting-row" data-profile-setting="forget-location">
+          <span class="setting-icon">⌖</span>
+          <span class="setting-copy">
+            <strong>Удалить сохранённые координаты</strong>
+            <small>Управление данными геолокации</small>
+          </span>
+          <span class="setting-chevron">›</span>
+        </button>
         <button class="profile-setting-row destructive-setting" data-profile-setting="delete">
           <span class="setting-icon">⌫</span>
           <span class="setting-copy"><strong>Удалить анкету</strong></span>
@@ -1371,6 +1445,8 @@
         if (action === "notifications") openProfileSettings("notifications");
         else if (action === "banned-words") openProfileSettings("banned-words");
         else if (action === "pause") runAction(toggleProfileStatus);
+        else if (action === "home-screen") runAction(addHomeScreenShortcut);
+        else if (action === "forget-location") runAction(deleteSavedLocation);
         else if (action === "delete") runAction(deleteProfile);
       });
     });
@@ -1513,8 +1589,27 @@
     return Promise.resolve(window.confirm(message));
   }
 
+  function addHomeScreenShortcut() {
+    if (typeof telegram?.addToHomeScreen !== "function") {
+      showToast("Добавление ярлыков не поддерживается этой версией Telegram");
+      return;
+    }
+    telegram.addToHomeScreen();
+  }
+
+  async function deleteSavedLocation() {
+    if (!await confirmAction(
+      "Удалить сохранённые точные координаты? Это не изменит город в анкете.",
+    )) return;
+    const result = await api("/api/location", { method: "DELETE" });
+    showToast(result.deleted
+      ? "Сохранённые координаты удалены"
+      : "Сохранённых координат нет");
+  }
+
   function renderProfileEditor() {
     const profile = state.me;
+    setNativeBackAction(() => renderProfile(state.me));
     main.innerHTML = `
       <p class="eyebrow">Обнови информацию</p>
       <h1 class="page-heading">Редактирование</h1>
@@ -1525,6 +1620,12 @@
         <label class="field-label" for="profile-city">Город</label>
         <input class="chat-input profile-field" id="profile-city" name="city"
           maxlength="100" required value="${escapeHtml(profile.city)}">
+        <button class="secondary-button location-suggest-button" type="button"
+          id="detect-profile-city">📍 Подсказать город по геолокации</button>
+        <p class="profile-hint location-privacy-hint">
+          По согласию координаты отправляются OpenStreetMap для определения города
+          и хранятся отдельно в закрытом файле сервера. Они не показываются в анкете.
+        </p>
         <label class="field-label" for="profile-description">Описание</label>
         <textarea class="chat-input profile-field profile-description-input"
           id="profile-description" name="description" maxlength="1000">${escapeHtml(profile.description)}</textarea>
@@ -1542,6 +1643,60 @@
       "submit",
       saveProfile,
     );
+    document.getElementById("detect-profile-city").addEventListener(
+      "click",
+      () => runAction(suggestProfileCity),
+    );
+  }
+
+  async function suggestProfileCity() {
+    const confirmed = await confirmAction(
+      "Telegram запросит точную геолокацию. Координаты будут переданы OpenStreetMap " +
+      "для определения города и сохранены в закрытом файле на сервере; они не " +
+      "показываются в приложении или боте. Их можно удалить в настройках профиля.",
+    );
+    if (!confirmed) return;
+    const locationManager = telegram?.LocationManager;
+    if (
+      typeof locationManager?.init !== "function"
+      || typeof locationManager?.getLocation !== "function"
+    ) {
+      throw new Error("Геолокация не поддерживается этой версией Telegram.");
+    }
+    const button = document.getElementById("detect-profile-city");
+    if (button) {
+      button.disabled = true;
+      button.textContent = "Определяю город…";
+    }
+    try {
+      const location = await new Promise((resolve, reject) => {
+        locationManager.init(() => {
+          if (!locationManager.isLocationAvailable) {
+            reject(new Error("Геолокация недоступна на этом устройстве."));
+            return;
+          }
+          locationManager.getLocation(resolve);
+        });
+      });
+      if (!location) {
+        throw new Error("Геолокация не была предоставлена.");
+      }
+      const result = await api("/api/location/suggest-city", {
+        method: "POST",
+        body: JSON.stringify({
+          latitude: location.latitude,
+          longitude: location.longitude,
+        }),
+      });
+      const cityInput = document.getElementById("profile-city");
+      if (cityInput) cityInput.value = result.city;
+      showToast(`Предложен город: ${result.city}. Нажми «Сохранить», чтобы применить.`);
+    } finally {
+      if (button?.isConnected) {
+        button.disabled = false;
+        button.textContent = "📍 Подсказать город по геолокации";
+      }
+    }
   }
 
   async function saveProfile(event) {
