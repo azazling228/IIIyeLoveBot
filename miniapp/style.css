@@ -3839,6 +3839,114 @@ button.feed-author-name {
   letter-spacing: 0;
 }
 
+:root[data-style="neon"] {
+  --neon-control-bg: #160d25;
+  --neon-control-hover-bg: #211033;
+  --neon-control-text: #fff1fc;
+}
+
+:root[data-style="neon"][data-theme="light"] {
+  --neon-control-bg: #241132;
+  --neon-control-hover-bg: #321342;
+  --neon-control-text: #fff4fd;
+}
+
+:root[data-style="neon"] .primary-button,
+:root[data-style="neon"] .search-save-button,
+:root[data-style="neon"] .quiz-start-button {
+  border: 1px solid var(--rose);
+  color: var(--neon-control-text);
+  background: var(--neon-control-bg);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--rose) 18%, transparent),
+    0 0 7px color-mix(in srgb, var(--rose) 75%, transparent),
+    0 0 18px color-mix(in srgb, var(--rose) 38%, transparent);
+  text-shadow: 0 0 8px color-mix(in srgb, var(--rose) 72%, transparent);
+}
+
+:root[data-style="neon"] .secondary-button,
+:root[data-style="neon"] .back-button,
+:root[data-style="neon"] .location-suggest-button {
+  border: 1px solid var(--green);
+  color: var(--green);
+  background: var(--neon-control-bg);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--green) 14%, transparent),
+    0 0 7px color-mix(in srgb, var(--green) 58%, transparent);
+  text-shadow: 0 0 8px color-mix(in srgb, var(--green) 65%, transparent);
+}
+
+:root[data-style="neon"] .round-action {
+  border: 1px solid var(--green);
+  color: var(--green);
+  background: var(--neon-control-bg);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--green) 18%, transparent),
+    0 0 8px color-mix(in srgb, var(--green) 65%, transparent),
+    0 0 18px color-mix(in srgb, var(--green) 30%, transparent);
+  text-shadow: none;
+}
+
+:root[data-style="neon"] .icon-button,
+:root[data-style="neon"] .attach-button,
+:root[data-style="neon"] .feed-delete-button {
+  border: 1px solid color-mix(in srgb, var(--rose) 72%, var(--line));
+  color: var(--rose);
+  background: var(--neon-control-bg);
+  box-shadow: 0 0 7px color-mix(in srgb, var(--rose) 42%, transparent);
+}
+
+:root[data-style="neon"] .feed-board-tab,
+:root[data-style="neon"] .connection-tabs button,
+:root[data-style="neon"] .gender-option,
+:root[data-style="neon"] .quiz-option {
+  border-color: color-mix(in srgb, var(--green) 42%, var(--line));
+  color: var(--muted);
+  background: var(--neon-control-bg);
+  box-shadow: none;
+}
+
+:root[data-style="neon"] .feed-board-tab.active,
+:root[data-style="neon"] .connection-tabs button.active,
+:root[data-style="neon"] .gender-option.selected,
+:root[data-style="neon"] .quiz-option:has(input:checked) {
+  border-color: var(--rose);
+  color: var(--neon-control-text);
+  background: var(--neon-control-hover-bg);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--rose) 16%, transparent),
+    0 0 8px color-mix(in srgb, var(--rose) 48%, transparent);
+}
+
+:root[data-style="neon"] .primary-button:hover,
+:root[data-style="neon"] .search-save-button:hover,
+:root[data-style="neon"] .quiz-start-button:hover,
+:root[data-style="neon"] .icon-button:hover,
+:root[data-style="neon"] .secondary-button:hover,
+:root[data-style="neon"] .back-button:hover,
+:root[data-style="neon"] .location-suggest-button:hover,
+:root[data-style="neon"] .round-action:hover {
+  border-color: var(--green);
+  color: var(--green);
+  background: var(--neon-control-hover-bg);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--green) 18%, transparent),
+    0 0 8px color-mix(in srgb, var(--green) 68%, transparent),
+    0 0 20px color-mix(in srgb, var(--green) 34%, transparent);
+  text-shadow: 0 0 8px color-mix(in srgb, var(--green) 70%, transparent);
+}
+
+:root[data-style="neon"] .primary-button:focus-visible,
+:root[data-style="neon"] .search-save-button:focus-visible,
+:root[data-style="neon"] .quiz-start-button:focus-visible,
+:root[data-style="neon"] .secondary-button:focus-visible,
+:root[data-style="neon"] .back-button:focus-visible,
+:root[data-style="neon"] .icon-button:focus-visible,
+:root[data-style="neon"] .round-action:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+
 :root[data-style="aero"] .app-shell,
 :root[data-style="aero"] .brand,
 :root[data-style="aero"] .page-heading,
