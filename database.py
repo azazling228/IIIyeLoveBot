@@ -396,6 +396,23 @@ def get_user(telegram_id):
     finally:
         connection.close()
 
+
+def get_user_ban(telegram_id):
+    connection = get_connection()
+    try:
+        return connection.execute(
+            """
+            SELECT telegram_id, banned_by, reason, expires_at, created_at
+            FROM user_bans
+            WHERE telegram_id = ?
+              AND (expires_at IS NULL OR datetime(expires_at) > CURRENT_TIMESTAMP)
+            """,
+            (telegram_id,),
+        ).fetchone()
+    finally:
+        connection.close()
+
+
 # ==========================================
 # СОЗДАТЬ ПОЛЬЗОВАТЕЛЯ
 # ==========================================
