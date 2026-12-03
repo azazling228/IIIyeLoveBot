@@ -1,4 +1,5 @@
 import os
+import json
 import sqlite3
 
 os.makedirs("/app/data", exist_ok=True)
@@ -35,7 +36,17 @@ def init_database():
                 search_age_min INTEGER NOT NULL,
                 search_age_max INTEGER NOT NULL,
                 photo_file_id TEXT,
-                description TEXT
+                photo_file_ids TEXT NOT NULL DEFAULT '[]',
+                description TEXT,
+                total_likes_received INTEGER NOT NULL DEFAULT 0,
+                is_active INTEGER NOT NULL DEFAULT 1,
+                notify_likes INTEGER NOT NULL DEFAULT 1,
+                notify_matches INTEGER NOT NULL DEFAULT 1,
+                notify_messages INTEGER NOT NULL DEFAULT 1,
+                banned_words TEXT NOT NULL DEFAULT '',
+                quiz_attempts_remaining INTEGER NOT NULL DEFAULT 2,
+                quiz_last_refill_month TEXT NOT NULL DEFAULT '',
+                quiz_show_title INTEGER NOT NULL DEFAULT 1
             )
         """)
 
@@ -51,11 +62,36 @@ def init_database():
                 ALTER TABLE users
                 ADD COLUMN photo_file_id TEXT
             """)
+        if "photo_file_ids" not in column_names:
+            connection.execute("""
+                ALTER TABLE users
+                ADD COLUMN photo_file_ids TEXT NOT NULL DEFAULT '[]'
+            """)
         if "description" not in column_names:
             connection.execute("""
                 ALTER TABLE users
                 ADD COLUMN description TEXT
             """)
+        migrate_total_likes = "total_likes_received" not in column_names
+        if migrate_total_likes:
+            connection.execute("""
+                ALTER TABLE users
+                ADD COLUMN total_likes_received INTEGER NOT NULL DEFAULT 0
+            """)
+        for column_name, column_definition in (
+            ("is_active", "INTEGER NOT NULL DEFAULT 1"),
+            ("notify_likes", "INTEGER NOT NULL DEFAULT 1"),
+            ("notify_matches", "INTEGER NOT NULL DEFAULT 1"),
+            ("notify_messages", "INTEGER NOT NULL DEFAULT 1"),
+            ("banned_words", "TEXT NOT NULL DEFAULT ''"),
+            ("quiz_attempts_remaining", "INTEGER NOT NULL DEFAULT 2"),
+            ("quiz_last_refill_month", "TEXT NOT NULL DEFAULT ''"),
+            ("quiz_show_title", "INTEGER NOT NULL DEFAULT 1"),
+        ):
+            if column_name not in column_names:
+                connection.execute(
+                    f"ALTER TABLE users ADD COLUMN {column_name} {column_definition}"
+                )
 
         # ======================================
         # ПРОСМОТРЫ
@@ -77,7 +113,47 @@ def init_database():
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 from_user INTEGER NOT NULL,
                 to_user INTEGER NOT NULL,
+                message TEXT NOT NULL DEFAULT '',
                 UNIQUE(from_user, to_user)
+            )
+        """)
+        like_columns = connection.execute(
+            "PRAGMA table_info(likes)"
+        ).fetchall()
+        if "message" not in {column["name"] for column in like_columns}:
+            connection.execute("""
+                ALTER TABLE likes
+                ADD COLUMN message TEXT NOT NULL DEFAULT ''
+            """)
+        if migrate_total_likes:
+            connection.execute("""
+                UPDATE users
+                SET total_likes_received = (
+                    SELECT COUNT(*)
+                    FROM likes
+                    WHERE likes.to_user = users.telegram_id
+                )
+            """)
+
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS quiz_results (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                score INTEGER NOT NULL,
+                total_questions INTEGER NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        connection.execute("""
+            CREATE INDEX IF NOT EXISTS idx_quiz_results_user
+            ON quiz_results(user_id, score DESC)
+        """)
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS quiz_sessions (
+                session_id TEXT PRIMARY KEY,
+                user_id INTEGER NOT NULL,
+                questions_json TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         """)
 
@@ -104,6 +180,11 @@ def init_database():
                 sender_id INTEGER NOT NULL,
                 receiver_id INTEGER NOT NULL,
                 text TEXT NOT NULL,
+                media_type TEXT NOT NULL DEFAULT 'text',
+                media_file_id TEXT,
+                media_data BLOB,
+                media_mime_type TEXT,
+                media_file_name TEXT,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 read_at TIMESTAMP
             )
@@ -112,11 +193,23 @@ def init_database():
         message_columns = connection.execute(
             "PRAGMA table_info(messages)"
         ).fetchall()
-        if "read_at" not in {column["name"] for column in message_columns}:
+        message_column_names = {column["name"] for column in message_columns}
+        if "read_at" not in message_column_names:
             connection.execute("""
                 ALTER TABLE messages
                 ADD COLUMN read_at TIMESTAMP
             """)
+        for column_name, column_definition in (
+            ("media_type", "TEXT NOT NULL DEFAULT 'text'"),
+            ("media_file_id", "TEXT"),
+            ("media_data", "BLOB"),
+            ("media_mime_type", "TEXT"),
+            ("media_file_name", "TEXT"),
+        ):
+            if column_name not in message_column_names:
+                connection.execute(
+                    f"ALTER TABLE messages ADD COLUMN {column_name} {column_definition}"
+                )
 
         connection.execute("""
             CREATE TABLE IF NOT EXISTS skips (
@@ -152,6 +245,25 @@ def init_database():
                 ALTER TABLE reports
                 ADD COLUMN notified INTEGER NOT NULL DEFAULT 0
             """)
+
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS feed_posts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                author_id INTEGER NOT NULL,
+                board TEXT NOT NULL CHECK (board IN ('boys', 'girls', 'all', 'shue')),
+                content TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS feed_comments (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                post_id INTEGER NOT NULL,
+                author_id INTEGER NOT NULL,
+                content TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
 
         # ======================================
         # ИНДЕКСЫ
@@ -200,6 +312,14 @@ def init_database():
             CREATE INDEX IF NOT EXISTS idx_skips_viewer
             ON skips(viewer_id, id)
         """)
+        connection.execute("""
+            CREATE INDEX IF NOT EXISTS idx_feed_posts_board_created
+            ON feed_posts(board, created_at DESC)
+        """)
+        connection.execute("""
+            CREATE INDEX IF NOT EXISTS idx_feed_comments_post_created
+            ON feed_comments(post_id, created_at, id)
+        """)
 
         connection.commit()
     finally:
@@ -238,7 +358,8 @@ def create_user(
     search_age_min,
     search_age_max,
     photo_file_id,
-    description=""
+    description="",
+    photo_file_ids=None,
 ):
     connection = get_connection()
     try:
@@ -254,9 +375,10 @@ def create_user(
                 search_age_min,
                 search_age_max,
                 photo_file_id,
+                photo_file_ids,
                 description
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 telegram_id,
@@ -268,6 +390,7 @@ def create_user(
                 search_age_min,
                 search_age_max,
                 photo_file_id,
+                json.dumps(photo_file_ids or [photo_file_id], ensure_ascii=False),
                 description,
             )
         )
@@ -307,6 +430,67 @@ def update_search_settings(
     finally:
         connection.close()
 
+def update_profile_preferences(
+    telegram_id,
+    notify_likes,
+    notify_matches,
+    notify_messages,
+    banned_words,
+):
+    connection = get_connection()
+    try:
+        cursor = connection.execute(
+            """
+            UPDATE users
+            SET notify_likes = ?,
+                notify_matches = ?,
+                notify_messages = ?,
+                banned_words = ?
+            WHERE telegram_id = ?
+            """,
+            (
+                int(notify_likes),
+                int(notify_matches),
+                int(notify_messages),
+                banned_words,
+                telegram_id,
+            ),
+        )
+        connection.commit()
+        return cursor.rowcount > 0
+    finally:
+        connection.close()
+
+def update_profile_active(telegram_id, is_active):
+    connection = get_connection()
+    try:
+        cursor = connection.execute(
+            "UPDATE users SET is_active = ? WHERE telegram_id = ?",
+            (int(is_active), telegram_id),
+        )
+        connection.commit()
+        return cursor.rowcount > 0
+    finally:
+        connection.close()
+
+def message_matches_banned_words(text, recipient_id):
+    import re
+
+    recipient = get_user(recipient_id)
+    if not recipient or not recipient["banned_words"]:
+        return False
+    normalized_text = text.casefold()
+    for entry in recipient["banned_words"].splitlines():
+        phrase = " ".join(entry.casefold().split())
+        if not phrase:
+            continue
+        if " " in phrase:
+            if phrase in " ".join(normalized_text.split()):
+                return True
+        elif re.search(rf"(?<!\w){re.escape(phrase)}(?!\w)", normalized_text):
+            return True
+    return False
+
 def update_profile_city(telegram_id, city):
     connection = get_connection()
     try:
@@ -315,6 +499,22 @@ def update_profile_city(telegram_id, city):
             (city, telegram_id),
         )
         connection.commit()
+    finally:
+        connection.close()
+
+def update_profile_fields(telegram_id, name, city, description):
+    connection = get_connection()
+    try:
+        cursor = connection.execute(
+            """
+            UPDATE users
+            SET name = ?, city = ?, description = ?
+            WHERE telegram_id = ?
+            """,
+            (name, city, description, telegram_id),
+        )
+        connection.commit()
+        return cursor.rowcount > 0
     finally:
         connection.close()
 
@@ -328,6 +528,40 @@ def update_profile_photo(telegram_id, photo_file_id):
         connection.commit()
     finally:
         connection.close()
+
+
+def update_profile_photos(telegram_id, photo_file_ids):
+    photo_file_ids = list(photo_file_ids)
+    connection = get_connection()
+    try:
+        cursor = connection.execute(
+            """
+            UPDATE users
+            SET photo_file_id = ?, photo_file_ids = ?
+            WHERE telegram_id = ?
+            """,
+            (
+                photo_file_ids[0] if photo_file_ids else None,
+                json.dumps(photo_file_ids, ensure_ascii=False),
+                telegram_id,
+            ),
+        )
+        connection.commit()
+        return cursor.rowcount > 0
+    finally:
+        connection.close()
+
+
+def get_profile_photo_ids(user):
+    raw_photo_ids = user["photo_file_ids"] if "photo_file_ids" in user.keys() else ""
+    try:
+        photo_ids = json.loads(raw_photo_ids or "[]")
+    except (TypeError, json.JSONDecodeError):
+        photo_ids = []
+    photo_ids = [photo_id for photo_id in photo_ids if isinstance(photo_id, str) and photo_id]
+    if not photo_ids and user["photo_file_id"]:
+        photo_ids = [user["photo_file_id"]]
+    return photo_ids[:3]
 
 # ==========================================
 # ПОИСК АНКЕТ
@@ -348,6 +582,7 @@ def find_profiles(
                 SELECT *
                 FROM users
                 WHERE telegram_id != ?
+                  AND is_active = 1
                   AND age BETWEEN ? AND ?
                   AND NOT EXISTS (
                       SELECT 1 FROM blocks
@@ -376,6 +611,7 @@ def find_profiles(
                 SELECT *
                 FROM users
                 WHERE telegram_id != ?
+                  AND is_active = 1
                   AND gender = ?
                   AND age BETWEEN ? AND ?
                   AND NOT EXISTS (
@@ -411,12 +647,19 @@ def find_profiles(
 def get_next_profile(telegram_id, city, search_gender, age_min, age_max):
     connection = get_connection()
     try:
+        current_user = connection.execute(
+            "SELECT is_active FROM users WHERE telegram_id = ?",
+            (telegram_id,),
+        ).fetchone()
+        if not current_user or not current_user["is_active"]:
+            return None
         if search_gender == "all":
             user = connection.execute(
                 """
                 SELECT *
                 FROM users
                 WHERE telegram_id != ?
+                  AND is_active = 1
                   AND age BETWEEN ? AND ?
                   AND NOT EXISTS (
                       SELECT 1 FROM blocks
@@ -449,6 +692,7 @@ def get_next_profile(telegram_id, city, search_gender, age_min, age_max):
                 SELECT *
                 FROM users
                 WHERE telegram_id != ?
+                  AND is_active = 1
                   AND gender = ?
                   AND age BETWEEN ? AND ?
                   AND NOT EXISTS (
@@ -512,6 +756,21 @@ def add_view(
     finally:
         connection.close()
 
+def has_viewed(viewer_id, viewed_id):
+    connection = get_connection()
+    try:
+        return connection.execute(
+            """
+            SELECT 1
+            FROM views
+            WHERE viewer_id = ? AND viewed_id = ?
+            LIMIT 1
+            """,
+            (viewer_id, viewed_id),
+        ).fetchone() is not None
+    finally:
+        connection.close()
+
 def add_skip(viewer_id, skipped_id):
     connection = get_connection()
     try:
@@ -543,13 +802,6 @@ def undo_last_skip(viewer_id):
         if not skip:
             return None
         connection.execute("DELETE FROM skips WHERE id = ?", (skip["id"],))
-        connection.execute(
-            """
-            DELETE FROM views
-            WHERE viewer_id = ? AND viewed_id = ?
-            """,
-            (viewer_id, skip["skipped_id"]),
-        )
         connection.commit()
         return skip["skipped_id"]
     finally:
@@ -577,7 +829,8 @@ def reset_views(viewer_id):
 
 def add_like(
     from_user,
-    to_user
+    to_user,
+    message="",
 ):
     if from_user == to_user:
         return
@@ -587,15 +840,26 @@ def add_like(
             """
             INSERT OR IGNORE INTO likes (
                 from_user,
-                to_user
+                to_user,
+                message
             )
-            VALUES (?, ?)
+            VALUES (?, ?, ?)
             """,
             (
                 from_user,
                 to_user,
+                message,
             )
         )
+        if cursor.rowcount > 0:
+            connection.execute(
+                """
+                UPDATE users
+                SET total_likes_received = total_likes_received + 1
+                WHERE telegram_id = ?
+                """,
+                (to_user,),
+            )
         connection.commit()
         return cursor.rowcount > 0
     finally:
@@ -617,7 +881,7 @@ def get_incoming_likes(telegram_id):
     try:
         return connection.execute(
             """
-            SELECT users.*
+            SELECT users.*, likes.message AS like_message
             FROM likes
             JOIN users ON users.telegram_id = likes.from_user
             WHERE likes.to_user = ?
@@ -709,12 +973,34 @@ def create_match(
 # ==========================================
 
 def get_matches(
-    telegram_id
+    telegram_id,
+    include_last_message=False,
 ):
     connection = get_connection()
     try:
-        matches = connection.execute(
+        last_message_fields = ""
+        order_by = "matches.created_at DESC"
+        if include_last_message:
+            last_message_fields = """
+                ,
+                (
+                    SELECT messages.text
+                    FROM messages
+                    WHERE messages.match_id = matches.id
+                    ORDER BY messages.id DESC
+                    LIMIT 1
+                ) AS last_message,
+                (
+                    SELECT messages.created_at
+                    FROM messages
+                    WHERE messages.match_id = matches.id
+                    ORDER BY messages.id DESC
+                    LIMIT 1
+                ) AS last_message_at
             """
+            order_by = "COALESCE(last_message_at, matches.created_at) DESC"
+        matches = connection.execute(
+            f"""
             SELECT
                 matches.id AS match_id,
                 matches.created_at,
@@ -724,7 +1010,8 @@ def get_matches(
                     WHERE messages.match_id = matches.id
                       AND messages.receiver_id = ?
                       AND messages.read_at IS NULL
-                ) AS unread_count,
+                ) AS unread_count
+                {last_message_fields},
                 CASE
                     WHEN matches.user_one = ?
                     THEN matches.user_two
@@ -735,7 +1022,8 @@ def get_matches(
                 users.gender,
                 users.city,
                 users.photo_file_id,
-                users.description
+                users.description,
+                users.quiz_show_title
             FROM matches
             JOIN users
                 ON users.telegram_id =
@@ -746,7 +1034,7 @@ def get_matches(
                     END
             WHERE matches.user_one = ?
                OR matches.user_two = ?
-            ORDER BY matches.created_at DESC
+            ORDER BY {order_by}
             """,
             (
                 telegram_id,
@@ -796,7 +1084,12 @@ def add_message(
     match_id,
     sender_id,
     receiver_id,
-    text
+    text,
+    media_type="text",
+    media_file_id=None,
+    media_data=None,
+    media_mime_type=None,
+    media_file_name=None,
 ):
     connection = get_connection()
     try:
@@ -806,19 +1099,50 @@ def add_message(
                 match_id,
                 sender_id,
                 receiver_id,
-                text
+                text,
+                media_type,
+                media_file_id,
+                media_data,
+                media_mime_type,
+                media_file_name
             )
-            VALUES (?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 match_id,
                 sender_id,
                 receiver_id,
                 text,
+                media_type,
+                media_file_id,
+                media_data,
+                media_mime_type,
+                media_file_name,
             )
         )
         connection.commit()
         return cursor.lastrowid
+    finally:
+        connection.close()
+
+def get_message(match_id, message_id):
+    connection = get_connection()
+    try:
+        return connection.execute(
+            "SELECT * FROM messages WHERE match_id = ? AND id = ?",
+            (match_id, message_id),
+        ).fetchone()
+    finally:
+        connection.close()
+
+def update_message_media_file_id(message_id, media_file_id):
+    connection = get_connection()
+    try:
+        connection.execute(
+            "UPDATE messages SET media_file_id = ? WHERE id = ?",
+            (media_file_id, message_id),
+        )
+        connection.commit()
     finally:
         connection.close()
 
@@ -836,7 +1160,18 @@ def get_messages(
             """
             SELECT *
             FROM (
-                SELECT *
+                SELECT
+                    id,
+                    match_id,
+                    sender_id,
+                    receiver_id,
+                    text,
+                    media_type,
+                    media_file_id,
+                    media_mime_type,
+                    media_file_name,
+                    created_at,
+                    read_at
                 FROM messages
                 WHERE match_id = ?
                 ORDER BY id DESC
@@ -1039,6 +1374,7 @@ def delete_match(
                 (user_one, user_two, user_two, user_one),
             )
         connection.commit()
+        return match is not None
     finally:
         connection.close()
 
@@ -1117,6 +1453,20 @@ def delete_user(
             """,
             (telegram_id, telegram_id),
         )
+        connection.execute(
+            """
+            DELETE FROM feed_comments
+            WHERE author_id = ?
+               OR post_id IN (
+                    SELECT id FROM feed_posts WHERE author_id = ?
+               )
+            """,
+            (telegram_id, telegram_id),
+        )
+        connection.execute(
+            "DELETE FROM feed_posts WHERE author_id = ?",
+            (telegram_id,),
+        )
 
         # --------------------------------------
         # НАХОДИМ МЭТЧИ
@@ -1148,6 +1498,15 @@ def delete_user(
                 )
             )
 
+        connection.execute(
+            "DELETE FROM quiz_results WHERE user_id = ?",
+            (telegram_id,),
+        )
+        connection.execute(
+            "DELETE FROM quiz_sessions WHERE user_id = ?",
+            (telegram_id,),
+        )
+
         # --------------------------------------
         # УДАЛЯЕМ МЭТЧИ
         # --------------------------------------
@@ -1166,7 +1525,7 @@ def delete_user(
         # --------------------------------------
         # УДАЛЯЕМ ПОЛЬЗОВАТЕЛЯ
         # --------------------------------------
-        connection.execute(
+        cursor = connection.execute(
             """
             DELETE FROM users
             WHERE telegram_id = ?
@@ -1177,5 +1536,439 @@ def delete_user(
         )
 
         connection.commit()
+        return cursor.rowcount > 0
+    finally:
+        connection.close()
+
+
+def get_feed_posts(viewer_id, board, limit=50):
+    connection = get_connection()
+    try:
+        return connection.execute(
+            """
+            SELECT
+                feed_posts.id,
+                feed_posts.board,
+                feed_posts.content,
+                feed_posts.created_at,
+                feed_posts.author_id,
+                users.name AS author_name,
+                users.gender AS author_gender,
+                COUNT(feed_comments.id) AS comment_count
+            FROM feed_posts
+            JOIN users ON users.telegram_id = feed_posts.author_id
+            LEFT JOIN feed_comments ON feed_comments.post_id = feed_posts.id
+            WHERE feed_posts.board = ?
+              AND NOT EXISTS (
+                    SELECT 1 FROM blocks
+                    WHERE (blocks.blocker_id = ? AND blocks.blocked_id = feed_posts.author_id)
+                       OR (blocks.blocker_id = feed_posts.author_id AND blocks.blocked_id = ?)
+              )
+            GROUP BY feed_posts.id
+            ORDER BY feed_posts.created_at DESC, feed_posts.id DESC
+            LIMIT ?
+            """,
+            (board, viewer_id, viewer_id, limit),
+        ).fetchall()
+    finally:
+        connection.close()
+
+
+def create_feed_post(author_id, board, content):
+    connection = get_connection()
+    try:
+        cursor = connection.execute(
+            """
+            INSERT INTO feed_posts (author_id, board, content)
+            VALUES (?, ?, ?)
+            """,
+            (author_id, board, content),
+        )
+        connection.commit()
+        return cursor.lastrowid
+    finally:
+        connection.close()
+
+
+def get_feed_post(post_id):
+    connection = get_connection()
+    try:
+        return connection.execute(
+            """
+            SELECT
+                feed_posts.id,
+                feed_posts.board,
+                feed_posts.content,
+                feed_posts.created_at,
+                feed_posts.author_id,
+                users.name AS author_name,
+                users.gender AS author_gender
+            FROM feed_posts
+            JOIN users ON users.telegram_id = feed_posts.author_id
+            WHERE feed_posts.id = ?
+            """,
+            (post_id,),
+        ).fetchone()
+    finally:
+        connection.close()
+
+
+def get_feed_comments(viewer_id, post_id):
+    connection = get_connection()
+    try:
+        return connection.execute(
+            """
+            SELECT
+                feed_comments.id,
+                feed_comments.post_id,
+                feed_comments.author_id,
+                feed_comments.content,
+                feed_comments.created_at,
+                users.name AS author_name,
+                users.gender AS author_gender
+            FROM feed_comments
+            JOIN users ON users.telegram_id = feed_comments.author_id
+            WHERE feed_comments.post_id = ?
+              AND NOT EXISTS (
+                    SELECT 1 FROM blocks
+                    WHERE (blocks.blocker_id = ? AND blocks.blocked_id = feed_comments.author_id)
+                       OR (blocks.blocker_id = feed_comments.author_id AND blocks.blocked_id = ?)
+              )
+            ORDER BY feed_comments.created_at, feed_comments.id
+            """,
+            (post_id, viewer_id, viewer_id),
+        ).fetchall()
+    finally:
+        connection.close()
+
+
+def create_feed_comment(author_id, post_id, content):
+    connection = get_connection()
+    try:
+        cursor = connection.execute(
+            """
+            INSERT INTO feed_comments (post_id, author_id, content)
+            VALUES (?, ?, ?)
+            """,
+            (post_id, author_id, content),
+        )
+        connection.commit()
+        return cursor.lastrowid
+    finally:
+        connection.close()
+
+
+def delete_feed_post(post_id, author_id):
+    connection = get_connection()
+    try:
+        cursor = connection.execute(
+            "DELETE FROM feed_posts WHERE id = ? AND author_id = ?",
+            (post_id, author_id),
+        )
+        if cursor.rowcount:
+            connection.execute(
+                "DELETE FROM feed_comments WHERE post_id = ?", (post_id,)
+            )
+        connection.commit()
+        return cursor.rowcount > 0
+    finally:
+        connection.close()
+
+
+def delete_feed_comment(comment_id, author_id):
+    connection = get_connection()
+    try:
+        cursor = connection.execute(
+            "DELETE FROM feed_comments WHERE id = ? AND author_id = ?",
+            (comment_id, author_id),
+        )
+        connection.commit()
+        return cursor.rowcount > 0
+    finally:
+        connection.close()
+
+
+def quiz_account_status(telegram_id, month_key, is_admin=False):
+    connection = get_connection()
+    try:
+        connection.execute("BEGIN IMMEDIATE")
+        user = connection.execute(
+            """
+            SELECT quiz_attempts_remaining, quiz_last_refill_month,
+                   quiz_show_title
+            FROM users
+            WHERE telegram_id = ?
+            """,
+            (telegram_id,),
+        ).fetchone()
+        if not user:
+            connection.rollback()
+            return None
+        if is_admin:
+            connection.commit()
+            return {
+                "attempts_remaining": None,
+                "unlimited_attempts": True,
+                "show_title": bool(user["quiz_show_title"]),
+            }
+        attempts = user["quiz_attempts_remaining"]
+        if user["quiz_last_refill_month"] != month_key:
+            if attempts == 0:
+                attempts = 1
+            connection.execute(
+                """
+                UPDATE users
+                SET quiz_attempts_remaining = ?,
+                    quiz_last_refill_month = ?
+                WHERE telegram_id = ?
+                """,
+                (attempts, month_key, telegram_id),
+            )
+        connection.commit()
+        return {
+            "attempts_remaining": attempts,
+            "unlimited_attempts": False,
+            "show_title": bool(user["quiz_show_title"]),
+        }
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
+def start_quiz_session(
+    telegram_id,
+    session_id,
+    questions_json,
+    month_key,
+    is_admin=False,
+):
+    connection = get_connection()
+    try:
+        connection.execute("BEGIN IMMEDIATE")
+        user = connection.execute(
+            """
+            SELECT quiz_attempts_remaining, quiz_last_refill_month
+            FROM users
+            WHERE telegram_id = ?
+            """,
+            (telegram_id,),
+        ).fetchone()
+        if not user:
+            connection.rollback()
+            return None
+        if is_admin:
+            connection.execute(
+                """
+                INSERT INTO quiz_sessions (session_id, user_id, questions_json)
+                VALUES (?, ?, ?)
+                """,
+                (session_id, telegram_id, questions_json),
+            )
+            connection.commit()
+            return {
+                "started": True,
+                "attempts_remaining": None,
+                "unlimited_attempts": True,
+            }
+        attempts = user["quiz_attempts_remaining"]
+        if user["quiz_last_refill_month"] != month_key:
+            if attempts == 0:
+                attempts = 1
+        if attempts <= 0:
+            connection.execute(
+                """
+                UPDATE users
+                SET quiz_last_refill_month = ?
+                WHERE telegram_id = ?
+                """,
+                (month_key, telegram_id),
+            )
+            connection.commit()
+            return {
+                "started": False,
+                "attempts_remaining": 0,
+                "unlimited_attempts": False,
+            }
+        attempts -= 1
+        connection.execute(
+            """
+            UPDATE users
+            SET quiz_attempts_remaining = ?,
+                quiz_last_refill_month = ?
+            WHERE telegram_id = ?
+            """,
+            (attempts, month_key, telegram_id),
+        )
+        connection.execute(
+            """
+            INSERT INTO quiz_sessions (session_id, user_id, questions_json)
+            VALUES (?, ?, ?)
+            """,
+            (session_id, telegram_id, questions_json),
+        )
+        connection.commit()
+        return {
+            "started": True,
+            "attempts_remaining": attempts,
+            "unlimited_attempts": False,
+        }
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
+def finish_quiz_session(session_id, telegram_id, score, total_questions):
+    connection = get_connection()
+    try:
+        connection.execute("BEGIN IMMEDIATE")
+        session = connection.execute(
+            """
+            SELECT session_id
+            FROM quiz_sessions
+            WHERE session_id = ? AND user_id = ?
+            """,
+            (session_id, telegram_id),
+        ).fetchone()
+        if not session:
+            connection.rollback()
+            return None
+        connection.execute(
+            """
+            INSERT INTO quiz_results (user_id, score, total_questions)
+            VALUES (?, ?, ?)
+            """,
+            (telegram_id, score, total_questions),
+        )
+        connection.execute(
+            "DELETE FROM quiz_sessions WHERE session_id = ?",
+            (session_id,),
+        )
+        connection.commit()
+        return get_quiz_best_result(telegram_id)
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
+def get_quiz_best_result(telegram_id):
+    connection = get_connection()
+    try:
+        return connection.execute(
+            """
+            SELECT
+                score,
+                total_questions,
+                CAST(ROUND(100.0 * score / total_questions) AS INTEGER) AS percent
+            FROM quiz_results
+            WHERE user_id = ?
+            ORDER BY percent DESC, score DESC, created_at ASC
+            LIMIT 1
+            """,
+            (telegram_id,),
+        ).fetchone()
+    finally:
+        connection.close()
+
+
+def get_quiz_rating(telegram_id):
+    connection = get_connection()
+    try:
+        result = connection.execute(
+            """
+            SELECT
+                users.quiz_show_title,
+                (
+                    SELECT CAST(ROUND(100.0 * score / total_questions) AS INTEGER)
+                    FROM quiz_results
+                    WHERE user_id = users.telegram_id
+                    ORDER BY
+                        CAST(ROUND(100.0 * score / total_questions) AS INTEGER) DESC,
+                        score DESC,
+                        created_at ASC
+                    LIMIT 1
+                ) AS percent
+            FROM users
+            WHERE users.telegram_id = ?
+            """,
+            (telegram_id,),
+        ).fetchone()
+        if not result or result["percent"] is None:
+            return None
+        return {
+            "percent": result["percent"],
+            "show_title": bool(result["quiz_show_title"]),
+        }
+    finally:
+        connection.close()
+
+
+def get_quiz_leaderboard(gender=None, excluded_user_id=None):
+    connection = get_connection()
+    try:
+        query = """
+            WITH best_results AS (
+                SELECT
+                    user_id,
+                    MAX(CAST(ROUND(100.0 * score / total_questions) AS INTEGER)) AS percent,
+                    MAX(score) AS score,
+                    MAX(total_questions) AS total_questions
+                FROM quiz_results
+                GROUP BY user_id
+            )
+            SELECT
+                users.telegram_id,
+                users.name,
+                users.gender,
+                users.quiz_show_title,
+                best_results.score,
+                best_results.total_questions,
+                best_results.percent
+            FROM best_results
+            JOIN users ON users.telegram_id = best_results.user_id
+        """
+        conditions = []
+        parameters = []
+        if gender in {"male", "female"}:
+            conditions.append("users.gender = ?")
+            parameters.append(gender)
+        if excluded_user_id is not None:
+            conditions.append("users.telegram_id != ?")
+            parameters.append(excluded_user_id)
+        if conditions:
+            query += " WHERE " + " AND ".join(conditions)
+        query += " ORDER BY best_results.percent DESC, best_results.score DESC, users.name COLLATE NOCASE"
+        return connection.execute(query, parameters).fetchall()
+    finally:
+        connection.close()
+
+
+def delete_quiz_results(telegram_id):
+    connection = get_connection()
+    try:
+        cursor = connection.execute(
+            "DELETE FROM quiz_results WHERE user_id = ?",
+            (telegram_id,),
+        )
+        connection.commit()
+        return cursor.rowcount
+    finally:
+        connection.close()
+
+
+def update_quiz_title_visibility(telegram_id, visible):
+    connection = get_connection()
+    try:
+        cursor = connection.execute(
+            "UPDATE users SET quiz_show_title = ? WHERE telegram_id = ?",
+            (int(visible), telegram_id),
+        )
+        connection.commit()
+        return cursor.rowcount > 0
     finally:
         connection.close()

@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#10172b">
+    <title>Сердце — знакомства</title>
+    <link rel="stylesheet" href="/style.css">
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <svg class="icon-definitions" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="aero-blue" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#efffff"></stop>
+          <stop offset=".34" stop-color="#68e5f4"></stop>
+          <stop offset="1" stop-color="#187dbb"></stop>
+        </linearGradient>
+        <linearGradient id="aero-green" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#f7ffd0"></stop>
+          <stop offset=".42" stop-color="#b5ec71"></stop>
+          <stop offset="1" stop-color="#36a879"></stop>
+        </linearGradient>
+        <linearGradient id="aero-coral" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#fff4e5"></stop>
+          <stop offset=".42" stop-color="#ff9fa4"></stop>
+          <stop offset="1" stop-color="#ec588d"></stop>
+        </linearGradient>
+        <linearGradient id="aero-glass" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ffffff" stop-opacity=".85"></stop>
+          <stop offset="1" stop-color="#ffffff" stop-opacity=".08"></stop>
+        </linearGradient>
+        <symbol id="aero-search" viewBox="0 0 32 32">
+          <circle cx="13.5" cy="13.5" r="9" fill="url(#aero-blue)" stroke="#f4ffff" stroke-width="1.5"></circle>
+          <path d="m20 20 7 7" fill="none" stroke="url(#aero-green)" stroke-width="4" stroke-linecap="round"></path>
+          <path d="M7.5 12.5a6.1 6.1 0 0 1 5.2-5.3" fill="none" stroke="url(#aero-glass)" stroke-width="2" stroke-linecap="round"></path>
+        </symbol>
+        <symbol id="aero-heart" viewBox="0 0 32 32">
+          <path d="M16 27S4 20 4 11.6A6.4 6.4 0 0 1 16 8.4a6.4 6.4 0 0 1 12 3.2C28 20 16 27 16 27Z" fill="url(#aero-coral)" stroke="#fff4f3" stroke-width="1.4" stroke-linejoin="round"></path>
+          <path d="M8.2 12a4 4 0 0 1 4-3.2M19 8.9a4 4 0 0 1 4.7 2.4" fill="none" stroke="url(#aero-glass)" stroke-width="1.8" stroke-linecap="round"></path>
+        </symbol>
+        <symbol id="aero-matches" viewBox="0 0 32 32">
+          <path d="M15.5 26S5 19.8 5 12.5a5.5 5.5 0 0 1 10.5-2.4A5.5 5.5 0 0 1 26 12.5C26 19.8 15.5 26 15.5 26Z" fill="url(#aero-blue)" stroke="#f3ffff" stroke-width="1.3"></path>
+          <path d="M20 24.7c3.1-2 7-5.2 7-9a4 4 0 0 0-7.5-1.8" fill="none" stroke="url(#aero-green)" stroke-width="3" stroke-linecap="round"></path>
+          <path d="M8.8 12.2a3.1 3.1 0 0 1 3.2-2.5" fill="none" stroke="url(#aero-glass)" stroke-width="1.6" stroke-linecap="round"></path>
+        </symbol>
+        <symbol id="aero-chat" viewBox="0 0 32 32">
+          <path d="M5 8.5A5.5 5.5 0 0 1 10.5 3h12A5.5 5.5 0 0 1 28 8.5v7a5.5 5.5 0 0 1-5.5 5.5H14l-6.5 5v-6A5.5 5.5 0 0 1 5 15.5Z" fill="url(#aero-blue)" stroke="#f2ffff" stroke-width="1.4" stroke-linejoin="round"></path>
+          <circle cx="12" cy="12" r="1.3" fill="#fff"></circle>
+          <circle cx="16.5" cy="12" r="1.3" fill="#fff"></circle>
+          <circle cx="21" cy="12" r="1.3" fill="#fff"></circle>
+          <path d="M8 8.8a3.1 3.1 0 0 1 3.2-2.7" fill="none" stroke="url(#aero-glass)" stroke-width="1.6" stroke-linecap="round"></path>
+        </symbol>
+        <symbol id="aero-quiz" viewBox="0 0 32 32">
+          <path d="M7 5.5h8.5A4.5 4.5 0 0 1 20 10v17a4 4 0 0 0-4-3H7Z" fill="url(#aero-blue)" stroke="#f2ffff" stroke-width="1.4" stroke-linejoin="round"></path>
+          <path d="M25 5.5h-5V27a4 4 0 0 1 4-3h1Z" fill="url(#aero-green)" stroke="#f2ffff" stroke-width="1.4" stroke-linejoin="round"></path>
+          <path d="m10.5 14 2 2 4-4.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+          <path d="M9 8.5h5" fill="none" stroke="url(#aero-glass)" stroke-width="1.6" stroke-linecap="round"></path>
+        </symbol>
+        <symbol id="aero-profile" viewBox="0 0 32 32">
+          <circle cx="16" cy="16" r="13" fill="url(#aero-blue)" stroke="#f3ffff" stroke-width="1.5"></circle>
+          <circle cx="16" cy="12" r="4.3" fill="url(#aero-green)" stroke="#f3ffff" stroke-width="1"></circle>
+          <path d="M7.5 25a8.8 8.8 0 0 1 17 0" fill="url(#aero-green)" stroke="#f3ffff" stroke-width="1.2"></path>
+          <path d="M8 13a8 8 0 0 1 7-8" fill="none" stroke="url(#aero-glass)" stroke-width="1.8" stroke-linecap="round"></path>
+        </symbol>
+        <symbol id="aero-skip" viewBox="0 0 32 32">
+          <path d="m9 9 14 14m0-14L9 23" fill="none" stroke="#075b75" stroke-width="3.2" stroke-linecap="round"></path>
+          <path d="m9 9 5 5" fill="none" stroke="url(#aero-glass)" stroke-width="2" stroke-linecap="round"></path>
+        </symbol>
+        <symbol id="aero-send" viewBox="0 0 32 32">
+          <path d="M4 14.5 28 4l-7.5 24-4.2-9.2Z" fill="url(#aero-green)" stroke="#f5ffff" stroke-width="1.4" stroke-linejoin="round"></path>
+          <path d="m16.3 18.8 5.4-7" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"></path>
+          <path d="m8 13 12-5" fill="none" stroke="url(#aero-glass)" stroke-width="1.8" stroke-linecap="round"></path>
+        </symbol>
+        <symbol id="aero-attach" viewBox="0 0 32 32">
+          <path d="m19.5 10-8.8 8.8a4.2 4.2 0 0 0 5.9 5.9l9.1-9.1a7 7 0 0 0-9.9-9.9L6.7 14.8" fill="none" stroke="url(#aero-blue)" stroke-width="3.5" stroke-linecap="round"></path>
+          <path d="m19.5 10-8.8 8.8a4.2 4.2 0 0 0 1.1 6.6" fill="none" stroke="url(#aero-glass)" stroke-width="1.4" stroke-linecap="round"></path>
+        </symbol>
+        <symbol id="aero-settings" viewBox="0 0 32 32">
+          <path d="m13.5 4 .8-1h3.4l.8 1 1 3 2.4 1 3-.8 2.4 2.4-.8 3 1 2.4 3 .9v3.4l-3 .9-1 2.4.8 3-2.4 2.4-3-.8-2.4 1-.8 3h-3.4l-.8-3-2.4-1-3 .8L5.7 25l.8-3-1-2.4-3-.9v-3.4l3-.9 1-2.4-.8-3 2.4-2.4 3 .8 2.4-1Z" fill="url(#aero-blue)" stroke="#f5ffff" stroke-width="1.2" stroke-linejoin="round"></path>
+          <circle cx="16" cy="17" r="5" fill="url(#aero-green)" stroke="#fff" stroke-width="1.4"></circle>
+          <path d="M10 9.5a8.5 8.5 0 0 1 4-2" fill="none" stroke="url(#aero-glass)" stroke-width="1.6" stroke-linecap="round"></path>
+        </symbol>
+        <symbol id="aero-sun" viewBox="0 0 32 32">
+          <circle cx="16" cy="16" r="6" fill="url(#aero-green)" stroke="#fff" stroke-width="1.3"></circle>
+          <path d="M16 2.5v4m0 19v4m13.5-13.5h-4m-19 0h-4m23-9.5-2.8 2.8M9.3 22.7l-2.8 2.8m19 0-2.8-2.8M9.3 9.3 6.5 6.5" stroke="#f7ffff" stroke-width="2" stroke-linecap="round"></path>
+          <path d="M13 12.5a4 4 0 0 1 4-1.8" fill="none" stroke="url(#aero-glass)" stroke-width="1.8" stroke-linecap="round"></path>
+        </symbol>
+        <symbol id="aero-moon" viewBox="0 0 32 32">
+          <path d="M25.5 20.5A12.5 12.5 0 0 1 11.4 6.4 12.5 12.5 0 1 0 25.5 20.5Z" fill="url(#aero-blue)" stroke="#f4ffff" stroke-width="1.4" stroke-linejoin="round"></path>
+          <circle cx="22.5" cy="8" r="1.5" fill="url(#aero-green)"></circle>
+          <circle cx="27" cy="13" r="1" fill="#fff"></circle>
+          <path d="M8.5 17a8 8 0 0 1 3.2 5.4" fill="none" stroke="url(#aero-glass)" stroke-width="1.8" stroke-linecap="round"></path>
+        </symbol>
+        <symbol id="aero-refresh" viewBox="0 0 32 32">
+          <path d="M25.2 12A10 10 0 0 0 7.5 9.2L5 12m0 0V6m0 6h6M6.8 20A10 10 0 0 0 24.5 22l2.5-2.8m0 0v6m0-6h-6" fill="none" stroke="url(#aero-blue)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
+          <path d="M10 8a8 8 0 0 1 6-2.5" fill="none" stroke="url(#aero-glass)" stroke-width="1.6" stroke-linecap="round"></path>
+        </symbol>
+        <symbol id="aero-close" viewBox="0 0 32 32">
+          <circle cx="16" cy="16" r="13" fill="url(#aero-blue)" stroke="#f3ffff" stroke-width="1.4"></circle>
+          <path d="m11 11 10 10m0-10L11 21" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"></path>
+          <path d="M8.5 14a8 8 0 0 1 5-6" fill="none" stroke="url(#aero-glass)" stroke-width="1.7" stroke-linecap="round"></path>
+        </symbol>
+        <symbol id="aero-back" viewBox="0 0 32 32">
+          <path d="m18.5 6-10 10 10 10M9 16h15" fill="none" stroke="url(#aero-blue)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"></path>
+          <path d="m18.5 6-6 6" fill="none" stroke="url(#aero-glass)" stroke-width="1.5" stroke-linecap="round"></path>
+        </symbol>
+        <symbol id="aero-alert" viewBox="0 0 32 32">
+          <path d="M13.2 5.2a3.2 3.2 0 0 1 5.6 0l10 17.4a3.2 3.2 0 0 1-2.8 4.8H6a3.2 3.2 0 0 1-2.8-4.8Z" fill="url(#aero-coral)" stroke="#fff4f3" stroke-width="1.4" stroke-linejoin="round"></path>
+          <path d="M16 11v7m0 4h.01" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"></path>
+          <path d="m10 11 2.2-3.8" fill="none" stroke="url(#aero-glass)" stroke-width="1.8" stroke-linecap="round"></path>
+        </symbol>
+        <symbol id="aero-shield" viewBox="0 0 32 32">
+          <path d="M16 3 27 7v8c0 7-4.6 11.5-11 14-6.4-2.5-11-7-11-14V7Z" fill="url(#aero-blue)" stroke="#f3ffff" stroke-width="1.4" stroke-linejoin="round"></path>
+          <path d="m10.5 16 3.7 3.7 7.5-8" fill="none" stroke="url(#aero-green)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+          <path d="m8 9 5-2" fill="none" stroke="url(#aero-glass)" stroke-width="1.7" stroke-linecap="round"></path>
+        </symbol>
+        <symbol id="aero-bell" viewBox="0 0 32 32">
+          <path d="M7 22h18l-2.4-3.5v-6a6.6 6.6 0 0 0-13.2 0v6Z" fill="url(#aero-blue)" stroke="#f3ffff" stroke-width="1.4" stroke-linejoin="round"></path>
+          <path d="M13 25a3.2 3.2 0 0 0 6 0" fill="none" stroke="url(#aero-green)" stroke-width="2.5" stroke-linecap="round"></path>
+          <path d="M12.5 10.5a3.3 3.3 0 0 1 3.5-2.2" fill="none" stroke="url(#aero-glass)" stroke-width="1.7" stroke-linecap="round"></path>
+        </symbol>
+        <symbol id="aero-pause" viewBox="0 0 32 32">
+          <circle cx="16" cy="16" r="13" fill="url(#aero-blue)" stroke="#f3ffff" stroke-width="1.4"></circle>
+          <path d="M12 10v12m8-12v12" fill="none" stroke="url(#aero-green)" stroke-width="3.6" stroke-linecap="round"></path>
+          <path d="M8 13a8 8 0 0 1 5-6" fill="none" stroke="url(#aero-glass)" stroke-width="1.7" stroke-linecap="round"></path>
+        </symbol>
+        <symbol id="aero-home" viewBox="0 0 32 32">
+          <path d="m3.5 14.5 12.5-11 12.5 11M7 12v15h18V12M13 27v-9h6v9" fill="url(#aero-blue)" stroke="#f3ffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path>
+          <path d="m9 10 7-6" fill="none" stroke="url(#aero-glass)" stroke-width="1.8" stroke-linecap="round"></path>
+        </symbol>
+        <symbol id="aero-pin" viewBox="0 0 32 32">
+          <path d="M26 13c0 7-10 16-10 16S6 20 6 13a10 10 0 1 1 20 0Z" fill="url(#aero-blue)" stroke="#f3ffff" stroke-width="1.4"></path>
+          <circle cx="16" cy="13" r="3.5" fill="url(#aero-green)" stroke="#fff" stroke-width="1.2"></circle>
+          <path d="M9.5 11a6.5 6.5 0 0 1 4.8-5.2" fill="none" stroke="url(#aero-glass)" stroke-width="1.8" stroke-linecap="round"></path>
+        </symbol>
+        <symbol id="aero-trash" viewBox="0 0 32 32">
+          <path d="M7 9h18l-1.3 18H8.3ZM5 6h22m-14 0V3h6v3m-5 7v9m6-9v9" fill="url(#aero-coral)" stroke="#fff4f3" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+          <path d="M11 12.5v7" fill="none" stroke="url(#aero-glass)" stroke-width="1.5" stroke-linecap="round"></path>
+        </symbol>
+        <symbol id="aero-forum" viewBox="0 0 32 32">
+          <path d="M4 6.5A3.5 3.5 0 0 1 7.5 3h17A3.5 3.5 0 0 1 28 6.5v12a3.5 3.5 0 0 1-3.5 3.5H13l-6.5 5v-5A3.5 3.5 0 0 1 4 18.5Z" fill="url(#aero-blue)" stroke="#f3ffff" stroke-width="1.4" stroke-linejoin="round"></path>
+          <path d="M10 10h12m-12 5h8" stroke="url(#aero-green)" stroke-width="2.4" stroke-linecap="round"></path>
+          <path d="M8 8a3 3 0 0 1 3-2.5" fill="none" stroke="url(#aero-glass)" stroke-width="1.6" stroke-linecap="round"></path>
+        </symbol>
+        <symbol id="classic-forum" viewBox="0 0 32 32">
+          <path d="M5 6.5A3.5 3.5 0 0 1 8.5 3h15A3.5 3.5 0 0 1 27 6.5v12a3.5 3.5 0 0 1-3.5 3.5H13l-7 6v-6a3 3 0 0 1-1-2.3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path>
+          <path d="M10 10h12m-12 5h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+        </symbol>
+        <symbol id="classic-search" viewBox="0 0 32 32"><circle cx="13.5" cy="13.5" r="8.5" fill="none" stroke="currentColor" stroke-width="2.4"></circle><path d="m20 20 7 7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"></path></symbol>
+        <symbol id="classic-heart" viewBox="0 0 32 32"><path d="M16 27S4 20 4 11.6A6.4 6.4 0 0 1 16 8.4a6.4 6.4 0 0 1 12 3.2C28 20 16 27 16 27Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"></path></symbol>
+        <symbol id="classic-matches" viewBox="0 0 32 32"><path d="M16 26S5 19.8 5 12.5a5.5 5.5 0 0 1 11-2.4 5.5 5.5 0 0 1 11 2.4C27 19.8 16 26 16 26Z" fill="none" stroke="currentColor" stroke-width="2.2"></path><path d="M7 28h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></symbol>
+        <symbol id="classic-chat" viewBox="0 0 32 32"><path d="M5 8.5A5.5 5.5 0 0 1 10.5 3h12A5.5 5.5 0 0 1 28 8.5v7a5.5 5.5 0 0 1-5.5 5.5H14l-7 5v-6A5 5 0 0 1 5 15.5Z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"></path><path d="M11 12h.01m5 0h.01m5 0h.01" stroke="currentColor" stroke-width="3" stroke-linecap="round"></path></symbol>
+        <symbol id="classic-quiz" viewBox="0 0 32 32"><path d="M6 5h11a4 4 0 0 1 4 4v18a4 4 0 0 0-4-3H6Zm20 0h-5v22a4 4 0 0 1 4-3h1Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path><path d="m9 13 2 2 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></symbol>
+        <symbol id="classic-profile" viewBox="0 0 32 32"><circle cx="16" cy="10" r="5" fill="none" stroke="currentColor" stroke-width="2.2"></circle><path d="M5 28a11 11 0 0 1 22 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"></path></symbol>
+        <symbol id="classic-skip" viewBox="0 0 32 32"><path d="m8 8 16 16M24 8 8 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"></path></symbol>
+        <symbol id="classic-send" viewBox="0 0 32 32"><path d="M4 14 28 4l-7 24-4.5-9.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path><path d="m16.5 18.5 6-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></symbol>
+        <symbol id="classic-attach" viewBox="0 0 32 32"><path d="m19.5 10-9 9a4 4 0 0 0 5.7 5.7l9-9a7 7 0 0 0-9.9-9.9L6.5 14.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"></path></symbol>
+        <symbol id="classic-settings" viewBox="0 0 32 32"><path d="m13 4 1-2h4l1 2 2 1 2-.5 3 3-1 2 .8 2 2 1v4l-2 1-.8 2 1 2-3 3-2-.5-2 1-1 2h-4l-1-2-2-1-2 .5-3-3 1-2-.8-2-2-1v-4l2-1 .8-2-1-2 3-3 2 .5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path><circle cx="16" cy="15" r="4" fill="none" stroke="currentColor" stroke-width="2"></circle></symbol>
+        <symbol id="classic-sun" viewBox="0 0 32 32"><circle cx="16" cy="16" r="6" fill="none" stroke="currentColor" stroke-width="2"></circle><path d="M16 2v4m0 20v4M2 16h4m20 0h4M6 6l3 3m14 14 3 3m0-20-3 3M9 23l-3 3" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></symbol>
+        <symbol id="classic-moon" viewBox="0 0 32 32"><path d="M25 21A12 12 0 0 1 11 7a12 12 0 1 0 14 14Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path></symbol>
+        <symbol id="classic-refresh" viewBox="0 0 32 32"><path d="M26 12a11 11 0 0 0-19-3l-2 3m0 0V6m0 6h6M6 20a11 11 0 0 0 19 3l2-3m0 0v6m0-6h-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path></symbol>
+        <symbol id="classic-close" viewBox="0 0 32 32"><path d="m9 9 14 14m0-14L9 23" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"></path></symbol>
+        <symbol id="classic-back" viewBox="0 0 32 32"><path d="m19 6-10 10 10 10M9 16h16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></symbol>
+        <symbol id="classic-alert" viewBox="0 0 32 32"><path d="M13 5 3.5 23a3 3 0 0 0 2.7 4.5h19.6a3 3 0 0 0 2.7-4.5L19 5a3.5 3.5 0 0 0-6 0Z" fill="none" stroke="currentColor" stroke-width="2"></path><path d="M16 11v7m0 4h.01" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"></path></symbol>
+        <symbol id="classic-shield" viewBox="0 0 32 32"><path d="M16 3 27 7v8c0 7-4.5 11.5-11 14-6.5-2.5-11-7-11-14V7Z" fill="none" stroke="currentColor" stroke-width="2"></path><path d="m10.5 16 3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></symbol>
+        <symbol id="classic-bell" viewBox="0 0 32 32"><path d="M7 22h18l-2.5-4v-5a6.5 6.5 0 0 0-13 0v5Zm6 3a3 3 0 0 0 6 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></symbol>
+        <symbol id="classic-pause" viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2"></circle><path d="M12 10v12m8-12v12" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"></path></symbol>
+        <symbol id="classic-home" viewBox="0 0 32 32"><path d="m3 14 13-11 13 11M7 12v16h18V12M13 28v-9h6v9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></symbol>
+        <symbol id="classic-pin" viewBox="0 0 32 32"><path d="M26 13c0 7-10 16-10 16S6 20 6 13a10 10 0 1 1 20 0Z" fill="none" stroke="currentColor" stroke-width="2"></path><circle cx="16" cy="13" r="3" fill="none" stroke="currentColor" stroke-width="2"></circle></symbol>
+        <symbol id="classic-trash" viewBox="0 0 32 32"><path d="M7 9h18l-1 18H8Zm-2-3h22m-14 0V3h6v3m-5 7v9m6-9v9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></symbol>
+      </defs>
+    </svg>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="ШУЕ">
+          <span class="brand-mark">
+            <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-heart"></use></svg>
+          </span>
+          <span>ШУЕ</span>
+        </a>
+        <button id="header-action" class="icon-button" aria-label="Обновить">
+          <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-refresh"></use></svg>
+        </button>
+      </header>
+
+      <main id="main" class="main-content">
+        <section class="loading-state">
+          <div class="loader"></div>
+          <p>Ищем твою половинку…</p>
+        </section>
+      </main>
+
+      <nav class="bottom-nav" aria-label="Навигация">
+        <button data-tab="feed" class="nav-item active" aria-label="Лента" title="Лента">
+          <svg class="nav-icon-svg" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-forum"></use></svg>
+        </button>
+        <button data-tab="discover" class="nav-item" aria-label="Искать" title="Искать">
+          <svg class="nav-icon-svg" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-search"></use></svg>
+        </button>
+        <button data-tab="connections" class="nav-item" aria-label="Лайки и мэтчи" title="Лайки и мэтчи">
+          <svg class="nav-icon-svg" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-heart"></use></svg>
+          <span id="likes-badge" class="nav-badge hidden"></span>
+        </button>
+        <button data-tab="chats" class="nav-item" aria-label="Чаты" title="Чаты">
+          <svg class="nav-icon-svg" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-chat"></use></svg>
+          <span id="chats-badge" class="nav-badge hidden"></span>
+        </button>
+        <button data-tab="profile" class="nav-item" aria-label="Твоя анкета" title="Твоя анкета">
+          <svg class="nav-icon-svg" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-profile"></use></svg>
+        </button>
+      </nav>
+      <div id="toast" class="toast" role="status"></div>
+    </div>
+  </body>
+</html>
