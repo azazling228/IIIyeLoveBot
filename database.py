@@ -299,14 +299,15 @@ def init_database():
                 created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
             )
         """)
-        connection.execute("""
-            CREATE TABLE IF NOT EXISTS feed_posts (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                author_id INTEGER NOT NULL,
-                content TEXT NOT NULL,
-                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-            )
-        """)
+        feed_post_columns = connection.execute(
+            "PRAGMA table_info(feed_posts)"
+        ).fetchall()
+        if "board" not in {column["name"] for column in feed_post_columns}:
+            connection.execute("""
+                ALTER TABLE feed_posts
+                ADD COLUMN board TEXT NOT NULL DEFAULT 'all'
+                CHECK (board IN ('boys', 'girls', 'all', 'shue'))
+            """)
         connection.execute("""
             CREATE TABLE IF NOT EXISTS feed_reports (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
