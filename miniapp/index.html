@@ -180,9 +180,19 @@
           </span>
           <span>ШУЕ</span>
         </a>
-        <button id="header-action" class="icon-button" aria-label="Обновить">
-          <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-refresh"></use></svg>
-        </button>
+        <div class="topbar-actions">
+          <button id="theme-toggle" class="theme-switch" type="button" role="switch"
+            aria-label="Тёмная тема" aria-checked="false" title="Тёмная тема выключена">
+            <span class="theme-switch-track" aria-hidden="true">
+              <svg class="ui-icon theme-switch-sun" viewBox="0 0 32 32"><use href="#aero-sun"></use></svg>
+              <svg class="ui-icon theme-switch-moon" viewBox="0 0 32 32"><use href="#aero-moon"></use></svg>
+              <span class="theme-switch-thumb"></span>
+            </span>
+          </button>
+          <button id="header-action" class="icon-button" aria-label="Обновить">
+            <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-refresh"></use></svg>
+          </button>
+        </div>
       </header>
 
       <main id="main" class="main-content">

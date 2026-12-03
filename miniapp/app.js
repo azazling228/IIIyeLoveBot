@@ -181,6 +181,15 @@
     );
     telegram?.setHeaderColor?.(color);
     telegram?.setBackgroundColor?.(color);
+    syncThemeToggle();
+  }
+
+  function syncThemeToggle() {
+    const button = document.getElementById("theme-toggle");
+    if (!button) return;
+    const isDark = document.documentElement.dataset.theme !== "light";
+    button.setAttribute("aria-checked", String(isDark));
+    button.title = `Тёмная тема ${isDark ? "включена" : "выключена"}`;
   }
 
   function applyStyle(style) {
@@ -251,18 +260,6 @@
       : "dark";
     localStorage.setItem(themeStorageKey, nextTheme);
     applyTheme(nextTheme);
-    const button = document.getElementById("theme-toggle");
-    if (button) {
-      button.innerHTML = `
-        <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true">
-          <use href="#aero-${nextTheme === "dark" ? "sun" : "moon"}"></use>
-        </svg>`;
-      button.setAttribute(
-        "aria-label",
-        nextTheme === "dark" ? "Включить светлую тему" : "Включить тёмную тему",
-      );
-      button.title = nextTheme === "dark" ? "Светлая тема" : "Тёмная тема";
-    }
   }
 
   function runAction(action) {
@@ -612,18 +609,10 @@
   }
 
   function renderDiscoveryToolbar() {
-    const isDark = document.documentElement.dataset.theme !== "light";
     return `
       <div class="discovery-toolbar">
         <h1 class="page-heading">Поиск</h1>
         <div class="discovery-tools">
-          <button class="icon-button theme-toggle" id="theme-toggle"
-            type="button" aria-label="${isDark ? "Включить светлую тему" : "Включить тёмную тему"}"
-            title="${isDark ? "Светлая тема" : "Тёмная тема"}">
-            <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true">
-              <use href="#aero-${isDark ? "sun" : "moon"}"></use>
-            </svg>
-          </button>
           <button class="icon-button settings-trigger" id="open-search-settings"
             type="button" aria-label="Настройки поиска" aria-expanded="false">
             <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-settings"></use></svg>
@@ -684,7 +673,6 @@
   }
 
   function bindSearchSettings() {
-    document.getElementById("theme-toggle")?.addEventListener("click", toggleTheme);
     const layer = document.getElementById("search-settings-layer");
     const openButton = document.getElementById("open-search-settings");
     const closeSettings = () => {
@@ -2138,6 +2126,7 @@
   document.querySelectorAll(".nav-item").forEach((item) => {
     item.addEventListener("click", () => loadTab(item.dataset.tab));
   });
+  document.getElementById("theme-toggle").addEventListener("click", toggleTheme);
   document.getElementById("header-action").addEventListener("click", () => loadTab(state.tab));
   loadTab("feed");
 })();

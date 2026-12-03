@@ -3768,3 +3768,97 @@ body::after {
   font-family: "Rubik", "Segoe UI", sans-serif;
   letter-spacing: 0;
 }
+
+:root[data-style="aero"] .app-shell,
+:root[data-style="aero"] .brand,
+:root[data-style="aero"] .page-heading,
+:root[data-style="aero"] .profile-title,
+:root[data-style="aero"] .person-name,
+:root[data-style="aero"] .profile-panel h2,
+:root[data-style="aero"] .quiz-title-line,
+:root[data-style="aero"] .quiz-question-title,
+:root[data-style="aero"] .quiz-result-card h1,
+:root[data-style="aero"] .empty-state h2,
+:root[data-style="aero"] .sheet-heading h2,
+:root[data-style="aero"] .nav-item,
+:root[data-style="aero"] .primary-button,
+:root[data-style="aero"] .secondary-button,
+:root[data-style="aero"] .back-button,
+:root[data-style="aero"] .profile-setting-row strong {
+  font-family: "Comfortaa", "Rubik", sans-serif;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.theme-switch {
+  display: block;
+  width: 54px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.theme-switch-track {
+  position: relative;
+  display: block;
+  width: 54px;
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--rose) 22%, var(--surface));
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, .16);
+  transition: background .2s ease, box-shadow .2s ease;
+}
+
+.theme-switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  z-index: 1;
+  width: 24px;
+  height: 24px;
+  border: 1px solid color-mix(in srgb, var(--line) 75%, white);
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .22);
+  transition: transform .2s ease, background .2s ease;
+}
+
+.theme-switch .ui-icon {
+  position: absolute;
+  top: 7px;
+  z-index: 2;
+  width: 16px;
+  height: 16px;
+  transition: opacity .2s ease;
+}
+
+.theme-switch-sun { left: 6px; opacity: 1; }
+.theme-switch-moon { right: 6px; opacity: .48; }
+.theme-switch[aria-checked="true"] .theme-switch-track {
+  background: color-mix(in srgb, var(--rose) 45%, var(--surface));
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, .2), 0 0 10px color-mix(in srgb, var(--rose) 24%, transparent);
+}
+.theme-switch[aria-checked="true"] .theme-switch-thumb { transform: translateX(24px); }
+.theme-switch[aria-checked="true"] .theme-switch-sun { opacity: .48; }
+.theme-switch[aria-checked="true"] .theme-switch-moon { opacity: 1; }
+.theme-switch:focus-visible {
+  outline: 3px solid var(--rose);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-switch-track,
+  .theme-switch-thumb,
+  .theme-switch .ui-icon {
+    transition: none;
+  }
+}
