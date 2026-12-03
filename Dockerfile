@@ -9,7 +9,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt \
     && mkdir -p /app/data
 
-COPY bot.py database.py miniapp.py ./
+COPY bot.py database.py miniapp.py quiz_data.py ./
 COPY miniapp ./miniapp
 
 EXPOSE 8080
