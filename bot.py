@@ -2,6 +2,7 @@ import asyncio
 import logging
 import os
 import random
+from urllib.parse import urlsplit
 from dotenv import load_dotenv
 from aiogram import Bot, Dispatcher
 from aiogram.filters import CommandStart
@@ -15,8 +16,11 @@ from aiogram.types import (
     ReplyKeyboardRemove,
     InlineKeyboardMarkup,
     InlineKeyboardButton,
+    WebAppInfo,
+    MenuButtonWebApp,
 )
 from aiogram.exceptions import TelegramAPIError
+from aiogram.utils.backoff import BackoffConfig
 from database import (
     init_database,
     get_user,
@@ -45,7 +49,8 @@ from database import (
     get_messages,
     delete_match,
     update_profile_city,
-    update_profile_photo,
+    update_profile_photos,
+    message_matches_banned_words,
     is_report_notified,
     mark_report_notified,
 )
@@ -65,6 +70,19 @@ try:
     BOT_ADMIN_ID = int(BOT_ADMIN_ID) if BOT_ADMIN_ID else None
 except ValueError:
     raise ValueError("BOT_ADMIN_ID должен быть числом в файле .env")
+MINI_APP_URL = os.getenv("MINI_APP_URL", "").strip()
+if MINI_APP_URL:
+    mini_app_address = urlsplit(MINI_APP_URL)
+    if (
+        mini_app_address.scheme != "https"
+        or not mini_app_address.hostname
+        or mini_app_address.path not in ("", "/")
+        or mini_app_address.query
+        or mini_app_address.fragment
+    ):
+        raise ValueError(
+            "MINI_APP_URL должен быть публичным HTTPS-адресом в корне домена"
+        )
 
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
@@ -99,6 +117,9 @@ class Registration(StatesGroup):
 class ChatState(StatesGroup):
     chatting = State()
 
+class LikeMessageState(StatesGroup):
+    waiting = State()
+
 # ==========================================
 # КЛАВИАТУРЫ
 # ==========================================
@@ -126,26 +147,38 @@ search_gender_keyboard = ReplyKeyboardMarkup(
     resize_keyboard=True,
 )
 
-main_keyboard = ReplyKeyboardMarkup(
-    keyboard=[
-        [
-            KeyboardButton(text="💘 Знакомства"),
-            KeyboardButton(text="💞 Мои мэтчи"),
-        ],
-        [
-            KeyboardButton(text="❤️ Кто меня лайкнул"),
-            KeyboardButton(text="↩️ Вернуть анкету"),
-        ],
-        [
-            KeyboardButton(text="🔄 Показать анкеты заново"),
-        ],
-        [
-            KeyboardButton(text="👤 Моя анкета"),
-        ],
-        [
-            KeyboardButton(text="⚙️ Настройки поиска"),
-        ],
+main_keyboard_rows = [
+    [
+        KeyboardButton(text="💘 Знакомства"),
+        KeyboardButton(text="💞 Мои мэтчи"),
     ],
+    [
+        KeyboardButton(text="❤️ Кто меня лайкнул"),
+        KeyboardButton(text="↩️ Вернуть анкету"),
+    ],
+    [
+        KeyboardButton(text="🔄 Показать анкеты заново"),
+    ],
+    [
+        KeyboardButton(text="👤 Моя анкета"),
+    ],
+    [
+        KeyboardButton(text="⚙️ Настройки поиска"),
+    ],
+]
+if MINI_APP_URL:
+    main_keyboard_rows.insert(
+        0,
+        [
+            KeyboardButton(
+                text="💖 Открыть приложение",
+                web_app=WebAppInfo(url=MINI_APP_URL),
+            )
+        ],
+    )
+
+main_keyboard = ReplyKeyboardMarkup(
+    keyboard=main_keyboard_rows,
     resize_keyboard=True,
 )
 
@@ -229,6 +262,10 @@ def create_like_back_keyboard(profile_id):
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [
+                InlineKeyboardButton(
+                    text="💌 Ответить сообщением",
+                    callback_data=f"like_message_{profile_id}",
+                ),
                 InlineKeyboardButton(
                     text="❤️ Лайкнуть в ответ",
                     callback_data=f"like_back_{profile_id}",
@@ -677,8 +714,8 @@ async def registration_description(
     await state.update_data(description=description)
     await state.set_state(Registration.photo)
     await message.answer(
-        "📸 Теперь отправь свою фотографию.\n\n"
-        "Лучше отправить обычную фотографию через Telegram, а не файл."
+        "📸 Теперь отправь от 1 до 3 фотографий.\n\n"
+        "После этого напиши «Готово». Лучше отправлять обычные фотографии через Telegram, а не файлы."
     )
 
 # ==========================================
@@ -690,13 +727,6 @@ async def registration_photo(
     message: Message,
     state: FSMContext,
 ):
-    if not message.photo:
-        await message.answer(
-            "📸 Я не вижу фотографию.\n\n"
-            "Отправь именно фотографию через Telegram."
-        )
-        return
-    photo_file_id = message.photo[-1].file_id
     data = await state.get_data()
     required_fields = (
         "name",
@@ -716,7 +746,25 @@ async def registration_photo(
             reply_markup=ReplyKeyboardRemove(),
         )
         return
-    await state.update_data(photo_file_id=photo_file_id)
+    photo_file_ids = data.get("photo_file_ids", [])
+    if message.photo:
+        photo_file_ids = [*photo_file_ids, message.photo[-1].file_id][:3]
+        await state.update_data(photo_file_ids=photo_file_ids)
+        if len(photo_file_ids) < 3:
+            await message.answer(
+                f"Фото добавлено ({len(photo_file_ids)}/3).\n\n"
+                "Можешь отправить ещё фото или напиши «Готово», чтобы сохранить анкету."
+            )
+            return
+    elif (message.text or "").strip().casefold() != "готово":
+        await message.answer(
+            "📸 Отправь фотографию или напиши «Готово» после загрузки фото."
+        )
+        return
+    if not photo_file_ids:
+        await message.answer("Отправь хотя бы одну фотографию.")
+        return
+    photo_file_id = photo_file_ids[0]
     create_user(
         telegram_id=message.from_user.id,
         name=data["name"],
@@ -728,6 +776,7 @@ async def registration_photo(
         search_age_max=data["search_age_max"],
         photo_file_id=photo_file_id,
         description=data["description"],
+        photo_file_ids=photo_file_ids,
     )
     await state.clear()
     await message.answer(
@@ -818,6 +867,8 @@ async def show_next_incoming_like(message: Message, user_id):
     )
     if profile["description"]:
         caption += f"\n\n📝 {profile['description']}"
+    if profile["like_message"]:
+        caption += f"\n\n💌 Сообщение для тебя: {profile['like_message']}"
     keyboard = create_like_back_keyboard(profile["telegram_id"])
     if profile["photo_file_id"]:
         await message.answer_photo(
@@ -899,6 +950,108 @@ async def skip_profile(callback: CallbackQuery):
 # ==========================================
 
 @dp.callback_query(
+    lambda callback: callback.data.startswith("like_message_")
+)
+async def start_like_message(callback: CallbackQuery, state: FSMContext):
+    try:
+        profile_id = int(callback.data.replace("like_message_", ""))
+    except ValueError:
+        await callback.answer("Ошибка анкеты.")
+        return
+    user = get_user(callback.from_user.id)
+    if not user or not get_user(profile_id):
+        await callback.answer("Анкета больше недоступна.")
+        return
+    if not has_like(profile_id, user["telegram_id"]):
+        await callback.answer("Этот лайк уже недоступен.")
+        return
+    await state.clear()
+    await state.update_data(like_target_id=profile_id)
+    await state.set_state(LikeMessageState.waiting)
+    await callback.answer()
+    await callback.message.answer(
+        "Напиши одно сообщение для этого человека — оно придёт вместе "
+        "с уведомлением о лайке.\n\n"
+        "До 500 символов. Чтобы отменить, напиши «Отмена».",
+    )
+
+@dp.message(LikeMessageState.waiting)
+async def send_like_message(message: Message, state: FSMContext):
+    if not message.text:
+        await message.answer("Напиши сообщение текстом или «Отмена».")
+        return
+    text = message.text.strip()
+    if text.casefold() == "отмена":
+        await state.clear()
+        await message.answer("Отправка сообщения к лайку отменена.")
+        return
+    if not text or len(text) > 500:
+        await message.answer("Сообщение должно содержать от 1 до 500 символов.")
+        return
+    data = await state.get_data()
+    profile_id = data.get("like_target_id")
+    user = get_user(message.from_user.id)
+    profile = get_user(profile_id) if profile_id else None
+    if (
+        not user
+        or not profile
+        or not has_like(profile_id, user["telegram_id"])
+        or is_blocked(user["telegram_id"], profile_id)
+    ):
+        await state.clear()
+        await message.answer("Этот лайк больше недоступен.")
+        return
+    add_like(user["telegram_id"], profile_id, text)
+    await state.clear()
+    if is_mutual_like(user["telegram_id"], profile_id):
+        new_match = create_match(user["telegram_id"], profile_id)
+        await message.answer(
+            f"💘 Мэтч с {profile['name']}! Сообщение отправлено.",
+            reply_markup=create_match_action_keyboard(profile_id),
+        )
+        if new_match and profile["notify_matches"]:
+            try:
+                await bot.send_message(
+                    profile_id,
+                    f"💘 МЭТЧ!\n\nТы понравился(ась) "
+                    f"{user['name']}! ❤️\n\nТеперь можно начать общаться.",
+                    reply_markup=create_match_action_keyboard(
+                        user["telegram_id"]
+                    ),
+                )
+            except TelegramAPIError:
+                logging.exception("Failed to notify user about like-message match")
+        return
+    await message.answer("❤️ Лайк с сообщением отправлен!")
+    if profile["notify_likes"]:
+        caption = (
+            "❤️ Тебе поставили лайк!\n\n"
+            f"👤 {user['name']}\n"
+            f"🎂 {user['age']} лет\n"
+            f"📍 {user['city']}"
+        )
+        if user["description"]:
+            caption += f"\n\n📝 {user['description']}"
+        caption += f"\n\n💌 Сообщение для тебя: {text}"
+        caption += "\n\nХочешь поставить лайк в ответ?"
+        try:
+            if user["photo_file_id"]:
+                await bot.send_photo(
+                    profile_id,
+                    user["photo_file_id"],
+                    caption=limit_caption(caption),
+                    reply_markup=create_like_back_keyboard(user["telegram_id"]),
+                )
+            else:
+                await bot.send_message(
+                    profile_id,
+                    caption,
+                    reply_markup=create_like_back_keyboard(user["telegram_id"]),
+                )
+        except TelegramAPIError:
+            logging.exception("Failed to notify user about like with message")
+
+@dp.callback_query(
     lambda callback: callback.data.startswith("like_back_")
 )
 async def like_back(callback: CallbackQuery):
@@ -948,7 +1101,7 @@ async def like_back(callback: CallbackQuery):
     )
     # Уведомляем второго пользователя только
     # при создании нового мэтча.
-    if new_match:
+    if new_match and profile["notify_matches"]:
         try:
             match_text = (
                 "💘 МЭТЧ!\n\n"
@@ -1070,7 +1223,7 @@ async def like_profile(callback: CallbackQuery):
         # ----------------------------------
         # УВЕДОМЛЯЕМ ВТОРОГО ПОЛЬЗОВАТЕЛЯ
         # ----------------------------------
-        if new_match:
+        if new_match and profile["notify_matches"]:
             try:
                 match_text = (
                     "💘 МЭТЧ!\n\n"
@@ -1107,31 +1260,32 @@ async def like_profile(callback: CallbackQuery):
         # ----------------------------------
         # УВЕДОМЛЯЕМ ПОЛУЧАТЕЛЯ ЛАЙКА
         # ----------------------------------
-        if new_like:
+        if new_like and profile["notify_likes"]:
             try:
                 like_caption = (
                     "❤️ Тебе поставили лайк!\n\n"
                     f"👤 {user['name']}\n"
                     f"🎂 {user['age']} лет\n"
-                    f"📍 {user['city']}\n\n"
-                    "Хочешь поставить лайк в ответ?"
+                    f"📍 {user['city']}"
+                )
+                if user["description"]:
+                    like_caption += f"\n\n📝 {user['description']}"
+                like_caption += "\n\nХочешь поставить лайк в ответ?"
+                like_keyboard = create_like_back_keyboard(
+                    user["telegram_id"]
                 )
                 if user["photo_file_id"]:
                     await bot.send_photo(
                         chat_id=profile_id,
                         photo=user["photo_file_id"],
                         caption=limit_caption(like_caption),
-                        reply_markup=create_like_back_keyboard(
-                            user["telegram_id"]
-                        ),
+                        reply_markup=like_keyboard,
                     )
                 else:
                     await bot.send_message(
                         chat_id=profile_id,
                         text=like_caption,
-                        reply_markup=create_like_back_keyboard(
-                            user["telegram_id"]
-                        ),
+                        reply_markup=like_keyboard,
                     )
             except Exception:
                 pass
@@ -1443,7 +1597,15 @@ async def open_chat(
                 if stored_message["sender_id"] == current_user_id
                 else other_user["name"]
             )
-            text = f"{sender_name}: {stored_message['text']}"
+            if stored_message["media_type"] == "photo":
+                content = "📷 Фото"
+            elif stored_message["media_type"] == "audio":
+                content = "🎧 Аудио"
+            else:
+                content = stored_message["text"]
+            if stored_message["text"]:
+                content += f"\n{stored_message['text']}"
+            text = f"{sender_name}: {content}"
             for start in range(0, len(text), 3900):
                 await callback.message.answer(text[start:start + 3900])
 
@@ -1465,18 +1627,51 @@ async def send_chat_message(
             reply_markup=main_keyboard,
         )
         return
-    if not message.text:
-        await message.answer(
-            "Пока в чате можно отправлять "
-            "только текстовые сообщения."
+    media_type = "text"
+    media_file_id = None
+    media_mime_type = None
+    media_file_name = None
+    if message.photo:
+        media_type = "photo"
+        media_file_id = message.photo[-1].file_id
+        media_mime_type = "image/jpeg"
+        media_file_name = "photo.jpg"
+    elif message.audio:
+        media_type = "audio"
+        media_file_id = message.audio.file_id
+        media_mime_type = message.audio.mime_type or "audio/mpeg"
+        media_file_name = message.audio.file_name or "audio"
+    elif message.voice:
+        media_type = "audio"
+        media_file_id = message.voice.file_id
+        media_mime_type = message.voice.mime_type or "audio/ogg"
+        media_file_name = "voice.ogg"
+    elif (
+        message.document
+        and message.document.mime_type
+        and (
+            message.document.mime_type.startswith("image/")
+            or message.document.mime_type.startswith("audio/")
         )
-        return
-    text = message.text.strip()
-    if not text:
+    ):
+        media_type = (
+            "photo"
+            if message.document.mime_type.startswith("image/")
+            else "audio"
+        )
+        media_file_id = message.document.file_id
+        media_mime_type = message.document.mime_type
+        media_file_name = message.document.file_name or "attachment"
+
+    text = (message.text or message.caption or "").strip()
+    if not text and media_type == "text":
+        await message.answer(
+            "В чате можно отправлять текст, фотографии и аудиофайлы."
+        )
         return
     if len(text) > 4000:
         await message.answer(
-            "Сообщение слишком длинное.\n"
+            "Текст сообщения слишком длинный.\n"
             "Максимум — 4000 символов."
         )
         return
@@ -1499,33 +1694,103 @@ async def send_chat_message(
             reply_markup=main_keyboard,
         )
         return
+    if message_matches_banned_words(text, partner_id):
+        await message.answer(
+            "Сообщение не отправлено: собеседник настроил фильтр сообщений."
+        )
+        return
+    sender = get_user(message.from_user.id)
+    if not sender:
+        await state.clear()
+        await message.answer(
+            "Анкета отправителя больше недоступна.",
+            reply_markup=main_keyboard,
+        )
+        return
     add_message(
         match_id=match_id,
         sender_id=message.from_user.id,
         receiver_id=partner_id,
         text=text,
+        media_type=media_type,
+        media_file_id=media_file_id,
+        media_mime_type=media_mime_type,
+        media_file_name=media_file_name,
     )
+    partner = get_user(partner_id)
+    if partner and not partner["notify_messages"]:
+        await message.answer(
+            f"✅ Сообщение сохранено для {partner_name}. "
+            "У собеседника отключены уведомления о сообщениях."
+        )
+        return
     try:
-        await bot.send_message(
-            partner_id,
-            f"💬 Сообщение от {message.from_user.full_name}:",
-        )
-        await bot.send_message(
-            partner_id,
-            text,
-            reply_markup=InlineKeyboardMarkup(
-                inline_keyboard=[
-                    [
-                        InlineKeyboardButton(
-                            text="💬 Ответить",
-                            callback_data=(
-                                f"chat_{message.from_user.id}"
-                            ),
-                        )
-                    ]
+        reply_markup = InlineKeyboardMarkup(
+            inline_keyboard=[
+                [
+                    InlineKeyboardButton(
+                        text="💬 Ответить",
+                        callback_data=f"chat_{message.from_user.id}",
+                    )
                 ]
-            ),
+            ]
         )
+        if media_type == "photo" and message.photo:
+            caption = f"📷 Фото от {sender['name'][:100]}"
+            if text:
+                caption += f"\n\n{text}"
+            await bot.send_photo(
+                partner_id,
+                media_file_id,
+                caption=caption[:1024],
+                reply_markup=reply_markup,
+            )
+        elif media_type == "photo":
+            caption = f"📷 Фото от {sender['name'][:100]}"
+            if text:
+                caption += f"\n\n{text}"
+            await bot.send_document(
+                partner_id,
+                media_file_id,
+                caption=caption[:1024],
+                reply_markup=reply_markup,
+            )
+        elif media_type == "audio" and message.audio:
+            caption = f"🎧 Аудио от {sender['name'][:100]}"
+            if text:
+                caption += f"\n\n{text}"
+            await bot.send_audio(
+                partner_id,
+                media_file_id,
+                caption=caption[:1024],
+                reply_markup=reply_markup,
+            )
+        elif media_type == "audio" and message.voice:
+            caption = f"🎧 Аудио от {sender['name'][:100]}"
+            if text:
+                caption += f"\n\n{text}"
+            await bot.send_voice(
+                partner_id,
+                media_file_id,
+                caption=caption[:1024],
+                reply_markup=reply_markup,
+            )
+        elif media_type == "audio":
+            caption = f"🎧 Аудио от {sender['name'][:100]}"
+            if text:
+                caption += f"\n\n{text}"
+            await bot.send_document(
+                partner_id,
+                media_file_id,
+                caption=caption[:1024],
+                reply_markup=reply_markup,
+            )
+        else:
+            await bot.send_message(
+                partner_id,
+                f"💬 Сообщение от {sender['name'][:100]}:\n\n{text}",
+                reply_markup=reply_markup,
+            )
         await message.answer(f"✅ Отправлено {partner_name}.")
     except TelegramAPIError:
         logging.exception("Failed to deliver a chat message")
@@ -1625,7 +1890,10 @@ async def start_edit_photo(
         return
     await state.set_state(Registration.edit_photo)
     await callback.answer()
-    await callback.message.answer("📸 Отправь новую фотографию.")
+    await callback.message.answer(
+        "📸 Отправь от 1 до 3 фотографий.\n\n"
+        "Когда закончишь, напиши «Готово». Старые фотографии будут заменены."
+    )
 
 @dp.callback_query(
     lambda callback: callback.data == "profile_edit_city"
@@ -1710,10 +1978,24 @@ async def edit_profile_photo(
     message: Message,
     state: FSMContext,
 ):
-    if not message.photo:
-        await message.answer("Отправь именно фотографию через Telegram.")
+    data = await state.get_data()
+    photo_file_ids = data.get("photo_file_ids", [])
+    if message.photo:
+        photo_file_ids = [*photo_file_ids, message.photo[-1].file_id][:3]
+        await state.update_data(photo_file_ids=photo_file_ids)
+        if len(photo_file_ids) < 3:
+            await message.answer(
+                f"Фото добавлено ({len(photo_file_ids)}/3). "
+                "Отправь ещё фото или напиши «Готово»."
+            )
+            return
+    elif (message.text or "").strip().casefold() != "готово":
+        await message.answer("Отправь фотографию или напиши «Готово».")
         return
-    update_profile_photo(message.from_user.id, message.photo[-1].file_id)
+    if not photo_file_ids:
+        await message.answer("Отправь хотя бы одну фотографию.")
+        return
+    update_profile_photos(message.from_user.id, photo_file_ids)
     await state.clear()
     await message.answer("✅ Фотография обновлена!", reply_markup=main_keyboard)
 
@@ -1974,8 +2256,30 @@ async def settings_age_max(
 
 async def main():
     init_database()
-    print("Бот запущен!")
-    await dp.start_polling(bot)
+    from miniapp import start_miniapp_server
+
+    if MINI_APP_URL:
+        await bot.set_chat_menu_button(
+            menu_button=MenuButtonWebApp(
+                text="💖 Открыть приложение",
+                web_app=WebAppInfo(url=MINI_APP_URL),
+            )
+        )
+    web_runner = await start_miniapp_server(bot, BOT_TOKEN, BOT_ADMIN_ID)
+    logging.info("Bot and Telegram Mini App are starting")
+    try:
+        await dp.start_polling(
+            bot,
+            polling_timeout=30,
+            backoff_config=BackoffConfig(
+                min_delay=6,
+                max_delay=60,
+                factor=2,
+                jitter=0,
+            ),
+        )
+    finally:
+        await web_runner.cleanup()
 
 if __name__ == "__main__":
     asyncio.run(main())
