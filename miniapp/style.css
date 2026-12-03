@@ -3966,6 +3966,97 @@ button.feed-author-name {
   font-family: "Comfortaa", "Rubik", sans-serif;
 }
 
+:root[data-style="neon"][data-theme="light"] {
+  --rose: #f218a8;
+  --rose-dark: #dd0d91;
+  --green: #00cde8;
+  --line: rgba(99, 42, 139, .34);
+  --neon-control-bg: #1d1029;
+  --neon-control-hover-bg: #2a123b;
+  --neon-control-text: #fff4fc;
+}
+
+:root[data-style="neon"][data-theme="light"] .primary-button,
+:root[data-style="neon"][data-theme="light"] .search-save-button,
+:root[data-style="neon"][data-theme="light"] .quiz-start-button {
+  border-color: #ff24bd;
+  color: #fff4fc;
+  background: linear-gradient(110deg, #1d1029 0%, #27102f 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 36, 189, .28),
+    0 0 8px rgba(242, 24, 168, .78),
+    0 0 22px rgba(242, 24, 168, .42),
+    0 0 30px rgba(0, 205, 232, .16);
+  text-shadow: 0 0 9px rgba(255, 112, 218, .68);
+}
+
+:root[data-style="neon"][data-theme="light"] .secondary-button,
+:root[data-style="neon"][data-theme="light"] .back-button,
+:root[data-style="neon"][data-theme="light"] .location-suggest-button,
+:root[data-style="neon"][data-theme="light"] .round-action {
+  border-color: #00d8ee;
+  color: #00e3f5;
+  background: #1d1029;
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 216, 238, .24),
+    0 0 8px rgba(0, 205, 232, .72),
+    0 0 20px rgba(0, 205, 232, .34);
+  text-shadow: 0 0 9px rgba(0, 227, 245, .68);
+}
+
+:root[data-style="neon"][data-theme="light"] .icon-button,
+:root[data-style="neon"][data-theme="light"] .attach-button,
+:root[data-style="neon"][data-theme="light"] .feed-delete-button {
+  border-color: rgba(242, 24, 168, .78);
+  color: #df0a99;
+  background: #fffaff;
+  box-shadow:
+    inset 0 0 0 1px rgba(242, 24, 168, .12),
+    0 0 7px rgba(242, 24, 168, .48),
+    0 0 15px rgba(242, 24, 168, .2);
+}
+
+:root[data-style="neon"][data-theme="light"] .feed-board-tab,
+:root[data-style="neon"][data-theme="light"] .connection-tabs button,
+:root[data-style="neon"][data-theme="light"] .gender-option,
+:root[data-style="neon"][data-theme="light"] .quiz-option {
+  border-color: rgba(0, 154, 184, .48);
+  color: #59456c;
+  background: rgba(255, 251, 255, .92);
+}
+
+:root[data-style="neon"][data-theme="light"] .feed-board-tab.active,
+:root[data-style="neon"][data-theme="light"] .connection-tabs button.active,
+:root[data-style="neon"][data-theme="light"] .gender-option.selected,
+:root[data-style="neon"][data-theme="light"] .quiz-option:has(input:checked) {
+  border-color: #f218a8;
+  color: #fff4fc;
+  background: #2a123b;
+  box-shadow:
+    inset 0 0 0 1px rgba(242, 24, 168, .2),
+    0 0 8px rgba(242, 24, 168, .55),
+    0 0 18px rgba(242, 24, 168, .24);
+}
+
+:root[data-style="neon"][data-theme="light"] .primary-button:hover,
+:root[data-style="neon"][data-theme="light"] .search-save-button:hover,
+:root[data-style="neon"][data-theme="light"] .quiz-start-button:hover,
+:root[data-style="neon"][data-theme="light"] .secondary-button:hover,
+:root[data-style="neon"][data-theme="light"] .back-button:hover,
+:root[data-style="neon"][data-theme="light"] .location-suggest-button:hover,
+:root[data-style="neon"][data-theme="light"] .round-action:hover {
+  border-color: #00d8ee;
+  color: #00e3f5;
+  background: #2a123b;
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 216, 238, .22),
+    0 0 9px rgba(0, 205, 232, .78),
+    0 0 22px rgba(0, 205, 232, .42);
+  text-shadow: 0 0 9px rgba(0, 227, 245, .72);
+}
+
+.topbar-actions {
+
 .topbar-actions {
   display: flex;
   align-items: center;
