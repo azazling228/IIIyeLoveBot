@@ -39,7 +39,16 @@ from database import (
     get_user,
     get_user_ban,
     get_admin_reports,
+    get_admin_feed_reports,
     get_active_user_bans,
+    add_feed_report,
+    create_feed_post,
+    delete_feed_post,
+    delete_feed_report,
+    get_feed_post,
+    get_feed_posts,
+    has_feed_post_by_author,
+    has_reported_feed_post,
     get_profile_photo_ids,
     get_connection,
     get_quiz_best_result,
@@ -67,6 +76,12 @@ from database import (
     update_profile_fields,
     update_message_media_file_id,
     set_user_ban,
+    add_feed_report,
+    create_feed_post,
+    get_feed_post,
+    get_feed_posts,
+    has_reported_feed_post,
+    delete_feed_post,
 )
 from quiz_data import QUESTIONS, quiz_title
 
@@ -107,6 +122,7 @@ _PUBLIC_FONT_PATHS = frozenset(
         "/fonts/yeseva-one-latin.woff2",
     }
 )
+
 _LOCATION_FILE_LOCK = asyncio.Lock()
 _GEOCODING_LOCK = asyncio.Lock()
 _LAST_GEOCODING_REQUEST = 0.0
@@ -488,9 +504,10 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             return _json_error("Только администратор может просматривать жалобы.", 403)
         return web.json_response(
             {
-                "reports": [
-                    dict(report) for report in get_admin_reports()
-                ]
+                "reports": [dict(report) for report in get_admin_reports()],
+                "feed_reports": [
+                    dict(report) for report in get_admin_feed_reports()
+                ],
             }
         )
 
@@ -504,6 +521,28 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
         if not delete_report(report_id):
             return _json_error("Жалоба уже закрыта или не найдена.", 404)
         return web.json_response({"dismissed": True})
+
+    async def admin_dismiss_feed_report(request):
+        if not admin_only(request):
+            return _json_error("Только администратор может обрабатывать жалобы.", 403)
+        try:
+            report_id = int(request.match_info["report_id"])
+        except ValueError:
+            return _json_error("Жалоба не найдена.", 404)
+        if not delete_feed_report(report_id):
+            return _json_error("Жалоба уже закрыта или не найдена.", 404)
+        return web.json_response({"dismissed": True})
+
+    async def admin_delete_feed_post(request):
+        if not admin_only(request):
+            return _json_error("Только администратор может удалять публикации.", 403)
+        try:
+            post_id = int(request.match_info["post_id"])
+        except ValueError:
+            return _json_error("Публикация не найдена.", 404)
+        if not delete_feed_post(post_id):
+            return _json_error("Публикация не найдена.", 404)
+        return web.json_response({"deleted": True})
 
     async def admin_bans(request):
         if not admin_only(request):
@@ -958,6 +997,75 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
         add_view(user["telegram_id"], profile["telegram_id"])
         return web.json_response({"profile": _profile_payload(profile, admin_id)})
 
+    async def feed(request):
+        user_id = request["telegram_id"]
+        if not get_user(user_id):
+            return _json_error("Create a profile in the bot first.", 404)
+        posts = []
+        for post in get_feed_posts(user_id):
+            author = get_user(post["author_id"])
+            if not author:
+                continue
+            author_payload = _profile_payload(author, admin_id)
+            author_payload["photos"] = [
+                f"/api/profiles/{author['telegram_id']}/photos/{index}?source=feed"
+                for index, _ in enumerate(get_profile_photo_ids(author))
+            ]
+            posts.append(
+                {
+                    "id": post["id"],
+                    "content": post["content"],
+                    "created_at": post["created_at"],
+                    "author": author_payload,
+                    "is_mine": post["author_id"] == user_id,
+                    "has_reported": has_reported_feed_post(user_id, post["id"]),
+                }
+            )
+        return web.json_response({"posts": posts})
+
+    async def create_feed_post_endpoint(request):
+        user_id = request["telegram_id"]
+        if not get_user(user_id):
+            return _json_error("Create a profile in the bot first.", 404)
+        try:
+            payload = await request.json()
+        except (TypeError, json.JSONDecodeError):
+            return _json_error("Введите текст публикации.", 400)
+        if not isinstance(payload, dict) or not isinstance(payload.get("content"), str):
+            return _json_error("Введите текст публикации.", 400)
+        content = payload["content"].strip()
+        if not content or len(content) > 2000:
+            return _json_error(
+                "Публикация должна содержать от 1 до 2000 символов.",
+                400,
+            )
+        post_id = create_feed_post(user_id, content)
+        return web.json_response({"id": post_id}, status=201)
+
+    async def report_feed_post_endpoint(request):
+        user_id = request["telegram_id"]
+        try:
+            post_id = int(request.match_info["post_id"])
+        except ValueError:
+            return _json_error("Публикация не найдена.", 404)
+        post = get_feed_post(post_id)
+        if not post or post["author_id"] == user_id:
+            return _json_error("Публикацию нельзя пожаловаться.", 404)
+        created = add_feed_report(user_id, post_id)
+        return web.json_response(
+            {"reported": True, "already_reported": not created}
+        )
+
+    async def delete_own_feed_post(request):
+        user_id = request["telegram_id"]
+        try:
+            post_id = int(request.match_info["post_id"])
+        except ValueError:
+            return _json_error("Публикация не найдена.", 404)
+        if not delete_feed_post(post_id, user_id):
+            return _json_error("Публикация не найдена.", 404)
+        return web.json_response({"deleted": True})
+
     async def profile_photo(request):
         try:
             profile_id = int(request.match_info["profile_id"])
@@ -971,13 +1079,20 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             not profile
             or photo_index < 0
             or photo_index >= len(photo_ids)
-            or is_blocked(user_id, profile_id)
+            or (not admin_only(request) and is_blocked(user_id, profile_id))
             or (
-                profile_id != user_id
-                and not has_viewed(user_id, profile_id)
-                and not get_match(user_id, profile_id)
-                and not has_like(profile_id, user_id)
-                and not has_like(user_id, profile_id)
+                not admin_only(request)
+                and not (
+                    profile_id == user_id
+                    or (
+                        request.query.get("source") == "feed"
+                        and has_feed_post_by_author(profile_id)
+                    )
+                    or has_viewed(user_id, profile_id)
+                    or get_match(user_id, profile_id)
+                    or has_like(profile_id, user_id)
+                    or has_like(user_id, profile_id)
+                )
             )
         ):
             raise web.HTTPNotFound()
@@ -1003,8 +1118,24 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
         profile = get_user(profile_id)
         if (
             not profile
-            or profile_id == user_id
-            or is_blocked(user_id, profile_id)
+            or (
+                not admin_only(request)
+                and (
+                    profile_id == user_id
+                    or is_blocked(user_id, profile_id)
+                    or (
+                        request.query.get("source") != "feed"
+                        and not has_viewed(user_id, profile_id)
+                        and not get_match(user_id, profile_id)
+                        and not has_like(profile_id, user_id)
+                        and not has_like(user_id, profile_id)
+                    )
+                    or (
+                        request.query.get("source") == "feed"
+                        and not has_feed_post_by_author(profile_id)
+                    )
+                )
+            )
         ):
             return _json_error("Profile not found.", 404)
         return web.json_response({"profile": _profile_payload(profile, admin_id)})
@@ -1018,6 +1149,35 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
         if profile_id == user_id or not get_user(profile_id):
             return _json_error("Profile not found.", 404)
         action = request.match_info["action"]
+        if action == "like":
+            if (
+                is_blocked(user_id, profile_id)
+                or (
+                    not has_viewed(user_id, profile_id)
+                    and not has_feed_post_by_author(profile_id)
+                )
+            ):
+                return _json_error("This profile is not available.", 404)
+            add_like(user_id, profile_id)
+            matched = has_like(profile_id, user_id)
+            if matched:
+                new_match = create_match(user_id, profile_id)
+                if new_match:
+                    profile = get_user(profile_id)
+                    if profile and profile["notify_matches"]:
+                        try:
+                            await bot.send_message(
+                                profile_id,
+                                f"💘 У вас мэтч с {get_user(user_id)['name'][:100]}! "
+                                "Вы можете продолжить общение в боте или приложении.",
+                            )
+                        except TelegramAPIError:
+                            logging.exception(
+                                "Failed to notify user about Mini App match"
+                            )
+            else:
+                await _notify_like(profile_id, user_id)
+            return web.json_response({"matched": matched})
         if action == "block":
             add_block(user_id, profile_id)
             return web.json_response({"blocked": True})
@@ -1470,6 +1630,12 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
     app.router.add_get("/api/me", me)
     app.router.add_get("/api/admin/reports", admin_reports)
     app.router.add_delete(
+        "/api/admin/feed-reports/{report_id}", admin_dismiss_feed_report
+    )
+    app.router.add_delete(
+        "/api/admin/feed-posts/{post_id}", admin_delete_feed_post
+    )
+    app.router.add_delete(
         "/api/admin/reports/{report_id}", admin_dismiss_report
     )
     app.router.add_get("/api/admin/bans", admin_bans)
@@ -1494,6 +1660,12 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
     app.router.add_patch("/api/account/status", update_account_status)
     app.router.add_delete("/api/account", delete_account)
     app.router.add_get("/api/discover", discover)
+    app.router.add_get("/api/feed", feed)
+    app.router.add_post("/api/feed/posts", create_feed_post_endpoint)
+    app.router.add_delete("/api/feed/posts/{post_id}", delete_own_feed_post)
+    app.router.add_post(
+        "/api/feed/posts/{post_id}/report", report_feed_post_endpoint
+    )
     app.router.add_post("/api/discover/reset", reset_discovery)
     app.router.add_post("/api/discover/decision", discover_decision)
     app.router.add_get("/api/profiles/{profile_id}/photo", profile_photo)

@@ -5,8 +5,9 @@
   const photoCache = new Map();
   const mediaCache = new Map();
   const themeStorageKey = "shue-miniapp-theme";
+  const visualThemeStorageKey = "shue-miniapp-visual-theme";
   const state = {
-    tab: "discover",
+    tab: "feed",
     profile: null,
     likes: [],
     partner: null,
@@ -23,6 +24,7 @@
     localStorage.getItem(themeStorageKey)
       || (telegram?.colorScheme === "light" ? "light" : "dark"),
   );
+  applyVisualTheme(localStorage.getItem(visualThemeStorageKey) || "aero");
   telegram?.ready();
   telegram?.expand();
   updateSafeAreaInsets();
@@ -174,6 +176,12 @@
     telegram?.setBackgroundColor?.(color);
   }
 
+  function applyVisualTheme(theme) {
+    const visualTheme = theme === "neon" ? "neon" : "aero";
+    document.documentElement.dataset.style = visualTheme;
+    localStorage.setItem(visualThemeStorageKey, visualTheme);
+  }
+
   function updateSafeAreaInsets() {
     const safeArea = telegram?.safeAreaInset || {};
     const contentArea = telegram?.contentSafeAreaInset || {};
@@ -232,7 +240,7 @@
     document.getElementById("retry").addEventListener("click", () => loadTab(state.tab));
   }
 
-  async function loadPhoto(profileId, image, photoIndex = 0) {
+  async function loadPhoto(profileId, image, photoIndex = 0, source = "") {
     const cacheKey = `${profileId}:${photoIndex}`;
     if (photoCache.has(cacheKey)) {
       image.src = photoCache.get(cacheKey);
@@ -241,9 +249,13 @@
     try {
       const initData = telegram?.initData;
       if (!initData) return;
-      const response = await fetch(`/api/profiles/${profileId}/photos/${photoIndex}`, {
+      const sourceQuery = source ? `?source=${encodeURIComponent(source)}` : "";
+      const response = await fetch(
+        `/api/profiles/${profileId}/photos/${photoIndex}${sourceQuery}`,
+        {
         headers: { Authorization: `tma ${initData}` },
-      });
+        },
+      );
       if (!response.ok) return;
       const objectUrl = URL.createObjectURL(await response.blob());
       photoCache.set(cacheKey, objectUrl);
@@ -258,9 +270,11 @@
       return `<div class="profile-gallery-placeholder ${className}" aria-label="Фото нет"></div>`;
     }
     return `<div class="profile-gallery ${className}">
-      ${profile.photos.map((_, index) => `
+      ${profile.photos.map((photo, index) => `
         <img class="gallery-photo" data-photo-id="${profile.id}"
-          data-photo-index="${index}" alt="Фото профиля ${index + 1}">`).join("")}
+          data-photo-index="${index}"
+          data-photo-source="${photo.includes('source=feed') ? 'feed' : ''}"
+          alt="Фото профиля ${index + 1}">`).join("")}
     </div>`;
   }
 
@@ -270,6 +284,7 @@
         Number(image.dataset.photoId),
         image,
         Number(image.dataset.photoIndex),
+        image.dataset.photoSource || "",
       );
     });
   }
@@ -348,6 +363,104 @@
       return;
     }
     renderProfileCard(state.profile);
+  }
+
+  async function loadFeed() {
+    setActiveTab("feed");
+    const result = await api("/api/feed");
+    main.innerHTML = `
+      <p class="eyebrow">Истории нашего сообщества</p>
+      <h1 class="page-heading">Лента</h1>
+      <section class="feed-composer-card">
+        <form id="feed-post-form">
+          <label class="field-label" for="feed-post-content">Поделись мыслью</label>
+          <textarea class="chat-input" id="feed-post-content" name="content"
+            maxlength="2000" rows="3" placeholder="Напиши что-нибудь для сообщества…" required></textarea>
+          <button class="primary-button" type="submit">Опубликовать</button>
+        </form>
+      </section>
+      ${result.posts.length
+        ? `<section class="feed-list" aria-label="Публикации">
+            ${result.posts.map((post) => `
+              <article class="feed-post">
+                <button class="feed-author" type="button"
+                  data-feed-author="${post.author.id}">
+                  ${post.author.has_photo
+                    ? `<img class="avatar" data-feed-photo="${post.author.id}" alt="">`
+                    : `<span class="avatar" aria-hidden="true"></span>`}
+                  <span class="person-copy">
+                    <span class="person-name">${displayName(post.author)}, ${post.author.age}</span>
+                    <span class="person-preview">${escapeHtml(post.author.city)} · ${escapeHtml(post.created_at)}</span>
+                  </span>
+                </button>
+                <p class="feed-post-content">${escapeHtml(post.content)}</p>
+                <div class="feed-post-actions">
+                  <button class="secondary-button" type="button"
+                    data-feed-author="${post.author.id}">Профиль и лайк</button>
+                  ${post.is_mine
+                    ? `<button class="secondary-button" type="button"
+                        data-feed-delete="${post.id}">Удалить</button>`
+                    : `<button class="secondary-button" type="button"
+                        data-feed-report="${post.id}" ${post.has_reported ? "disabled" : ""}>
+                        ${post.has_reported ? "Жалоба отправлена" : "Пожаловаться"}
+                      </button>`}
+                </div>
+              </article>`).join("")}
+          </section>`
+        : `<section class="empty-state"><h2>Пока нет публикаций</h2><p>Создай первую тему для разговора.</p></section>`}`;
+    main.querySelectorAll("[data-feed-photo]").forEach((image) => {
+      loadPhoto(Number(image.dataset.feedPhoto), image, 0, "feed");
+    });
+    main.querySelectorAll("[data-feed-author]").forEach((button) => {
+      button.addEventListener("click", () => {
+        runAction(() => openPublicProfile(
+          Number(button.dataset.feedAuthor),
+          "feed",
+        ));
+      });
+    });
+    main.querySelectorAll("[data-feed-report]").forEach((button) => {
+      button.addEventListener("click", () => runAction(async () => {
+        if (!await confirmAction("Пожаловаться на эту публикацию?")) return;
+        await api(`/api/feed/posts/${button.dataset.feedReport}/report`, {
+          method: "POST",
+        });
+        showToast("Жалоба на публикацию отправлена.");
+        await loadFeed();
+      }));
+    });
+    main.querySelectorAll("[data-feed-delete]").forEach((button) => {
+      button.addEventListener("click", () => runAction(async () => {
+        if (!await confirmAction("Удалить эту публикацию?")) return;
+        await api(`/api/feed/posts/${button.dataset.feedDelete}`, {
+          method: "DELETE",
+        });
+        showToast("Публикация удалена.");
+        await loadFeed();
+      }));
+    });
+    document.getElementById("feed-post-form").addEventListener(
+      "submit",
+      (event) => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const content = form.elements.content.value.trim();
+        runAction(async () => {
+          const button = form.querySelector('button[type="submit"]');
+          button.disabled = true;
+          try {
+            await api("/api/feed/posts", {
+              method: "POST",
+              body: JSON.stringify({ content }),
+            });
+            showToast("Публикация добавлена.");
+            await loadFeed();
+          } finally {
+            button.disabled = false;
+          }
+        });
+      },
+    );
   }
 
   function renderDiscoveryToolbar() {
@@ -617,56 +730,86 @@
   }
 
   async function loadLikes() {
-    setActiveTab("likes");
-    const result = await api("/api/likes");
-    state.likes = result.profiles;
-    updateBadges(state.likes.length, null);
-    renderLikes();
+    return loadConnections();
   }
 
-  function renderLikes() {
-    if (!state.likes.length) {
-      renderEmpty("♡", "Пока тихо", "Когда кто-нибудь поставит тебе лайк, анкета появится здесь.", null);
-      return;
-    }
-    const cards = state.likes.map((profile) => `
-      <article class="person-row like-row" data-id="${profile.id}" data-open-profile="${profile.id}" role="button" tabindex="0">
-        ${profile.has_photo ? `<img class="avatar" data-photo-id="${profile.id}" alt="">` : `<div class="avatar"></div>`}
-        <span class="person-copy">
-          <span class="person-name">${displayName(profile)}, ${profile.age}</span>
-          <span class="person-preview">${escapeHtml(profile.city)}${profile.description ? ` · ${escapeHtml(profile.description)}` : ""}</span>
-          ${profile.quiz_percent !== null && profile.quiz_percent !== undefined
-            ? `<small class="quiz-card-rating">♛ Рейтинг теста: ${profile.quiz_percent}%</small>`
-            : ""}
-        </span>
-        <span class="unread">♥</span>
-      </article>
-      ${profile.like_message ? `<p class="like-message-preview">💌 ${escapeHtml(profile.like_message)}</p>` : ""}
-      <div class="discover-actions compact-actions" data-actions="${profile.id}">
-        <button class="secondary-button" data-skip-like="${profile.id}">Пропустить</button>
-        <button class="primary-button" data-like-back="${profile.id}">Ответить ❤️</button>
-      </div>`).join("");
-    main.innerHTML = `<p class="eyebrow">Взаимная симпатия начинается здесь</p>
-      <h1 class="page-heading">Твои лайки</h1><section class="content-list">${cards}</section>`;
+  async function loadConnections() {
+    setActiveTab("connections");
+    const [likesResult, matchesResult] = await Promise.all([
+      api("/api/likes"),
+      api("/api/matches"),
+    ]);
+    state.likes = likesResult.profiles;
+    const matches = matchesResult.matches;
+    updateBadges(state.likes.length, null);
+    const likeCards = state.likes.map((profile) => `
+      <article class="connection-card">
+        <button class="feed-author" data-open-profile="${profile.id}" type="button">
+          ${profile.has_photo ? `<img class="avatar" data-photo-id="${profile.id}" alt="">` : `<span class="avatar"></span>`}
+          <span class="person-copy">
+            <span class="person-name">${displayName(profile)}, ${profile.age}</span>
+            <span class="person-preview">${escapeHtml(profile.city)}</span>
+          </span>
+        </button>
+        ${profile.like_message ? `<p class="like-message-preview">💌 ${escapeHtml(profile.like_message)}</p>` : ""}
+        <div class="connection-actions">
+          <button class="secondary-button" data-skip-like="${profile.id}" type="button">Пропустить</button>
+          <button class="primary-button" data-like-back="${profile.id}" type="button">Ответить ❤️</button>
+        </div>
+      </article>`).join("");
+    const matchCards = matches.map((match) => `
+      <article class="connection-card">
+        <button class="feed-author" data-open-profile="${match.id}" type="button">
+          ${match.has_photo ? `<img class="avatar" data-photo-id="${match.id}" alt="">` : `<span class="avatar"></span>`}
+          <span class="person-copy">
+            <span class="person-name">${displayName(match)}, ${match.age}</span>
+            <span class="person-preview">${escapeHtml(match.last_message || match.city)}</span>
+          </span>
+          ${match.unread_count ? `<span class="unread">${match.unread_count}</span>` : ""}
+        </button>
+        <div class="connection-actions">
+          <button class="primary-button" data-open-match="${match.id}" type="button">Открыть чат</button>
+          <button class="secondary-button" data-delete-match="${match.id}" type="button">Удалить мэтч</button>
+        </div>
+      </article>`).join("");
+    main.innerHTML = `
+      <p class="eyebrow">Симпатии и знакомства</p>
+      <h1 class="page-heading">Лайки и мэтчи</h1>
+      <section class="connection-section">
+        <h2>Входящие лайки <span>${state.likes.length}</span></h2>
+        ${likeCards || `<p class="section-empty">Пока никто не поставил лайк.</p>`}
+      </section>
+      <section class="connection-section">
+        <h2>Мэтчи <span>${matches.length}</span></h2>
+        ${matchCards || `<p class="section-empty">Взаимные симпатии появятся здесь.</p>`}
+      </section>`;
     main.querySelectorAll("[data-photo-id]").forEach((image) => {
       loadPhoto(Number(image.dataset.photoId), image);
     });
-    main.querySelectorAll("[data-open-profile]").forEach((row) => {
-      row.addEventListener("click", (event) => {
-        if (event.target.closest("button, a")) return;
-        runAction(() => openPublicProfile(Number(row.dataset.openProfile)));
-      });
-      row.addEventListener("keydown", (event) => {
-        if (event.key !== "Enter" && event.key !== " ") return;
-        event.preventDefault();
-        runAction(() => openPublicProfile(Number(row.dataset.openProfile)));
+    main.querySelectorAll("[data-open-profile]").forEach((button) => {
+      button.addEventListener("click", () => {
+        runAction(() => openPublicProfile(Number(button.dataset.openProfile)));
       });
     });
     main.querySelectorAll("[data-like-back]").forEach((button) => {
-      button.addEventListener("click", () => runAction(() => respondToLike(Number(button.dataset.likeBack), "like")));
+      button.addEventListener("click", () => runAction(
+        () => respondToLike(Number(button.dataset.likeBack), "like"),
+      ));
     });
     main.querySelectorAll("[data-skip-like]").forEach((button) => {
-      button.addEventListener("click", () => runAction(() => respondToLike(Number(button.dataset.skipLike), "skip")));
+      button.addEventListener("click", () => runAction(
+        () => respondToLike(Number(button.dataset.skipLike), "skip"),
+      ));
+    });
+    main.querySelectorAll("[data-open-match]").forEach((button) => {
+      button.addEventListener("click", () => {
+        runAction(() => openChat(Number(button.dataset.openMatch)));
+      });
+    });
+    main.querySelectorAll("[data-delete-match]").forEach((button) => {
+      button.addEventListener("click", () => {
+        runAction(() => removeMatch(Number(button.dataset.deleteMatch)));
+      });
     });
   }
 
@@ -679,13 +822,18 @@
       telegram?.HapticFeedback?.notificationOccurred("success");
       showToast("Это взаимно! У вас мэтч 💘");
     }
-    await loadLikes();
+    await loadConnections();
   }
 
-  async function openPublicProfile(profileId) {
-    const result = await api(`/api/profiles/${profileId}`);
+  async function openPublicProfile(profileId, source = "", returnAction = null) {
+    const query = source ? `?source=${encodeURIComponent(source)}` : "";
+    const result = await api(`/api/profiles/${profileId}${query}`);
     const profile = result.profile;
-    setNativeBackAction(() => loadTab(state.tab));
+    if (source === "feed") {
+      profile.photos = profile.photos.map((photo) => `${photo}?source=feed`);
+    }
+    const goBack = returnAction || (() => loadTab(state.tab));
+    setNativeBackAction(goBack);
     main.innerHTML = `
       <button class="back-button" id="close-public-profile" type="button">
         <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-back"></use></svg>
@@ -702,6 +850,10 @@
           ? `<p class="profile-quiz-rating">♛ Рейтинг теста: ${profile.quiz_percent}%</p>`
           : ""}
         <div class="public-profile-actions">
+          ${state.me?.is_admin ? "" : `
+          <button class="primary-button" id="like-public-profile" type="button">
+            ❤️ Лайкнуть
+          </button>
           <button class="secondary-button" id="block-public-profile" type="button">
             <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-shield"></use></svg>
             Заблокировать
@@ -710,21 +862,33 @@
             <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-alert"></use></svg>
             Пожаловаться
           </button>
+          `}
         </div>
       </section>`;
     loadGalleryPhotos();
     document.getElementById("close-public-profile").addEventListener(
       "click",
-      () => loadTab(state.tab),
+      goBack,
     );
-    document.getElementById("block-public-profile").addEventListener(
-      "click",
-      () => runAction(() => blockPublicProfile(profile.id)),
-    );
-    document.getElementById("report-public-profile").addEventListener(
-      "click",
-      () => runAction(() => reportPublicProfile(profile.id)),
-    );
+    if (!state.me?.is_admin) {
+      document.getElementById("like-public-profile").addEventListener(
+        "click",
+        () => runAction(async () => {
+          const result = await api(`/api/profiles/${profile.id}/like`, {
+            method: "POST",
+          });
+          showToast(result.matched ? "Это взаимно! У вас мэтч 💘" : "Лайк отправлен ❤️");
+        }),
+      );
+      document.getElementById("block-public-profile").addEventListener(
+        "click",
+        () => runAction(() => blockPublicProfile(profile.id)),
+      );
+      document.getElementById("report-public-profile").addEventListener(
+        "click",
+        () => runAction(() => reportPublicProfile(profile.id)),
+      );
+    }
   }
 
   async function blockPublicProfile(profileId) {
@@ -781,7 +945,7 @@
   }
 
   async function loadMatches() {
-    setActiveTab("matches");
+    setActiveTab("connections");
     const result = await api("/api/matches");
     if (!result.matches.length) {
       renderEmpty(
@@ -852,7 +1016,7 @@
     if (!confirmed) return;
     await api(`/api/matches/${partnerId}`, { method: "DELETE" });
     showToast("Мэтч и переписка удалены");
-    await loadMatches();
+    await loadConnections();
     const chats = await api("/api/chats");
     updateBadges(
       null,
@@ -1083,7 +1247,7 @@
   }
 
   async function loadQuiz() {
-    setActiveTab("quiz");
+    setActiveTab("profile");
     state.quizGender = "all";
     state.quiz = await api("/api/quiz");
     renderQuizDashboard();
@@ -1094,6 +1258,61 @@
     if (!expiresAt) return "Навсегда";
     const date = new Date(`${expiresAt.replace(" ", "T")}Z`);
     return `до ${date.toLocaleString("ru-RU")}`;
+  }
+
+  function loadThemeSelector(adminPreview = false) {
+    setActiveTab("profile");
+    const selected = document.documentElement.dataset.style || "aero";
+    main.innerHTML = `
+      <button class="back-button" id="theme-selector-back" type="button">
+        ‹ ${adminPreview ? "В админ-раздел" : "В профиль"}
+      </button>
+      <p class="eyebrow">${adminPreview ? "Предпросмотр только у тебя" : "Оформление приложения"}</p>
+      <h1 class="page-heading">Темы</h1>
+      <p class="settings-description">
+        ${adminPreview
+          ? "Выбирай тему — предпросмотр переключится сразу и повлияет только на твоё устройство."
+          : "Выбери оформление, которое тебе нравится. Переключение применяется сразу."}
+      </p>
+      <div class="theme-choice-list">
+        <button class="theme-choice-card theme-preview-aero ${selected === "aero" ? "selected" : ""}"
+          type="button" data-theme-choice="aero" aria-pressed="${selected === "aero"}">
+          <span class="theme-preview-window">
+            <span class="theme-preview-brand">♡ ШУЕ</span>
+            <span class="theme-preview-panel"><b>Frutiger Aero</b><i>Искать · Чаты · Профиль</i></span>
+            <span class="theme-preview-buttons"><i></i><i></i><i></i></span>
+          </span>
+          <span class="theme-choice-copy"><strong>Frutiger Aero</strong><small>Небо, вода, стекло и мягкие блики</small></span>
+          <span class="theme-choice-check" aria-hidden="true">${selected === "aero" ? "✓" : ""}</span>
+        </button>
+        <button class="theme-choice-card theme-preview-neon ${selected === "neon" ? "selected" : ""}"
+          type="button" data-theme-choice="neon" aria-pressed="${selected === "neon"}">
+          <span class="theme-preview-window">
+            <span class="theme-preview-brand">♡ ШУЕ</span>
+            <span class="theme-preview-panel"><b>NEON</b><i>Искать · Чаты · Профиль</i></span>
+            <span class="theme-preview-buttons"><i></i><i></i><i></i></span>
+          </span>
+          <span class="theme-choice-copy"><strong>Неоновая</strong><small>Тёмный фиолетовый и кислотные акценты</small></span>
+          <span class="theme-choice-check" aria-hidden="true">${selected === "neon" ? "✓" : ""}</span>
+        </button>
+      </div>`;
+    document.getElementById("theme-selector-back").addEventListener(
+      "click",
+      () => runAction(
+        adminPreview ? () => loadAdminPanel() : loadProfile,
+      ),
+    );
+    main.querySelectorAll("[data-theme-choice]").forEach((button) => {
+      button.addEventListener("click", () => {
+        applyVisualTheme(button.dataset.themeChoice);
+        showToast(
+          button.dataset.themeChoice === "aero"
+            ? "Тема Frutiger Aero включена"
+            : "Неоновая тема включена",
+        );
+        loadThemeSelector(adminPreview);
+      });
+    });
   }
 
   async function loadAdminPanel(section = "home", targetId = "") {
@@ -1107,6 +1326,7 @@
         api("/api/admin/reports"),
         api("/api/admin/bans"),
       ]);
+      const reportCount = reports.reports.length + reports.feed_reports.length;
       main.innerHTML = `
         <button class="back-button" id="admin-back-profile" type="button">‹ В профиль</button>
         <p class="eyebrow">Панель администратора</p>
@@ -1115,8 +1335,8 @@
           <button class="profile-setting-row" id="admin-open-reports" type="button">
             <span class="setting-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-shield"></use></svg></span>
             <span class="setting-copy">
-              <strong>Жалобы на анкеты</strong>
-              <small>${reports.reports.length} ожидают рассмотрения</small>
+              <strong>Жалобы пользователей</strong>
+              <small>${reportCount} ожидают · анкеты ${reports.reports.length}, лента ${reports.feed_reports.length}</small>
             </span>
             <span class="setting-chevron">›</span>
           </button>
@@ -1125,6 +1345,14 @@
             <span class="setting-copy">
               <strong>Баны пользователей</strong>
               <small>${bans.bans.length} активных</small>
+            </span>
+            <span class="setting-chevron">›</span>
+          </button>
+          <button class="profile-setting-row" id="admin-open-themes" type="button">
+            <span class="setting-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-settings"></use></svg></span>
+            <span class="setting-copy">
+              <strong>Темы приложения</strong>
+              <small>Тестировать оформление на своём устройстве</small>
             </span>
             <span class="setting-chevron">›</span>
           </button>
@@ -1141,29 +1369,62 @@
         "click",
         () => runAction(() => loadAdminPanel("bans")),
       );
+      document.getElementById("admin-open-themes").addEventListener(
+        "click",
+        () => loadThemeSelector(true),
+      );
       return;
     }
     if (section === "reports") {
       const { reports } = await api("/api/admin/reports");
+      const profileReports = reports.reports.map((report) => `
+        <article class="admin-record">
+          <h2>Жалоба на анкету</h2>
+          <p>На пользователя: ${escapeHtml(report.reported_name || "Анкета недоступна")},
+            ID ${escapeHtml(String(report.reported_id))}${report.reported_age ? ` · ${report.reported_age}` : ""}${report.reported_city ? ` · ${escapeHtml(report.reported_city)}` : ""}</p>
+          <button class="secondary-button" type="button"
+            data-admin-profile="${escapeHtml(String(report.reported_id))}">Открыть анкету</button>
+          <p>Жалобщик: ${escapeHtml(report.reporter_name || "Пользователь")}, ID ${escapeHtml(String(report.reporter_id))}</p>
+          <button class="secondary-button" type="button"
+            data-admin-profile="${escapeHtml(String(report.reporter_id))}">Открыть профиль жалобщика</button>
+          <small>${escapeHtml(report.created_at || "")}</small>
+          <div class="admin-record-actions">
+            <button class="secondary-button" type="button"
+              data-admin-ban-id="${escapeHtml(String(report.reported_id))}">Выдать бан</button>
+            <button class="secondary-button" type="button"
+              data-admin-dismiss="${escapeHtml(String(report.id))}">Закрыть жалобу</button>
+          </div>
+        </article>`).join("");
+      const feedReports = reports.feed_reports.map((report) => `
+        <article class="admin-record">
+          <h2>Жалоба на публикацию №${escapeHtml(String(report.post_id))}</h2>
+          <p class="feed-post-content">${escapeHtml(report.post_content)}</p>
+          <p>Автор: ${escapeHtml(report.reported_name || "Пользователь")}, ID ${escapeHtml(String(report.reported_id))}</p>
+          <button class="secondary-button" type="button"
+            data-admin-profile="${escapeHtml(String(report.reported_id))}">Открыть профиль автора</button>
+          <p>Жалобщик: ${escapeHtml(report.reporter_name || "Пользователь")}, ID ${escapeHtml(String(report.reporter_id))}</p>
+          <button class="secondary-button" type="button"
+            data-admin-profile="${escapeHtml(String(report.reporter_id))}">Открыть профиль жалобщика</button>
+          <small>${escapeHtml(report.created_at || "")}</small>
+          <div class="admin-record-actions">
+            <button class="secondary-button" type="button"
+              data-admin-ban-id="${escapeHtml(String(report.reported_id))}">Выдать бан автору</button>
+            <button class="secondary-button" type="button"
+              data-admin-delete-post="${escapeHtml(String(report.post_id))}">Удалить публикацию</button>
+            <button class="secondary-button" type="button"
+              data-admin-dismiss-feed="${escapeHtml(String(report.id))}">Закрыть жалобу</button>
+          </div>
+        </article>`).join("");
+      const hasReports = profileReports || feedReports;
       main.innerHTML = `
         <button class="back-button" id="admin-back" type="button">‹ В админ-раздел</button>
         <p class="eyebrow">Модерация</p>
-        <h1 class="page-heading">Жалобы на анкеты</h1>
-        ${reports.length ? `<div class="admin-record-list">
-          ${reports.map((report) => `
-            <article class="admin-record">
-              <h2>${escapeHtml(report.reported_name || "Анкета недоступна")}${report.reported_age ? `, ${report.reported_age}` : ""}</h2>
-              <p>Пользователь: ${escapeHtml(String(report.reported_id))}${report.reported_city ? ` · ${escapeHtml(report.reported_city)}` : ""}</p>
-              <p>Пожаловался: ${escapeHtml(report.reporter_name || "Пользователь")}, ID ${escapeHtml(String(report.reporter_id))}</p>
-              <small>${escapeHtml(report.created_at || "")}</small>
-              <div class="admin-record-actions">
-                <button class="secondary-button" type="button"
-                  data-admin-ban-id="${escapeHtml(String(report.reported_id))}">Выдать бан</button>
-                <button class="secondary-button" type="button"
-                  data-admin-dismiss="${escapeHtml(String(report.id))}">Закрыть жалобу</button>
-              </div>
-            </article>`).join("")}
-        </div>` : `<section class="empty-state"><h2>Жалоб нет</h2><p>Новые жалобы появятся здесь.</p></section>`}`;
+        <h1 class="page-heading">Жалобы</h1>
+        <h2 class="admin-list-heading">Жалобы на анкеты</h2>
+        <div class="admin-record-list">${profileReports || `<p class="section-empty">Нет жалоб на анкеты.</p>`}</div>
+        <h2 class="admin-list-heading">Жалобы на публикации</h2>
+        <div class="admin-record-list">${feedReports || `<p class="section-empty">Нет жалоб на публикации.</p>`}</div>
+        ${hasReports ? "" : `<section class="empty-state"><p>Новых жалоб нет.</p></section>`}`;
       document.getElementById("admin-back").addEventListener(
         "click",
         () => runAction(() => loadAdminPanel()),
@@ -1173,12 +1434,40 @@
           runAction(() => loadAdminPanel("bans", button.dataset.adminBanId));
         });
       });
+      main.querySelectorAll("[data-admin-profile]").forEach((button) => {
+        button.addEventListener("click", () => {
+          runAction(() => openPublicProfile(
+            Number(button.dataset.adminProfile),
+            "",
+            () => loadAdminPanel("reports"),
+          ));
+        });
+      });
       main.querySelectorAll("[data-admin-dismiss]").forEach((button) => {
         button.addEventListener("click", () => runAction(async () => {
           await api(`/api/admin/reports/${button.dataset.adminDismiss}`, {
             method: "DELETE",
           });
           showToast("Жалоба закрыта.");
+          await loadAdminPanel("reports");
+        }));
+      });
+      main.querySelectorAll("[data-admin-dismiss-feed]").forEach((button) => {
+        button.addEventListener("click", () => runAction(async () => {
+          await api(`/api/admin/feed-reports/${button.dataset.adminDismissFeed}`, {
+            method: "DELETE",
+          });
+          showToast("Жалоба закрыта.");
+          await loadAdminPanel("reports");
+        }));
+      });
+      main.querySelectorAll("[data-admin-delete-post]").forEach((button) => {
+        button.addEventListener("click", () => runAction(async () => {
+          if (!await confirmAction("Удалить публикацию и все жалобы на неё?")) return;
+          await api(`/api/admin/feed-posts/${button.dataset.adminDeletePost}`, {
+            method: "DELETE",
+          });
+          showToast("Публикация удалена.");
           await loadAdminPanel("reports");
         }));
       });
@@ -1275,6 +1564,7 @@
       ? `${quiz.best_score}/${quiz.total_questions} · ${quiz.percent}%`
       : "Ещё не проходил";
     main.innerHTML = `
+      <button class="back-button" id="quiz-back-profile" type="button">‹ В профиль</button>
       <p class="eyebrow">Проверь свою эрудицию</p>
       <h1 class="page-heading">Тест на знание нижнего интернета</h1>
       <section class="quiz-summary-card">
@@ -1336,6 +1626,10 @@
             Удалить мой результат из рейтинга
           </button>`
         : ""}`;
+    document.getElementById("quiz-back-profile").addEventListener(
+      "click",
+      () => runAction(loadProfile),
+    );
     document.getElementById("quiz-start").addEventListener(
       "click",
       () => runAction(startQuiz),
@@ -1558,6 +1852,21 @@
     document.getElementById("open-profile-quiz").addEventListener(
       "click",
       () => runAction(loadQuiz),
+    );
+    main.insertAdjacentHTML("beforeend", `
+      <section class="profile-settings-card theme-profile-link-card">
+        <button class="profile-setting-row" id="open-theme-selector" type="button">
+          <span class="setting-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-settings"></use></svg></span>
+          <span class="setting-copy">
+            <strong>Темы приложения</strong>
+            <small>Frutiger Aero и Неоновая</small>
+          </span>
+          <span class="setting-chevron">›</span>
+        </button>
+      </section>`);
+    document.getElementById("open-theme-selector").addEventListener(
+      "click",
+      () => loadThemeSelector(false),
     );
     if (profile.is_admin) {
       main.insertAdjacentHTML("beforeend", `
@@ -1966,11 +2275,10 @@
         );
         state.badgesLoaded = true;
       }
-      if (tab === "discover") await discover();
-      else if (tab === "likes") await loadLikes();
-      else if (tab === "matches") await loadMatches();
+      if (tab === "feed") await loadFeed();
+      else if (tab === "discover") await discover();
+      else if (tab === "connections") await loadConnections();
       else if (tab === "chats") await loadChats();
-      else if (tab === "quiz") await loadQuiz();
       else await loadProfile();
     } catch (error) {
       showError(error);
@@ -1981,5 +2289,5 @@
     item.addEventListener("click", () => loadTab(item.dataset.tab));
   });
   document.getElementById("header-action").addEventListener("click", () => loadTab(state.tab));
-  loadTab("discover");
+  loadTab("feed");
 })();

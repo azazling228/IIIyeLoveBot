@@ -254,6 +254,23 @@ def init_database():
                 created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
             )
         """)
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS feed_posts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                author_id INTEGER NOT NULL,
+                content TEXT NOT NULL,
+                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS feed_reports (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                reporter_id INTEGER NOT NULL,
+                post_id INTEGER NOT NULL,
+                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(reporter_id, post_id)
+            )
+        """)
 
         # ======================================
         # ИНДЕКСЫ
@@ -1443,6 +1460,173 @@ def remove_user_ban(telegram_id):
     finally:
         connection.close()
 
+def create_feed_post(author_id, content):
+    connection = get_connection()
+    try:
+        cursor = connection.execute(
+            "INSERT INTO feed_posts (author_id, content) VALUES (?, ?)",
+            (author_id, content),
+        )
+        connection.commit()
+        return cursor.lastrowid
+    finally:
+        connection.close()
+
+def get_feed_posts(viewer_id, limit=100):
+    connection = get_connection()
+    try:
+        return connection.execute(
+            """
+            SELECT
+                feed_posts.id,
+                feed_posts.author_id,
+                feed_posts.content,
+                feed_posts.created_at,
+                users.name AS author_name,
+                users.age AS author_age,
+                users.gender AS author_gender,
+                users.city AS author_city,
+                users.photo_file_ids AS author_photo_file_ids,
+                users.photo_file_id AS author_photo_file_id,
+                users.description AS author_description,
+                users.quiz_show_title AS author_quiz_show_title
+            FROM feed_posts
+            JOIN users ON users.telegram_id = feed_posts.author_id
+            WHERE users.is_active = 1
+              AND NOT EXISTS (
+                  SELECT 1 FROM blocks
+                  WHERE (blocks.blocker_id = ? AND blocks.blocked_id = users.telegram_id)
+                     OR (blocks.blocker_id = users.telegram_id AND blocks.blocked_id = ?)
+              )
+              AND NOT EXISTS (
+                  SELECT 1 FROM user_bans
+                  WHERE user_bans.telegram_id = feed_posts.author_id
+                    AND (
+                        user_bans.expires_at IS NULL
+                        OR datetime(user_bans.expires_at) > CURRENT_TIMESTAMP
+                    )
+              )
+            ORDER BY feed_posts.created_at DESC, feed_posts.id DESC
+            LIMIT ?
+            """,
+            (viewer_id, viewer_id, limit),
+        ).fetchall()
+    finally:
+        connection.close()
+
+def get_feed_post(post_id):
+    connection = get_connection()
+    try:
+        return connection.execute(
+            """
+            SELECT id, author_id, content, created_at
+            FROM feed_posts
+            WHERE id = ?
+            """,
+            (post_id,),
+        ).fetchone()
+    finally:
+        connection.close()
+
+def has_feed_post_by_author(author_id):
+    connection = get_connection()
+    try:
+        return connection.execute(
+            "SELECT 1 FROM feed_posts WHERE author_id = ? LIMIT 1",
+            (author_id,),
+        ).fetchone() is not None
+    finally:
+        connection.close()
+
+def delete_feed_post(post_id, author_id=None):
+    connection = get_connection()
+    try:
+        if author_id is None:
+            cursor = connection.execute(
+                "DELETE FROM feed_posts WHERE id = ?",
+                (post_id,),
+            )
+        else:
+            cursor = connection.execute(
+                "DELETE FROM feed_posts WHERE id = ? AND author_id = ?",
+                (post_id, author_id),
+            )
+        deleted = cursor.rowcount > 0
+        if deleted:
+            connection.execute(
+                "DELETE FROM feed_reports WHERE post_id = ?", (post_id,)
+            )
+        connection.commit()
+        return deleted
+    finally:
+        connection.close()
+
+def add_feed_report(reporter_id, post_id):
+    connection = get_connection()
+    try:
+        cursor = connection.execute(
+            """
+            INSERT OR IGNORE INTO feed_reports (reporter_id, post_id)
+            VALUES (?, ?)
+            """,
+            (reporter_id, post_id),
+        )
+        connection.commit()
+        return cursor.rowcount > 0
+    finally:
+        connection.close()
+
+def has_reported_feed_post(reporter_id, post_id):
+    connection = get_connection()
+    try:
+        return connection.execute(
+            """
+            SELECT 1 FROM feed_reports
+            WHERE reporter_id = ? AND post_id = ?
+            """,
+            (reporter_id, post_id),
+        ).fetchone() is not None
+    finally:
+        connection.close()
+
+def get_admin_feed_reports():
+    connection = get_connection()
+    try:
+        return connection.execute(
+            """
+            SELECT
+                feed_reports.id,
+                feed_reports.post_id,
+                feed_reports.reporter_id,
+                reporters.name AS reporter_name,
+                feed_posts.author_id AS reported_id,
+                authors.name AS reported_name,
+                feed_posts.content AS post_content,
+                feed_reports.created_at
+            FROM feed_reports
+            JOIN feed_posts ON feed_posts.id = feed_reports.post_id
+            LEFT JOIN users AS reporters
+                ON reporters.telegram_id = feed_reports.reporter_id
+            LEFT JOIN users AS authors
+                ON authors.telegram_id = feed_posts.author_id
+            ORDER BY feed_reports.created_at DESC, feed_reports.id DESC
+            """
+        ).fetchall()
+    finally:
+        connection.close()
+
+def delete_feed_report(report_id):
+    connection = get_connection()
+    try:
+        cursor = connection.execute(
+            "DELETE FROM feed_reports WHERE id = ?",
+            (report_id,),
+        )
+        connection.commit()
+        return cursor.rowcount > 0
+    finally:
+        connection.close()
+
 # ==========================================
 # УДАЛИТЬ МЭТЧ
 # ==========================================
@@ -1603,6 +1787,27 @@ def delete_user(
                 (
                     match["id"],
                 )
+            )
+            post_ids = connection.execute(
+                "SELECT id FROM feed_posts WHERE author_id = ?",
+                (telegram_id,),
+            ).fetchall()
+            for post in post_ids:
+                connection.execute(
+                    "DELETE FROM feed_reports WHERE post_id = ?",
+                    (post["id"],),
+                )
+            connection.execute(
+                "DELETE FROM feed_reports WHERE reporter_id = ?",
+                (telegram_id,),
+            )
+            connection.execute(
+                "DELETE FROM feed_posts WHERE author_id = ?",
+                (telegram_id,),
+            )
+            connection.execute(
+                "DELETE FROM user_bans WHERE telegram_id = ? OR banned_by = ?",
+                (telegram_id, telegram_id),
             )
 
         connection.execute(

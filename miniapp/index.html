@@ -157,36 +157,27 @@
       <main id="main" class="main-content">
         <section class="loading-state">
           <div class="loader"></div>
-          <p>Ищем твою половинку…</p>
+          <p>Загружаем ленту…</p>
         </section>
       </main>
 
       <nav class="bottom-nav" aria-label="Навигация">
-        <button data-tab="discover" class="nav-item active">
-          <svg class="nav-icon-svg" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-search"></use></svg>
-          <span>Искать</span>
+        <button data-tab="feed" class="nav-item active" type="button" aria-label="Лента" title="Лента">
+          <svg class="nav-icon-svg" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-home"></use></svg>
         </button>
-        <button data-tab="likes" class="nav-item">
+        <button data-tab="discover" class="nav-item" type="button" aria-label="Искать" title="Искать">
+          <svg class="nav-icon-svg" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-search"></use></svg>
+        </button>
+        <button data-tab="connections" class="nav-item" type="button" aria-label="Лайки и мэтчи" title="Лайки и мэтчи">
           <svg class="nav-icon-svg" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-heart"></use></svg>
-          <span>Лайки</span>
           <span id="likes-badge" class="nav-badge hidden"></span>
         </button>
-        <button data-tab="matches" class="nav-item">
-          <svg class="nav-icon-svg" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-matches"></use></svg>
-          <span>Мэтчи</span>
-        </button>
-        <button data-tab="chats" class="nav-item">
+        <button data-tab="chats" class="nav-item" type="button" aria-label="Чаты" title="Чаты">
           <svg class="nav-icon-svg" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-chat"></use></svg>
-          <span>Чаты</span>
           <span id="chats-badge" class="nav-badge hidden"></span>
         </button>
-        <button data-tab="quiz" class="nav-item">
-          <svg class="nav-icon-svg" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-quiz"></use></svg>
-          <span>Тест</span>
-        </button>
-        <button data-tab="profile" class="nav-item">
+        <button data-tab="profile" class="nav-item" type="button" aria-label="Профиль" title="Профиль">
           <svg class="nav-icon-svg" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-profile"></use></svg>
-          <span>Профиль</span>
         </button>
       </nav>
       <div id="toast" class="toast" role="status"></div>
