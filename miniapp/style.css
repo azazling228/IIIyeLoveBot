@@ -4143,14 +4143,14 @@ button.feed-author-name {
 :root[data-style="neon"][data-theme="light"] .search-save-button,
 :root[data-style="neon"][data-theme="light"] .quiz-start-button,
 :root[data-style="neon"][data-theme="light"] .send-button {
-  border: 1px solid #ff31bd;
-  color: #fffaff;
-  background: linear-gradient(110deg, #f218a8 0%, #d919c4 58%, #a829df 100%);
+  border: 1px solid var(--neon-cyan);
+  color: #07566a;
+  background: linear-gradient(110deg, #ffffff 0%, #e8fbff 58%, #ddf7ff 100%);
   box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, .24),
-    0 0 8px rgba(242, 24, 168, .7),
-    0 0 20px rgba(242, 24, 168, .34);
-  text-shadow: 0 0 8px rgba(255, 255, 255, .38);
+    inset 0 0 0 1px rgba(255, 255, 255, .8),
+    0 0 8px rgba(0, 205, 232, .48),
+    0 0 20px rgba(0, 205, 232, .22);
+  text-shadow: 0 0 8px rgba(0, 142, 174, .18);
 }
 
 :root[data-style="neon"][data-theme="light"] .secondary-button,
@@ -4171,23 +4171,23 @@ button.feed-author-name {
 :root[data-style="neon"][data-theme="light"] .round-action.message-like {
   border-color: var(--neon-pink);
   color: var(--neon-pink);
-  background: linear-gradient(145deg, #ffffff, #fff0fb);
+  background: linear-gradient(145deg, #ffffff, #edfbff);
   box-shadow:
-    inset 0 0 0 1px rgba(242, 24, 168, .12),
-    0 0 8px rgba(242, 24, 168, .42),
-    0 0 18px rgba(242, 24, 168, .2);
+    inset 0 0 0 1px rgba(0, 142, 174, .1),
+    0 0 8px rgba(0, 205, 232, .34),
+    0 0 18px rgba(0, 205, 232, .16);
   text-shadow: none;
 }
 
 :root[data-style="neon"][data-theme="light"] .icon-button,
 :root[data-style="neon"][data-theme="light"] .attach-button,
 :root[data-style="neon"][data-theme="light"] .feed-delete-button {
-  border: 1px solid rgba(242, 24, 168, .72);
+  border: 1px solid rgba(0, 142, 174, .62);
   color: var(--neon-pink);
-  background: linear-gradient(145deg, #ffffff, #fff0fb);
+  background: linear-gradient(145deg, #ffffff, #edfbff);
   box-shadow:
-    inset 0 0 0 1px rgba(242, 24, 168, .1),
-    0 0 7px rgba(242, 24, 168, .32);
+    inset 0 0 0 1px rgba(0, 142, 174, .1),
+    0 0 7px rgba(0, 205, 232, .28);
 }
 
 :root[data-style="neon"][data-theme="light"] .feed-board-tab,
@@ -4202,13 +4202,13 @@ button.feed-author-name {
 :root[data-style="neon"][data-theme="light"] .feed-board-tab.active,
 :root[data-style="neon"][data-theme="light"] .connection-tabs button.active,
 :root[data-style="neon"][data-theme="light"] .quiz-gender-tabs button.selected {
-  border-color: var(--neon-pink);
-  color: #ffffff;
-  background: linear-gradient(110deg, #f218a8, #c91bc8);
+  border-color: var(--neon-cyan);
+  color: #07566a;
+  background: linear-gradient(110deg, #e8fbff, #d5f5ff);
   box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, .18),
-    0 0 8px rgba(242, 24, 168, .48),
-    0 0 16px rgba(242, 24, 168, .2);
+    inset 0 0 0 1px rgba(255, 255, 255, .8),
+    0 0 8px rgba(0, 205, 232, .4),
+    0 0 16px rgba(0, 205, 232, .18);
 }
 
 :root[data-style="neon"][data-theme="light"] .gender-option,
@@ -4221,12 +4221,12 @@ button.feed-author-name {
 
 :root[data-style="neon"][data-theme="light"] .gender-option.selected,
 :root[data-style="neon"][data-theme="light"] .quiz-option:has(input:checked) {
-  border-color: var(--neon-pink);
-  color: #35143f;
-  background: #fff0fb;
+  border-color: var(--neon-cyan);
+  color: #07566a;
+  background: #e8fbff;
   box-shadow:
-    inset 0 0 0 1px rgba(242, 24, 168, .12),
-    0 0 7px rgba(242, 24, 168, .24);
+    inset 0 0 0 1px rgba(0, 142, 174, .12),
+    0 0 7px rgba(0, 205, 232, .28);
 }
 
 :root[data-style="neon"][data-theme="light"] .primary-button:hover,
@@ -4236,24 +4236,24 @@ button.feed-author-name {
 :root[data-style="neon"][data-theme="light"] .feed-board-tab.active:hover,
 :root[data-style="neon"][data-theme="light"] .connection-tabs button.active:hover,
 :root[data-style="neon"][data-theme="light"] .quiz-gender-tabs button.selected:hover {
-  border-color: #9c20d5;
-  color: #ffffff;
-  background: linear-gradient(110deg, #d914a0, #9d20d4);
+  border-color: #00a9c5;
+  color: #064b60;
+  background: linear-gradient(110deg, #ddf8ff, #c9f1ff);
   box-shadow:
-    0 0 9px rgba(242, 24, 168, .62),
-    0 0 20px rgba(0, 142, 174, .28);
+    0 0 9px rgba(0, 205, 232, .56),
+    0 0 20px rgba(0, 142, 174, .22);
 }
 
 :root[data-style="neon"][data-theme="light"] .secondary-button:hover,
 :root[data-style="neon"][data-theme="light"] .back-button:hover,
 :root[data-style="neon"][data-theme="light"] .location-suggest-button:hover,
 :root[data-style="neon"][data-theme="light"] .round-action:hover {
-  border-color: var(--neon-pink);
-  color: var(--neon-pink);
-  background: linear-gradient(145deg, #ffffff, #fff0fb);
+  border-color: var(--neon-cyan);
+  color: #07566a;
+  background: linear-gradient(145deg, #ffffff, #e8fbff);
   box-shadow:
-    0 0 8px rgba(242, 24, 168, .4),
-    0 0 18px rgba(242, 24, 168, .2);
+    0 0 8px rgba(0, 205, 232, .4),
+    0 0 18px rgba(0, 205, 232, .18);
 }
 
 :root[data-style="neon"][data-theme="light"] .primary-button:focus-visible,
