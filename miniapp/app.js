@@ -400,6 +400,10 @@
           <label class="sr-only" for="feed-post-content">Новая публикация</label>
           <textarea id="feed-post-content" name="content" maxlength="2000"
             placeholder="О чём хочешь поговорить?" required></textarea>
+          <label class="feed-anonymous-option">
+            <input type="checkbox" name="is_anonymous">
+            <span>Опубликовать анонимно</span>
+          </label>
           <div class="feed-composer-footer">
             <span>До 2000 символов</span>
             <button class="primary-button" type="submit">Опубликовать</button>
@@ -415,10 +419,26 @@
       <article class="feed-post" data-feed-post="${post.id}">
         <header class="feed-post-header">
           <div class="feed-author">
-            <strong>${escapeHtml(post.author_name)}</strong>
-            <span>${feedBoardLabel(post.board)} · ${formatFeedDate(post.created_at)}</span>
+            ${post.is_anonymous
+              ? `<span class="feed-author-avatar anonymous-avatar" aria-hidden="true">?</span>`
+              : `<button class="feed-author-avatar feed-author-profile" type="button"
+                  data-open-feed-profile="${post.author_id}"
+                  aria-label="Открыть профиль ${escapeHtml(post.author_name)}">
+                  ${post.has_photo
+                    ? `<img data-photo-id="${post.author_id}" alt="">`
+                    : `<span aria-hidden="true">♡</span>`}
+                </button>`}
+            <span class="feed-author-copy">
+              ${post.is_anonymous
+                ? `<strong>Аноним</strong>`
+                : `<button class="feed-author-name feed-author-profile" type="button"
+                    data-open-feed-profile="${post.author_id}">
+                    ${escapeHtml(post.author_name)}
+                  </button>`}
+              <span>${feedBoardLabel(post.board)} · ${formatFeedDate(post.created_at)}</span>
+            </span>
           </div>
-          ${post.author_id === state.me.id
+          ${post.is_own
             ? `<button class="feed-delete-button" type="button"
                 data-delete-feed-post="${post.id}" aria-label="Удалить публикацию">×</button>`
             : ""}
@@ -459,6 +479,17 @@
         () => removeFeedPost(Number(button.dataset.deleteFeedPost)),
       ));
     });
+    main.querySelectorAll("[data-open-feed-profile]").forEach((button) => {
+      button.addEventListener("click", () => runAction(() => {
+        const profileId = Number(button.dataset.openFeedProfile);
+        return profileId === state.me.id
+          ? loadTab("profile")
+          : openPublicProfile(profileId);
+      }));
+    });
+    main.querySelectorAll(".feed-author-avatar img[data-photo-id]").forEach((image) => {
+      loadPhoto(Number(image.dataset.photoId), image);
+    });
     for (const postId of state.feedOpenComments) {
       if (main.querySelector(`#feed-comments-${postId}`)) {
         await loadFeedComments(postId);
@@ -470,12 +501,18 @@
     event.preventDefault();
     const form = event.currentTarget;
     const button = form.querySelector('button[type="submit"]');
-    const content = new FormData(form).get("content");
+    const formData = new FormData(form);
+    const content = formData.get("content");
+    const isAnonymous = formData.has("is_anonymous");
     button.disabled = true;
     try {
       await api("/api/feed/posts", {
         method: "POST",
-        body: JSON.stringify({ board: state.feedBoard, content }),
+        body: JSON.stringify({
+          board: state.feedBoard,
+          content,
+          is_anonymous: isAnonymous,
+        }),
       });
       state.feedOpenComments.clear();
       await loadFeed(state.feedBoard);

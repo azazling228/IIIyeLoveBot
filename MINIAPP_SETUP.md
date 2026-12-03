@@ -39,7 +39,9 @@ message records, so the chat disappears from both the app and bot.
 The Mini App opens on a forum-style feed with separate Парни, Девушки, Все, and
 ШУЕ boards. Only users of the corresponding gender can publish on Парни or
 Девушки; anyone can publish on Все or ШУЕ, and all users can comment on posts.
-Users can delete their own posts and comments.
+Authors can choose anonymous or public posting. Public posts show the author's
+profile photo and name, both of which open the profile; anonymous posts hide the
+author identity and photo. Users can delete their own posts and comments.
 Profile statistics show current matches and the lifetime number of received
 likes. Existing likes are used as the initial count during migration; likes
 removed before this counter existed cannot be reconstructed. Search gender and

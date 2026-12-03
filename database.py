@@ -251,6 +251,7 @@ def init_database():
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 author_id INTEGER NOT NULL,
                 board TEXT NOT NULL CHECK (board IN ('boys', 'girls', 'all', 'shue')),
+                is_anonymous INTEGER NOT NULL DEFAULT 0 CHECK (is_anonymous IN (0, 1)),
                 content TEXT NOT NULL,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
@@ -307,6 +308,12 @@ def init_database():
                 ALTER TABLE feed_posts
                 ADD COLUMN board TEXT NOT NULL DEFAULT 'all'
                 CHECK (board IN ('boys', 'girls', 'all', 'shue'))
+            """)
+        if "is_anonymous" not in {column["name"] for column in feed_post_columns}:
+            connection.execute("""
+                ALTER TABLE feed_posts
+                ADD COLUMN is_anonymous INTEGER NOT NULL DEFAULT 0
+                CHECK (is_anonymous IN (0, 1))
             """)
         connection.execute("""
             CREATE TABLE IF NOT EXISTS feed_reports (
@@ -1652,8 +1659,11 @@ def get_feed_posts(viewer_id, board, limit=50):
                 feed_posts.content,
                 feed_posts.created_at,
                 feed_posts.author_id,
+                feed_posts.is_anonymous,
                 users.name AS author_name,
                 users.gender AS author_gender,
+                users.photo_file_id,
+                users.photo_file_ids,
                 COUNT(feed_comments.id) AS comment_count
             FROM feed_posts
             JOIN users ON users.telegram_id = feed_posts.author_id
@@ -1674,18 +1684,34 @@ def get_feed_posts(viewer_id, board, limit=50):
         connection.close()
 
 
-def create_feed_post(author_id, board, content):
+def create_feed_post(author_id, board, content, is_anonymous=False):
     connection = get_connection()
     try:
         cursor = connection.execute(
             """
-            INSERT INTO feed_posts (author_id, board, content)
-            VALUES (?, ?, ?)
+            INSERT INTO feed_posts (author_id, board, content, is_anonymous)
+            VALUES (?, ?, ?, ?)
             """,
-            (author_id, board, content),
+            (author_id, board, content, int(is_anonymous)),
         )
         connection.commit()
         return cursor.lastrowid
+    finally:
+        connection.close()
+
+
+def has_public_feed_post(author_id):
+    connection = get_connection()
+    try:
+        return connection.execute(
+            """
+            SELECT 1
+            FROM feed_posts
+            WHERE author_id = ? AND is_anonymous = 0
+            LIMIT 1
+            """,
+            (author_id,),
+        ).fetchone() is not None
     finally:
         connection.close()
 
@@ -1701,6 +1727,7 @@ def get_feed_post(post_id):
                 feed_posts.content,
                 feed_posts.created_at,
                 feed_posts.author_id,
+                feed_posts.is_anonymous,
                 users.name AS author_name,
                 users.gender AS author_gender
             FROM feed_posts

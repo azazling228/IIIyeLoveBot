@@ -3442,6 +3442,24 @@ body::after {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--rose) 18%, transparent);
 }
 
+.feed-anonymous-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: fit-content;
+  margin-top: 12px;
+  color: var(--ink);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.feed-anonymous-option input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--rose);
+}
+
 .feed-composer-footer {
   display: flex;
   align-items: center;
@@ -3481,11 +3499,63 @@ body::after {
 }
 
 .feed-author {
-  display: grid;
+  display: flex;
+  align-items: center;
   flex: 1;
+  gap: 10px;
+  min-width: 0;
+}
+
+.feed-author-avatar {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--rose);
+  background: color-mix(in srgb, var(--rose) 14%, var(--surface));
+  font: inherit;
+  font-size: 20px;
+}
+
+button.feed-author-avatar,
+button.feed-author-name {
+  padding: 0;
+  cursor: pointer;
+}
+
+.feed-author-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.feed-author-avatar:focus-visible,
+.feed-author-name:focus-visible {
+  outline: 2px solid var(--rose);
+  outline-offset: 3px;
+}
+
+.feed-author-copy {
+  display: grid;
   gap: 3px;
   min-width: 0;
 }
+
+.feed-author-name {
+  width: fit-content;
+  border: 0;
+  color: var(--ink);
+  background: transparent;
+  font: inherit;
+  font-weight: 750;
+  text-align: left;
+}
+
+.feed-author-name:hover { color: var(--rose); }
 
 .feed-post-content,
 .feed-comment p {

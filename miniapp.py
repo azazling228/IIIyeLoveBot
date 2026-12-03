@@ -40,6 +40,7 @@ from database import (
     get_profile_photo_ids,
     get_feed_posts,
     create_feed_post,
+    has_public_feed_post,
     get_feed_post,
     get_feed_comments,
     create_feed_comment,
@@ -442,10 +443,26 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
         if not isinstance(board, str) or board not in FEED_BOARDS:
             return _json_error("Unknown feed board.", 400)
         posts = get_feed_posts(user_id, board)
+        serialized_posts = []
+        for post in posts:
+            post_data = dict(post)
+            is_anonymous = bool(post_data["is_anonymous"])
+            post_data["is_own"] = post_data["author_id"] == user_id
+            post_data["is_anonymous"] = is_anonymous
+            post_data["has_photo"] = (
+                not is_anonymous and bool(get_profile_photo_ids(post))
+            )
+            post_data.pop("photo_file_id", None)
+            post_data.pop("photo_file_ids", None)
+            if is_anonymous:
+                post_data["author_id"] = None
+                post_data["author_name"] = "Аноним"
+                post_data["author_gender"] = None
+            serialized_posts.append(post_data)
         return web.json_response(
             {
                 "board": board,
-                "posts": [dict(post) for post in posts],
+                "posts": serialized_posts,
             }
         )
 
@@ -462,8 +479,11 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             return _json_error("A valid post is required.", 400)
         board = payload.get("board")
         content = payload.get("content")
+        is_anonymous = payload.get("is_anonymous", False)
         if not isinstance(board, str) or board not in FEED_BOARDS:
             return _json_error("Choose a valid feed board.", 400)
+        if type(is_anonymous) is not bool:
+            return _json_error("Choose whether the post is anonymous.", 400)
         if board == "boys" and user["gender"] != "male":
             return _json_error("Only men can publish on the boys board.", 403)
         if board == "girls" and user["gender"] != "female":
@@ -476,7 +496,7 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
                 f"Post text must be at most {MAX_FEED_POST_LENGTH} characters.",
                 400,
             )
-        post_id = create_feed_post(user_id, board, content)
+        post_id = create_feed_post(user_id, board, content, is_anonymous)
         return web.json_response({"id": post_id}, status=201)
 
     async def feed_comments(request):
@@ -957,6 +977,7 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
                 and not get_match(user_id, profile_id)
                 and not has_like(profile_id, user_id)
                 and not has_like(user_id, profile_id)
+                and not has_public_feed_post(profile_id)
             )
         ):
             raise web.HTTPNotFound()
