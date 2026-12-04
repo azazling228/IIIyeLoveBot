@@ -4983,6 +4983,10 @@ button.feed-author-name {
   inset: -4px;
 }
 
+:root[data-style="classic"] .person-row[data-open-chat]::before {
+  inset: -4px -8px;
+}
+
 :root[data-style="classic"] .match-card {
   position: relative;
   isolation: isolate;
@@ -5072,7 +5076,7 @@ button.feed-author-name {
   display: block;
   position: absolute;
   z-index: 1;
-  inset: -6px;
+  inset: -6px -9px;
   content: "";
   background: var(--rose);
   -webkit-mask: url("./vintage-panel-frame.svg") center / 100% 100% no-repeat;
@@ -5090,4 +5094,24 @@ button.feed-author-name {
   height: 46px;
   min-height: 46px;
   padding: 0;
+}
+
+:root[data-style="classic"] .theme-switch-track,
+:root[data-style="classic"] .theme-switch[aria-checked="true"] .theme-switch-track {
+  background: transparent;
+  box-shadow: none;
+}
+
+:root[data-style="classic"] .theme-switch-thumb {
+  background: transparent;
+  box-shadow: none;
+}
+
+:root[data-style="classic"] #header-action,
+:root[data-style="classic"] #header-action:hover,
+:root[data-style="classic"] #header-action:active,
+:root[data-style="classic"] #header-action:focus-visible {
+  background: transparent;
+  background-image: none;
+  box-shadow: none;
 }
