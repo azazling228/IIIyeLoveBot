@@ -5060,6 +5060,15 @@ button.feed-author-name {
   position: relative;
   isolation: isolate;
   overflow: visible;
+  border-radius: 8px;
+}
+
+:root[data-style="classic"] .bubble.mine {
+  border-bottom-right-radius: 4px;
+}
+
+:root[data-style="classic"] .bubble.theirs {
+  border-bottom-left-radius: 4px;
 }
 
 :root[data-style="classic"] .bubble::before {
