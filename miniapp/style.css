@@ -4488,7 +4488,7 @@ button.feed-author-name {
   display: block;
   position: absolute;
   z-index: 1;
-  inset: -15px;
+  inset: -14px;
   width: auto;
   height: auto;
   content: "";
@@ -4562,6 +4562,10 @@ button.feed-author-name {
 :root[data-style="classic"] .admin-report-card,
 :root[data-style="classic"] .quiz-question-card {
   margin-bottom: 30px;
+}
+
+:root[data-style="classic"] .feed-post {
+  padding: 20px;
 }
 
 :root[data-style="classic"] .feed-board-tabs,
