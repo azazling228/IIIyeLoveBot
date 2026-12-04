@@ -4307,7 +4307,7 @@ button.feed-author-name {
   width: 100%;
   border: 0;
   border-bottom: 1px solid var(--line);
-  border-radius: 0;
+  border-radius: 12px;
   background: transparent;
   text-align: left;
 }
@@ -4733,6 +4733,7 @@ button.feed-author-name {
 
 :root[data-style="classic"] .settings-menu .profile-setting-row {
   border-bottom: 1px solid var(--line);
+  border-radius: 12px;
 }
 
 :root[data-style="classic"] .profile-setting-row .setting-copy strong {
