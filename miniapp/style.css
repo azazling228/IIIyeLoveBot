@@ -4939,3 +4939,28 @@ button.feed-author-name {
   background: var(--rose);
   font-size: 13px;
 }
+
+:root[data-style="classic"] .profile-stats-card::before,
+:root[data-style="classic"] .profile-settings-card > .profile-setting-row::before {
+  display: none;
+  content: none;
+}
+
+:root[data-style="classic"] .connection-tabs::before,
+:root[data-style="classic"] .match-person::before,
+:root[data-style="classic"] .public-profile-actions::before {
+  display: none;
+  content: none;
+}
+
+:root[data-style="classic"] .match-card {
+  border: 0;
+  background: var(--surface);
+  background-image: none;
+  box-shadow: none;
+}
+
+:root[data-style="classic"] .person-row::before,
+:root[data-style="classic"] .admin-report-card::before {
+  inset: -4px;
+}
