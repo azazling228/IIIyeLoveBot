@@ -5076,7 +5076,7 @@ button.feed-author-name {
   display: block;
   position: absolute;
   z-index: 1;
-  inset: -6px -9px;
+  inset: -3.3333%;
   content: "";
   background: var(--rose);
   -webkit-mask: url("./vintage-panel-frame.svg") center / 100% 100% no-repeat;
