@@ -4983,6 +4983,12 @@ button.feed-author-name {
   inset: -4px;
 }
 
+:root[data-style="classic"] .feed-composer::before,
+:root[data-style="classic"] .feed-post::before,
+:root[data-style="classic"] .feed-empty::before {
+  inset: -3.3333%;
+}
+
 :root[data-style="classic"] .person-row[data-open-chat]::before {
   inset: -4px -8px;
 }
