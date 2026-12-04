@@ -4448,7 +4448,7 @@ button.feed-author-name {
   border: 1px solid transparent;
   border-radius: 12px;
   background-color: var(--surface);
-  box-shadow: var(--shadow);
+  box-shadow: none;
 }
 
 :root[data-style="classic"] .profile-panel::before,
@@ -4475,7 +4475,7 @@ button.feed-author-name {
   display: block;
   position: absolute;
   z-index: 1;
-  inset: -8px;
+  inset: -10px;
   width: auto;
   height: auto;
   content: "";
@@ -4492,17 +4492,43 @@ button.feed-author-name {
 }
 
 :root[data-style="classic"] .discover-actions {
-  margin: 12px 0;
+  margin: 30px 0;
   padding: 18px 20px 14px;
 }
 
 :root[data-style="classic"] .compact-actions {
-  margin: 10px 4px 12px;
+  margin: 0 12px;
   padding: 18px 14px 14px;
 }
 
 :root[data-style="classic"] .public-profile-actions {
   padding: 14px;
+}
+
+:root[data-style="classic"] .feed-composer,
+:root[data-style="classic"] .feed-post,
+:root[data-style="classic"] .feed-empty,
+:root[data-style="classic"] .admin-report-card,
+:root[data-style="classic"] .quiz-question-card {
+  margin-bottom: 30px;
+}
+
+:root[data-style="classic"] .feed-board-tabs,
+:root[data-style="classic"] .connection-tabs {
+  margin-bottom: 30px;
+}
+
+:root[data-style="classic"] .profile-panel {
+  margin-bottom: 30px;
+}
+
+:root[data-style="classic"] .profile-stats-card,
+:root[data-style="classic"] .profile-settings-card {
+  margin: 30px 0;
+}
+
+:root[data-style="classic"] .content-list {
+  gap: 32px;
 }
 
 :root[data-style="classic"] .primary-button,
@@ -4582,7 +4608,6 @@ button.feed-author-name {
 :root[data-style="classic"] .round-action:hover,
 :root[data-style="classic"] .round-action:active {
   background-image: none;
-  box-shadow: none;
   filter: none;
 }
 
@@ -4620,7 +4645,6 @@ button.feed-author-name {
   border-radius: 6px;
   isolation: isolate;
   background-image: none;
-  box-shadow: none;
 }
 
 :root[data-style="classic"] button:not(.nav-item)::before,
@@ -4632,12 +4656,11 @@ button.feed-author-name {
 :root[data-style="classic"] button:not(.nav-item):not(.round-action):not(.icon-button):not(.profile-setting-row):hover,
 :root[data-style="classic"] button:not(.nav-item):not(.round-action):not(.icon-button):not(.profile-setting-row):active {
   background-image: none;
-  box-shadow: none;
   filter: none;
 }
 
 :root[data-style="classic"] .profile-settings-card {
-  box-shadow: var(--shadow);
+  box-shadow: none;
 }
 
 :root[data-style="classic"] .profile-setting-row {
@@ -4659,6 +4682,13 @@ button.feed-author-name {
   font-size: 14px;
 }
 
+:root[data-style="classic"] .profile-setting-row .setting-icon {
+  color: var(--rose);
+  border-color: var(--line);
+  background: color-mix(in srgb, var(--surface) 88%, var(--rose));
+  box-shadow: none;
+}
+
 .public-profile-actions > button {
   box-sizing: border-box;
   width: 100%;
@@ -4674,6 +4704,67 @@ button.feed-author-name {
 
 :root[data-style="classic"] .public-profile-actions > button {
   font-size: 14px;
+}
+
+:root[data-style="classic"] .primary-button,
+:root[data-style="classic"] .secondary-button,
+:root[data-style="classic"] .back-button,
+:root[data-style="classic"] .location-suggest-button,
+:root[data-style="classic"] .search-save-button,
+:root[data-style="classic"] .quiz-start-button,
+:root[data-style="classic"] .round-action,
+:root[data-style="classic"] .round-action.like,
+:root[data-style="classic"] .round-action.message-like,
+:root[data-style="classic"] .icon-button,
+:root[data-style="classic"] .attach-button,
+:root[data-style="classic"] .send-button,
+:root[data-style="classic"] .feed-board-tab.active,
+:root[data-style="classic"] .connection-tabs button.active,
+:root[data-style="classic"] .quiz-gender-tabs button.selected,
+:root[data-style="classic"] .gender-option.selected,
+:root[data-style="classic"] .profile-setting-row,
+:root[data-style="classic"] .feed-comments-toggle,
+:root[data-style="classic"] .feed-delete-button,
+:root[data-style="classic"] .admin-report-profile {
+  border-color: color-mix(in srgb, var(--rose) 42%, var(--line));
+  box-shadow:
+    0 0 8px color-mix(in srgb, var(--rose) 32%, transparent),
+    0 0 16px color-mix(in srgb, var(--rose) 16%, transparent);
+  transition: box-shadow .2s ease, border-color .2s ease;
+}
+
+:root[data-style="classic"] .primary-button:hover,
+:root[data-style="classic"] .primary-button:focus-visible,
+:root[data-style="classic"] .secondary-button:hover,
+:root[data-style="classic"] .secondary-button:focus-visible,
+:root[data-style="classic"] .back-button:hover,
+:root[data-style="classic"] .back-button:focus-visible,
+:root[data-style="classic"] .location-suggest-button:hover,
+:root[data-style="classic"] .location-suggest-button:focus-visible,
+:root[data-style="classic"] .search-save-button:hover,
+:root[data-style="classic"] .search-save-button:focus-visible,
+:root[data-style="classic"] .quiz-start-button:hover,
+:root[data-style="classic"] .quiz-start-button:focus-visible,
+:root[data-style="classic"] .round-action:hover,
+:root[data-style="classic"] .round-action:active,
+:root[data-style="classic"] .round-action:focus-visible,
+:root[data-style="classic"] .icon-button:hover,
+:root[data-style="classic"] .icon-button:focus-visible,
+:root[data-style="classic"] .attach-button:hover,
+:root[data-style="classic"] .attach-button:focus-visible,
+:root[data-style="classic"] .send-button:hover,
+:root[data-style="classic"] .send-button:focus-visible,
+:root[data-style="classic"] .feed-board-tab.active:hover,
+:root[data-style="classic"] .connection-tabs button.active:hover,
+:root[data-style="classic"] .quiz-gender-tabs button.selected:hover,
+:root[data-style="classic"] .gender-option.selected:hover,
+:root[data-style="classic"] .profile-setting-row:hover,
+:root[data-style="classic"] .feed-comments-toggle:hover,
+:root[data-style="classic"] .feed-delete-button:hover,
+:root[data-style="classic"] .admin-report-profile:hover {
+  box-shadow:
+    0 0 10px color-mix(in srgb, var(--rose) 48%, transparent),
+    0 0 22px color-mix(in srgb, var(--rose) 24%, transparent);
 }
 
 :root[data-style="classic"] .bottom-nav {
