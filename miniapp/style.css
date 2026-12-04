@@ -4308,6 +4308,7 @@ button.feed-author-name {
   border: 0;
   border-bottom: 1px solid var(--line);
   border-radius: 12px;
+  padding: 10px 14px;
   background: transparent;
   text-align: left;
 }
