@@ -3492,6 +3492,14 @@ body::after {
   gap: 8px;
 }
 
+.feed-comment-author {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+}
+
 .feed-author {
   display: flex;
   align-items: center;
@@ -3614,7 +3622,9 @@ button.feed-author-name {
 }
 
 .feed-comment-profile {
+  min-width: 0;
   flex: 1;
+  overflow: hidden;
   padding: 0;
   border: 0;
   color: var(--ink);
@@ -3623,6 +3633,8 @@ button.feed-author-name {
   font-size: 13px;
   font-weight: 700;
   text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -4476,7 +4488,7 @@ button.feed-author-name {
   display: block;
   position: absolute;
   z-index: 1;
-  inset: -10px;
+  inset: -15px;
   width: auto;
   height: auto;
   content: "";
@@ -4504,6 +4516,23 @@ button.feed-author-name {
 }
 
 :root[data-style="classic"] .profile-card > * {
+  position: relative;
+  z-index: 2;
+}
+
+:root[data-style="classic"] .profile-panel > *,
+:root[data-style="classic"] .profile-settings-card > *,
+:root[data-style="classic"] .profile-stats-card > *,
+:root[data-style="classic"] .feed-post > *,
+:root[data-style="classic"] .quiz-summary-card > *,
+:root[data-style="classic"] .quiz-rules-card > *,
+:root[data-style="classic"] .quiz-leaderboard > *,
+:root[data-style="classic"] .quiz-result-card > *,
+:root[data-style="classic"] .quiz-question-card > *,
+:root[data-style="classic"] .admin-report-card > *,
+:root[data-style="classic"] .discover-actions > *,
+:root[data-style="classic"] .compact-actions > *,
+:root[data-style="classic"] .public-profile-actions > * {
   position: relative;
   z-index: 2;
 }

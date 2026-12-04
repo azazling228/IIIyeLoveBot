@@ -553,12 +553,21 @@
     const comments = result.comments.map((comment) => `
       <article class="feed-comment">
         <div class="feed-comment-header">
-          ${comment.is_anonymous
-            ? `<strong>Аноним</strong>`
-            : `<button class="feed-comment-profile" type="button"
-                data-open-comment-profile="${comment.author_id}">
-                ${escapeHtml(comment.author_name)}
-              </button>`}
+          <div class="feed-comment-author">
+            ${comment.is_anonymous
+              ? `<strong>Аноним</strong>`
+              : `<button class="feed-author-avatar feed-author-profile" type="button"
+                  data-open-comment-profile="${comment.author_id}"
+                  aria-label="Открыть профиль ${escapeHtml(comment.author_name)}">
+                  ${comment.has_photo
+                    ? `<img data-photo-id="${comment.author_id}" alt="">`
+                    : `<span aria-hidden="true">♡</span>`}
+                </button>
+                <button class="feed-comment-profile" type="button"
+                  data-open-comment-profile="${comment.author_id}">
+                  ${escapeHtml(comment.author_name)}
+                </button>`}
+          </div>
           <span>${formatFeedDate(comment.created_at)}</span>
           ${comment.is_own
             ? `<button class="feed-delete-button" type="button"
@@ -583,6 +592,9 @@
           <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-send"></use></svg>
         </button>
       </form>`;
+    container.querySelectorAll(".feed-author-avatar img[data-photo-id]").forEach((image) => {
+      loadPhoto(Number(image.dataset.photoId), image);
+    });
     container.querySelector("form").addEventListener(
       "submit",
       submitFeedComment,

@@ -1804,7 +1804,9 @@ def get_feed_comments(viewer_id, post_id):
                 feed_comments.is_anonymous,
                 feed_comments.created_at,
                 users.name AS author_name,
-                users.gender AS author_gender
+                users.gender AS author_gender,
+                users.photo_file_id,
+                users.photo_file_ids
             FROM feed_comments
             JOIN users ON users.telegram_id = feed_comments.author_id
             WHERE feed_comments.post_id = ?

@@ -546,6 +546,11 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             is_anonymous = bool(comment_data["is_anonymous"])
             comment_data["is_anonymous"] = is_anonymous
             comment_data["is_own"] = comment_data["author_id"] == user_id
+            comment_data["has_photo"] = (
+                not is_anonymous and bool(get_profile_photo_ids(comment))
+            )
+            comment_data.pop("photo_file_id", None)
+            comment_data.pop("photo_file_ids", None)
             if is_anonymous:
                 comment_data["author_id"] = None
                 comment_data["author_name"] = "Аноним"
