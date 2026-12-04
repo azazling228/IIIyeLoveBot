@@ -4981,6 +4981,33 @@ button.feed-author-name {
   inset: -4px;
 }
 
+:root[data-style="classic"] .person-row[data-open-chat]::before {
+  inset: -18px;
+}
+
+:root[data-style="classic"] .match-card {
+  position: relative;
+  isolation: isolate;
+  overflow: visible;
+}
+
+:root[data-style="classic"] .match-card::before {
+  display: block;
+  position: absolute;
+  z-index: 1;
+  inset: -14px;
+  content: "";
+  background: var(--rose);
+  -webkit-mask: url("./vintage-panel-frame.svg") center / 100% 100% no-repeat;
+  mask: url("./vintage-panel-frame.svg") center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+:root[data-style="classic"] .match-card > * {
+  position: relative;
+  z-index: 2;
+}
+
 :root[data-style="classic"][data-theme="light"] .bubble {
   border-color: var(--line);
   color: var(--ink);
