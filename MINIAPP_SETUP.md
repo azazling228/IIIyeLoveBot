@@ -53,6 +53,9 @@ the Telegram bot. Profile preferences are grouped under Settings. The
 light/dark choice and one of the Frutiger Aero de ШУЕ, Здравый неон, or Винтаж
 357 visual styles are saved in the user's Mini App browser storage. Fonts are
 served from the Mini App's static `fonts` directory.
+Vintage buttons use the bundled Yeseva One font (SIL Open Font License;
+license text is in `miniapp/fonts/OFL-Yeseva-One.txt`) and an ornamental frame
+served as `miniapp/vintage-button-frame.svg`.
 The profile editor can request Telegram's location permission to suggest a
 city. After an in-app confirmation, exact coordinates are sent to OpenStreetMap
 Nominatim for reverse geocoding and saved in a private file at
