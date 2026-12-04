@@ -5079,8 +5079,7 @@ button.feed-author-name {
 }
 
 :root[data-style] .theme-switch-thumb {
-  background: transparent;
-  box-shadow: none;
+  display: none;
 }
 
 :root[data-style] .theme-switch-track,
@@ -5089,19 +5088,9 @@ button.feed-author-name {
 :root[data-style] #header-action:hover,
 :root[data-style] #header-action:active,
 :root[data-style] #header-action:focus-visible {
-  border: 1.5px solid transparent;
-  background:
-    linear-gradient(var(--paper), var(--paper)) padding-box,
-    linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--rose) 72%, white),
-      color-mix(in srgb, var(--green) 72%, white) 52%,
-      color-mix(in srgb, var(--rose-dark) 72%, white)
-    ) border-box;
-  box-shadow:
-    0 0 12px 3px color-mix(in srgb, var(--rose) 38%, transparent),
-    0 0 24px 7px color-mix(in srgb, var(--green) 34%, transparent);
-  transition: background .2s ease, box-shadow .2s ease;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 :root[data-style] .profile-settings-card > .profile-setting-row {
