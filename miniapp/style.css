@@ -4936,7 +4936,8 @@ button.feed-author-name {
 }
 
 :root[data-style="classic"] .feed-board-tab.active::before {
-  inset: -6px;
+  display: none;
+  content: none;
 }
 
 :root[data-style="classic"] .feed-comments-toggle {
