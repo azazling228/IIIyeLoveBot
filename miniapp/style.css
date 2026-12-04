@@ -4858,34 +4858,8 @@ button.feed-author-name {
   min-height: 72px;
   padding: 12px 14px;
   border-radius: 14px;
-  background:
-    linear-gradient(
-      120deg,
-      color-mix(in srgb, var(--rose) 24%, transparent),
-      transparent 48%,
-      color-mix(in srgb, var(--green) 22%, transparent)
-    );
-  box-shadow:
-    0 0 12px color-mix(in srgb, var(--rose) 20%, transparent),
-    0 0 20px color-mix(in srgb, var(--green) 14%, transparent),
-    inset 0 0 14px color-mix(in srgb, var(--rose) 8%, transparent);
-}
-
-:root[data-style="classic"] .profile-settings-card > .profile-setting-row::before {
-  display: block;
-  position: absolute;
-  z-index: 0;
-  inset: -6px;
-  content: "";
-  background: var(--rose);
-  -webkit-mask: url("./vintage-wave-frame.svg") center / 100% 100% no-repeat;
-  mask: url("./vintage-wave-frame.svg") center / 100% 100% no-repeat;
-  pointer-events: none;
-}
-
-:root[data-style="classic"] .profile-settings-card > .profile-setting-row > * {
-  position: relative;
-  z-index: 1;
+  background: transparent;
+  box-shadow: none;
 }
 
 :root[data-style="classic"] .profile-panel,
@@ -4955,8 +4929,7 @@ button.feed-author-name {
   font-size: 13px;
 }
 
-:root[data-style="classic"] .profile-stats-card::before,
-:root[data-style="classic"] .profile-settings-card > .profile-setting-row::before {
+:root[data-style="classic"] .profile-stats-card::before {
   display: none;
   content: none;
 }
@@ -5127,4 +5100,34 @@ button.feed-author-name {
     0 0 10px color-mix(in srgb, var(--rose) 35%, transparent),
     0 0 18px color-mix(in srgb, var(--green) 24%, transparent);
   transition: background .2s ease, box-shadow .2s ease;
+}
+
+:root[data-style] .profile-settings-card > .profile-setting-row {
+  position: relative;
+  isolation: isolate;
+  border-color: transparent;
+  background: transparent;
+  box-shadow:
+    0 0 12px color-mix(in srgb, var(--rose) 28%, transparent),
+    0 0 20px color-mix(in srgb, var(--green) 18%, transparent);
+}
+
+:root[data-style] .profile-settings-card > .profile-setting-row::before {
+  display: block;
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  padding: 1.5px;
+  content: "";
+  border-radius: inherit;
+  background: linear-gradient(135deg, var(--rose), var(--green) 52%, var(--rose-dark));
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+:root[data-style] .profile-settings-card > .profile-setting-row > * {
+  position: relative;
+  z-index: 1;
 }
