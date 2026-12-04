@@ -4964,6 +4964,11 @@ button.feed-author-name {
   content: none;
 }
 
+:root[data-style="classic"] .discover-actions .round-action::before {
+  display: none;
+  content: none;
+}
+
 :root[data-style="classic"] .match-card {
   border: 0;
   background: var(--surface);
