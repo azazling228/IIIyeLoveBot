@@ -310,6 +310,7 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             "/app.js",
             "/style.css",
             "/vintage-panel-frame.svg",
+            "/vintage-wave-frame.svg",
             "/healthz",
             "/legal",
         } or request.path.startswith("/fonts/"):
@@ -366,6 +367,9 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
 
     async def vintage_panel_frame(_request):
         return static_file("vintage-panel-frame.svg")
+
+    async def vintage_wave_frame(_request):
+        return static_file("vintage-wave-frame.svg")
 
     async def legal(_request):
         return static_file("legal.html")
@@ -1549,6 +1553,7 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
     app.router.add_get("/app.js", script)
     app.router.add_get("/style.css", styles)
     app.router.add_get("/vintage-panel-frame.svg", vintage_panel_frame)
+    app.router.add_get("/vintage-wave-frame.svg", vintage_wave_frame)
     app.router.add_get("/fonts/{filename}", font_asset)
     app.router.add_get("/legal", legal)
     app.router.add_get("/healthz", health)

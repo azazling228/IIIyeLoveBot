@@ -55,7 +55,8 @@ light/dark choice and one of the Frutiger Aero de ШУЕ, Здравый нео�
 served from the Mini App's static `fonts` directory.
 Vintage buttons use the bundled Yeseva One font (SIL Open Font License;
 license text is in `miniapp/fonts/OFL-Yeseva-One.txt`). Ornamental frames for
-Vintage cards and grouped actions are served as `miniapp/vintage-panel-frame.svg`.
+Vintage cards and grouped actions are served as `miniapp/vintage-panel-frame.svg`;
+short-card wave frames are served as `miniapp/vintage-wave-frame.svg`.
 The profile editor can request Telegram's location permission to suggest a
 city. After an in-app confirmation, exact coordinates are sent to OpenStreetMap
 Nominatim for reverse geocoding and saved in a private file at
