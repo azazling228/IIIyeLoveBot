@@ -5092,10 +5092,15 @@ button.feed-author-name {
   border: 1.5px solid transparent;
   background:
     linear-gradient(var(--paper), var(--paper)) padding-box,
-    linear-gradient(135deg, var(--rose), var(--green) 52%, var(--rose-dark)) border-box;
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--rose) 72%, white),
+      color-mix(in srgb, var(--green) 72%, white) 52%,
+      color-mix(in srgb, var(--rose-dark) 72%, white)
+    ) border-box;
   box-shadow:
-    0 0 10px color-mix(in srgb, var(--rose) 35%, transparent),
-    0 0 18px color-mix(in srgb, var(--green) 24%, transparent);
+    0 0 12px 3px color-mix(in srgb, var(--rose) 38%, transparent),
+    0 0 24px 7px color-mix(in srgb, var(--green) 34%, transparent);
   transition: background .2s ease, box-shadow .2s ease;
 }
 
