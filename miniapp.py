@@ -39,6 +39,7 @@ from database import (
     get_user,
     get_profile_photo_ids,
     get_feed_posts,
+    get_reports,
     create_feed_post,
     has_public_feed_post,
     get_feed_post,
@@ -301,7 +302,7 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             "/style.css",
             "/healthz",
             "/legal",
-        }:
+        } or request.path.startswith("/fonts/"):
             return await handler(request)
         authorization = request.headers.get("Authorization", "")
         if not authorization.startswith("tma "):
@@ -327,6 +328,21 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
         return web.FileResponse(
             MINIAPP_DIR / path,
             headers={"Cache-Control": "no-store"},
+        )
+
+    async def font_asset(request):
+        filename = request.match_info["filename"]
+        font_directory = (MINIAPP_DIR / "fonts").resolve()
+        font_path = (font_directory / filename).resolve()
+        if (
+            font_path.parent != font_directory
+            or not font_path.is_file()
+            or font_path.suffix.lower() not in {".otf", ".ttf", ".woff2"}
+        ):
+            raise web.HTTPNotFound()
+        return web.FileResponse(
+            font_path,
+            headers={"Cache-Control": "public, max-age=31536000, immutable"},
         )
 
     async def index(_request):
@@ -408,6 +424,7 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
         return web.json_response(
             {
                 **_profile_payload(user, admin_id),
+                "is_admin": user["telegram_id"] == admin_id,
                 "search_gender": user["search_gender"],
                 "search_age_min": user["search_age_min"],
                 "search_age_max": user["search_age_max"],
@@ -510,9 +527,18 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
         post = get_feed_post(post_id)
         if not post or is_blocked(user_id, post["author_id"]):
             return _json_error("Post not found.", 404)
-        return web.json_response(
-            {"comments": [dict(comment) for comment in get_feed_comments(user_id, post_id)]}
-        )
+        comments = []
+        for comment in get_feed_comments(user_id, post_id):
+            comment_data = dict(comment)
+            is_anonymous = bool(comment_data["is_anonymous"])
+            comment_data["is_anonymous"] = is_anonymous
+            comment_data["is_own"] = comment_data["author_id"] == user_id
+            if is_anonymous:
+                comment_data["author_id"] = None
+                comment_data["author_name"] = "Аноним"
+                comment_data["author_gender"] = None
+            comments.append(comment_data)
+        return web.json_response({"comments": comments})
 
     async def create_feed_comment_endpoint(request):
         user_id = request["telegram_id"]
@@ -529,6 +555,9 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
         if not isinstance(payload, dict):
             return _json_error("A valid comment is required.", 400)
         content = payload.get("content")
+        is_anonymous = payload.get("is_anonymous", False)
+        if type(is_anonymous) is not bool:
+            return _json_error("Choose whether the comment is anonymous.", 400)
         if not isinstance(content, str) or not content.strip():
             return _json_error("Comment text cannot be empty.", 400)
         content = content.strip()
@@ -537,7 +566,12 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
                 f"Comment text must be at most {MAX_FEED_COMMENT_LENGTH} characters.",
                 400,
             )
-        comment_id = create_feed_comment(user_id, post_id, content)
+        comment_id = create_feed_comment(
+            user_id,
+            post_id,
+            content,
+            is_anonymous,
+        )
         return web.json_response({"id": comment_id}, status=201)
 
     async def delete_feed_post_endpoint(request):
@@ -970,9 +1004,10 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             not profile
             or photo_index < 0
             or photo_index >= len(photo_ids)
-            or is_blocked(user_id, profile_id)
+            or (user_id != admin_id and is_blocked(user_id, profile_id))
             or (
-                profile_id != user_id
+                user_id != admin_id
+                and profile_id != user_id
                 and not has_viewed(user_id, profile_id)
                 and not get_match(user_id, profile_id)
                 and not has_like(profile_id, user_id)
@@ -1004,10 +1039,18 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
         if (
             not profile
             or profile_id == user_id
-            or is_blocked(user_id, profile_id)
+            or (user_id != admin_id and is_blocked(user_id, profile_id))
         ):
             return _json_error("Profile not found.", 404)
+        add_view(user_id, profile_id)
         return web.json_response({"profile": _profile_payload(profile, admin_id)})
+
+    async def admin_reports(request):
+        if request["telegram_id"] != admin_id:
+            return _json_error("Admin access required.", 403)
+        return web.json_response(
+            {"reports": [dict(report) for report in get_reports()]}
+        )
 
     async def profile_action(request):
         user_id = request["telegram_id"]
@@ -1464,9 +1507,11 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
     app.router.add_get("/", index)
     app.router.add_get("/app.js", script)
     app.router.add_get("/style.css", styles)
+    app.router.add_get("/fonts/{filename}", font_asset)
     app.router.add_get("/legal", legal)
     app.router.add_get("/healthz", health)
     app.router.add_get("/api/me", me)
+    app.router.add_get("/api/admin/reports", admin_reports)
     app.router.add_get("/api/feed", feed)
     app.router.add_post("/api/feed/posts", create_feed_post_endpoint)
     app.router.add_get("/api/feed/posts/{post_id}/comments", feed_comments)

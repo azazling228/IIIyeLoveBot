@@ -132,6 +132,14 @@
   src: url("./fonts/izvod.ttf") format("truetype");
 }
 
+@font-face {
+  font-family: "Kilkenny Initial Cap";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/kilkenny-initial-cap.otf") format("opentype");
+}
+
 :root {
   color-scheme: dark;
   --ink: #f3edf7;
@@ -3607,15 +3615,33 @@ button.feed-author-name {
 
 .feed-comment-form {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   gap: 8px;
   margin-top: 10px;
 }
 
 .feed-comment-form textarea {
+  flex: 1 1 100%;
   min-height: 42px;
   max-height: 130px;
 }
+
+.feed-comment-profile {
+  flex: 1;
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.feed-comment-profile:hover { color: var(--rose); }
+.feed-comment-form .feed-anonymous-option { margin: 0 auto 0 0; }
 
 .feed-comment-form .icon-button {
   flex: 0 0 44px;
@@ -3715,6 +3741,13 @@ button.feed-author-name {
 .theme-tile-neon .theme-tile-preview::after { background: #26e7ff; box-shadow: 0 0 12px #26e7ff; }
 .theme-tile-neon .theme-preview-card { border-color: rgba(255,47,200,.8); background: rgba(255,47,200,.12); box-shadow: 0 0 10px rgba(255,47,200,.45); }
 .theme-tile-neon .theme-preview-orb { background: #b278ff; box-shadow: 0 0 10px #b278ff; }
+.theme-tile-aero .theme-tile-preview { background: linear-gradient(145deg, #9feeff, #e8fff8 52%, #75d7a8); }
+.theme-tile-aero .theme-preview-card { border-color: rgba(255,255,255,.9); background: rgba(255,255,255,.68); }
+.theme-tile-classic .theme-tile-preview { background: linear-gradient(145deg, #f8efd9, #fffdf6 55%, #ddc69b); }
+.theme-tile-classic .theme-tile-preview::before { background: #6b432a; box-shadow: 0 0 10px rgba(107,67,42,.35); }
+.theme-tile-classic .theme-tile-preview::after { background: #b58b51; box-shadow: 0 0 10px rgba(107,67,42,.28); }
+.theme-tile-classic .theme-preview-card { border-color: #785334; background: rgba(255,253,246,.82); box-shadow: 0 0 8px rgba(107,67,42,.24); }
+.theme-tile-classic .theme-preview-orb { background: #e4c98f; box-shadow: 0 0 8px rgba(120,83,52,.35); }
 
 :root[data-style="neon"] {
   --paper: #0a0916;
@@ -4267,3 +4300,187 @@ button.feed-author-name {
   outline: 2px solid var(--neon-pink);
   outline-offset: 3px;
 }
+
+.settings-menu {
+  display: grid;
+}
+
+.settings-menu .profile-setting-row {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.settings-subsection-back {
+  margin: 0 0 8px;
+  padding: 4px 0;
+  border: 0;
+  color: var(--rose);
+  background: transparent;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.public-profile-actions { flex-wrap: wrap; }
+.public-profile-actions > button { flex: 1 1 100%; }
+
+.admin-report-list {
+  display: grid;
+  gap: 12px;
+}
+
+.admin-report-card {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.admin-report-card time {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.admin-report-profile {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--surface) 84%, var(--paper));
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.admin-report-profile:hover {
+  border-color: var(--rose);
+  color: var(--rose);
+}
+
+:root[data-style="classic"] {
+  color-scheme: light;
+  --paper: #f7f0df;
+  --surface: #fffdf6;
+  --line: #c9b58e;
+  --ink: #3c2b1f;
+  --muted: #806b55;
+  --rose: #80502f;
+  --rose-dark: #654027;
+  --green: #9a7a48;
+  --button-ink: #fffaf0;
+  --shadow: 0 12px 30px rgba(80, 55, 30, .1);
+}
+
+:root[data-style="classic"][data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #211a14;
+  --surface: #2d241b;
+  --line: #796044;
+  --ink: #f3e7d0;
+  --muted: #c3ad8b;
+  --rose: #d3aa70;
+  --rose-dark: #b98a53;
+  --green: #d3aa70;
+  --button-ink: #211a14;
+  --shadow: 0 12px 30px rgba(0, 0, 0, .24);
+}
+
+:root[data-style="classic"] body {
+  color: var(--ink);
+  background:
+    radial-gradient(ellipse at 12% 8%, rgba(255,255,255,.82), transparent 40%),
+    radial-gradient(ellipse at 85% 90%, rgba(199,171,126,.13), transparent 42%),
+    var(--paper);
+}
+
+:root[data-style="classic"] body::before,
+:root[data-style="classic"] body::after {
+  display: none;
+}
+
+:root[data-style="classic"] .app-shell {
+  font-family: "Onest", Georgia, serif;
+}
+
+:root[data-style="classic"] .brand,
+:root[data-style="classic"] .page-heading,
+:root[data-style="classic"] .profile-title,
+:root[data-style="classic"] .profile-panel h2,
+:root[data-style="classic"] .sheet-heading h2 {
+  font-family: "Yeseva One", Georgia, serif;
+  letter-spacing: .015em;
+}
+
+:root[data-style="classic"] .page-heading::before {
+  content: "❧ ";
+  color: var(--rose);
+  font-family: "Kilkenny Initial Cap", "Yeseva One", Georgia, serif;
+}
+
+:root[data-style="classic"] .profile-panel,
+:root[data-style="classic"] .profile-settings-card,
+:root[data-style="classic"] .profile-stats-card,
+:root[data-style="classic"] .feed-composer,
+:root[data-style="classic"] .feed-post,
+:root[data-style="classic"] .feed-empty,
+:root[data-style="classic"] .admin-report-card,
+:root[data-style="classic"] .search-settings-sheet,
+:root[data-style="classic"] .quiz-summary-card,
+:root[data-style="classic"] .quiz-rules-card,
+:root[data-style="classic"] .quiz-leaderboard,
+:root[data-style="classic"] .quiz-result-card,
+:root[data-style="classic"] .quiz-question-card,
+:root[data-style="classic"] .person-row {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background-color: var(--surface);
+  box-shadow:
+    inset 0 0 0 3px color-mix(in srgb, var(--line) 18%, transparent),
+    var(--shadow);
+}
+
+:root[data-style="classic"] .primary-button,
+:root[data-style="classic"] .search-save-button,
+:root[data-style="classic"] .quiz-start-button {
+  border: 1px solid var(--rose);
+  border-radius: 8px;
+  color: var(--button-ink);
+  background: linear-gradient(180deg, var(--rose), var(--rose-dark));
+  box-shadow: inset 0 1px rgba(255,255,255,.28);
+  font-family: "Onest", Georgia, serif;
+}
+
+:root[data-style="classic"] .secondary-button,
+:root[data-style="classic"] .back-button,
+:root[data-style="classic"] .admin-report-profile,
+:root[data-style="classic"] .feed-board-tab,
+:root[data-style="classic"] .connection-tabs button {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  background: var(--surface);
+  font-family: "Onest", Georgia, serif;
+}
+
+:root[data-style="classic"] .feed-board-tab.active,
+:root[data-style="classic"] .connection-tabs button.active {
+  border-color: var(--rose);
+  color: var(--button-ink);
+  background: var(--rose);
+}
+
+:root[data-style="classic"] .bottom-nav {
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: 0 -5px 20px rgba(80, 55, 30, .08);
+}
+
+:root[data-style="classic"] .nav-item.active { color: var(--rose); }
+:root[data-style="classic"] .theme-tile-classic .theme-tile-preview { outline: 1px solid var(--line); }

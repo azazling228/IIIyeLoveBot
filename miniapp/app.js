@@ -172,9 +172,12 @@
   function applyTheme(theme) {
     document.documentElement.dataset.theme = theme;
     const isLight = theme === "light";
-    const color = document.documentElement.dataset.style === "neon"
-      ? (isLight ? "#f5edff" : "#100a20")
-      : (isLight ? "#c8f2ff" : "#10172b");
+    const style = document.documentElement.dataset.style;
+    const color = style === "classic"
+      ? (isLight ? "#f7f0df" : "#211a14")
+      : style === "neon"
+        ? (isLight ? "#f5edff" : "#100a20")
+        : (isLight ? "#c8f2ff" : "#10172b");
     document.querySelector('meta[name="theme-color"]')?.setAttribute(
       "content",
       color,
@@ -193,13 +196,15 @@
   }
 
   function applyStyle(style) {
-    const selectedStyle = style === "neon" ? "neon" : "aero";
+    const selectedStyle = ["neon", "classic"].includes(style) ? style : "aero";
     document.documentElement.dataset.style = selectedStyle;
     syncStyleIcons();
     const isLight = document.documentElement.dataset.theme === "light";
-    const color = selectedStyle === "neon"
-      ? (isLight ? "#f5edff" : "#100a20")
-      : (isLight ? "#c8f2ff" : "#10172b");
+    const color = selectedStyle === "classic"
+      ? (isLight ? "#f7f0df" : "#211a14")
+      : selectedStyle === "neon"
+        ? (isLight ? "#f5edff" : "#100a20")
+        : (isLight ? "#c8f2ff" : "#10172b");
     document.querySelector('meta[name="theme-color"]')?.setAttribute(
       "content",
       color,
@@ -209,9 +214,9 @@
   }
 
   function syncStyleIcons() {
-    const iconPrefix = document.documentElement.dataset.style === "neon"
-      ? "classic"
-      : "aero";
+    const iconPrefix = document.documentElement.dataset.style === "aero"
+      ? "aero"
+      : "classic";
     document.querySelectorAll('use[href^="#aero-"], use[href^="#classic-"]').forEach((icon) => {
       const currentId = icon.getAttribute("href").slice(1);
       const iconName = currentId.replace(/^(aero|classic)-/, "");
@@ -221,7 +226,7 @@
   }
 
   function selectStyle(style) {
-    const selectedStyle = style === "neon" ? "neon" : "aero";
+    const selectedStyle = ["neon", "classic"].includes(style) ? style : "aero";
     localStorage.setItem(styleStorageKey, selectedStyle);
     applyStyle(selectedStyle);
     const buttons = main.querySelectorAll("[data-visual-style]");
@@ -548,9 +553,14 @@
     const comments = result.comments.map((comment) => `
       <article class="feed-comment">
         <div class="feed-comment-header">
-          <strong>${escapeHtml(comment.author_name)}</strong>
+          ${comment.is_anonymous
+            ? `<strong>Аноним</strong>`
+            : `<button class="feed-comment-profile" type="button"
+                data-open-comment-profile="${comment.author_id}">
+                ${escapeHtml(comment.author_name)}
+              </button>`}
           <span>${formatFeedDate(comment.created_at)}</span>
-          ${comment.author_id === state.me.id
+          ${comment.is_own
             ? `<button class="feed-delete-button" type="button"
                 data-delete-feed-comment="${comment.id}" aria-label="Удалить комментарий">×</button>`
             : ""}
@@ -565,6 +575,10 @@
         <label class="sr-only" for="feed-comment-${postId}">Написать комментарий</label>
         <textarea id="feed-comment-${postId}" name="content" maxlength="1000"
           placeholder="Написать комментарий…" required></textarea>
+        <label class="feed-anonymous-option">
+          <input type="checkbox" name="is_anonymous">
+          <span>Анонимно</span>
+        </label>
         <button class="icon-button" type="submit" aria-label="Отправить комментарий">
           <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-send"></use></svg>
         </button>
@@ -578,6 +592,14 @@
         () => removeFeedComment(Number(button.dataset.deleteFeedComment)),
       ));
     });
+    container.querySelectorAll("[data-open-comment-profile]").forEach((button) => {
+      button.addEventListener("click", () => runAction(() => {
+        const profileId = Number(button.dataset.openCommentProfile);
+        return profileId === state.me.id
+          ? loadTab("profile")
+          : openPublicProfile(profileId);
+      }));
+    });
   }
 
   async function submitFeedComment(event) {
@@ -585,12 +607,14 @@
     const form = event.currentTarget;
     const postId = Number(form.dataset.feedCommentForm);
     const button = form.querySelector('button[type="submit"]');
-    const content = new FormData(form).get("content");
+    const formData = new FormData(form);
+    const content = formData.get("content");
+    const isAnonymous = formData.has("is_anonymous");
     button.disabled = true;
     try {
       await api(`/api/feed/posts/${postId}/comments`, {
         method: "POST",
-        body: JSON.stringify({ content }),
+        body: JSON.stringify({ content, is_anonymous: isAnonymous }),
       });
       await loadFeed(state.feedBoard);
       showToast("Комментарий добавлен");
@@ -830,7 +854,7 @@
     );
   }
 
-  function openLikeMessageComposer() {
+  function openLikeMessageComposer(onSubmit = null) {
     const layer = document.createElement("div");
     layer.className = "settings-backdrop";
     layer.innerHTML = `
@@ -868,7 +892,8 @@
       const button = event.currentTarget.querySelector("button");
       button.disabled = true;
       try {
-        await decide("like", input.value.trim());
+        if (onSubmit) await onSubmit(input.value.trim());
+        else await decide("like", input.value.trim());
         close();
       } catch (error) {
         button.disabled = false;
@@ -999,10 +1024,13 @@
     await loadLikes();
   }
 
-  async function openPublicProfile(profileId) {
+  async function openPublicProfile(
+    profileId,
+    returnTo = () => loadTab(state.tab),
+  ) {
     const result = await api(`/api/profiles/${profileId}`);
     const profile = result.profile;
-    setNativeBackAction(() => loadTab(state.tab));
+    setNativeBackAction(returnTo);
     main.innerHTML = `
       <button class="back-button" id="close-public-profile" type="button">
         <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-back"></use></svg>
@@ -1019,6 +1047,12 @@
           ? `<p class="profile-quiz-rating">♛ Рейтинг теста: ${profile.quiz_percent}%</p>`
           : ""}
         <div class="public-profile-actions">
+          <button class="primary-button" id="like-public-profile" type="button">
+            ❤️ Нравится
+          </button>
+          <button class="secondary-button" id="message-like-public-profile" type="button">
+            💌 Лайк с сообщением
+          </button>
           <button class="secondary-button" id="block-public-profile" type="button">
             <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-shield"></use></svg>
             Заблокировать
@@ -1032,7 +1066,16 @@
     loadGalleryPhotos();
     document.getElementById("close-public-profile").addEventListener(
       "click",
-      () => loadTab(state.tab),
+      returnTo,
+    );
+    document.getElementById("like-public-profile").addEventListener(
+      "click",
+      () => runAction(() => likePublicProfile(profile.id)),
+    );
+    document.getElementById("message-like-public-profile").addEventListener(
+      "click",
+      () => openLikeMessageComposer((message) =>
+        likePublicProfile(profile.id, message)),
     );
     document.getElementById("block-public-profile").addEventListener(
       "click",
@@ -1042,6 +1085,57 @@
       "click",
       () => runAction(() => reportPublicProfile(profile.id)),
     );
+  }
+
+  async function likePublicProfile(profileId, message = "") {
+    const result = await api("/api/discover/decision", {
+      method: "POST",
+      body: JSON.stringify({ profile_id: profileId, action: "like", message }),
+    });
+    if (result.matched) {
+      telegram?.HapticFeedback?.notificationOccurred("success");
+      showToast("Это взаимно! У вас мэтч 💘");
+      return;
+    }
+    showToast(message ? "Лайк с сообщением отправлен ❤️" : "Симпатия отправлена ❤️");
+  }
+
+  async function openAdminReports() {
+    const result = await api("/api/admin/reports");
+    setNativeBackAction(() => loadTab("profile"));
+    main.innerHTML = `
+      <button class="back-button" id="back-admin-reports" type="button">
+        <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-back"></use></svg>
+        Назад
+      </button>
+      <h1 class="page-heading">Жалобы</h1>
+      <section class="admin-report-list" aria-label="Список жалоб">
+        ${result.reports.length ? result.reports.map((report) => `
+          <article class="admin-report-card">
+            <time>${formatFeedDate(report.created_at)}</time>
+            <button class="admin-report-profile" type="button"
+              data-admin-profile="${report.reporter_id}">
+              Жалуется: ${escapeHtml(report.reporter_name || "Удалённый пользователь")}
+            </button>
+            <button class="admin-report-profile" type="button"
+              data-admin-profile="${report.reported_id}">
+              Жалоба на: ${escapeHtml(report.reported_name || "Удалённый пользователь")}
+            </button>
+          </article>`).join("") : `
+          <div class="empty-state">
+            <h2>Жалоб пока нет</h2>
+            <p>Новые обращения появятся здесь.</p>
+          </div>`}
+      </section>`;
+    document.getElementById("back-admin-reports").addEventListener(
+      "click",
+      () => loadTab("profile"),
+    );
+    main.querySelectorAll("[data-admin-profile]").forEach((button) => {
+      button.addEventListener("click", () => runAction(() =>
+        openPublicProfile(Number(button.dataset.adminProfile), openAdminReports),
+      ));
+    });
   }
 
   async function blockPublicProfile(profileId) {
@@ -1684,18 +1778,6 @@
           : ""}
       </section>`);
     main.insertAdjacentHTML("beforeend", `
-      <section class="profile-settings-card" aria-label="Темы приложения">
-        <button class="profile-setting-row" data-profile-setting="themes">
-          <span class="setting-icon">
-            <svg viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-settings"></use></svg>
-          </span>
-          <span class="setting-copy">
-            <strong>Темы приложения</strong>
-            <small>Frutiger Aero и Неоновая</small>
-          </span>
-          <span class="setting-chevron">›</span>
-        </button>
-      </section>
       <section class="profile-settings-card quiz-profile-link-card">
         <button class="profile-setting-row" id="open-profile-quiz" type="button">
           <span class="setting-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-quiz"></use></svg></span>
@@ -1713,57 +1795,27 @@
       () => runAction(loadQuiz),
     );
     main.insertAdjacentHTML("beforeend", `
-      <section class="profile-settings-card" aria-label="Настройки анкеты">
-        <button class="profile-setting-row" data-profile-setting="notifications">
-          <span class="setting-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-bell"></use></svg></span>
+      <section class="profile-settings-card" aria-label="Настройки профиля">
+        <button class="profile-setting-row" data-profile-setting="settings">
+          <span class="setting-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-settings"></use></svg></span>
           <span class="setting-copy">
-            <strong>Уведомления</strong>
-            <small>Лайки, мэтчи и сообщения</small>
+            <strong>Настройки</strong>
+            <small>Темы, уведомления и другие параметры</small>
           </span>
           <span class="setting-chevron">›</span>
         </button>
-        <button class="profile-setting-row" data-profile-setting="banned-words">
-          <span class="setting-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-shield"></use></svg></span>
-          <span class="setting-copy">
-            <strong>Бан-слова</strong>
-            <small>Фильтр нежелательных сообщений</small>
-          </span>
-          <span class="setting-chevron">›</span>
-        </button>
-        <button class="profile-setting-row" data-profile-setting="pause">
-          <span class="setting-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-pause"></use></svg></span>
-          <span class="setting-copy">
-            <strong>${profile.is_active ? "Приостановить анкету" : "Возобновить анкету"}</strong>
-            <small>${profile.is_active ? "Временно скрыть из поиска" : "Снова показывать в поиске"}</small>
-          </span>
-          <span class="setting-chevron">›</span>
-        </button>
-        ${typeof telegram?.addToHomeScreen === "function" ? `
-          <button class="profile-setting-row" data-profile-setting="home-screen">
-            <span class="setting-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-home"></use></svg></span>
+      </section>
+      ${profile.is_admin ? `
+        <section class="profile-settings-card" aria-label="Администрирование">
+          <button class="profile-setting-row" data-profile-setting="admin-reports">
+            <span class="setting-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-shield"></use></svg></span>
             <span class="setting-copy">
-              <strong>Добавить на экран телефона</strong>
-              <small>Открывай приложение одним нажатием</small>
+              <strong>Админ-раздел</strong>
+              <small>Жалобы пользователей</small>
             </span>
             <span class="setting-chevron">›</span>
-          </button>` : ""}
-        <button class="profile-setting-row" data-profile-setting="forget-location">
-          <span class="setting-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-pin"></use></svg></span>
-          <span class="setting-copy">
-            <strong>Удалить сохранённые координаты</strong>
-            <small>Управление данными геолокации</small>
-          </span>
-          <span class="setting-chevron">›</span>
-        </button>
-        <button class="profile-setting-row destructive-setting" data-profile-setting="delete">
-          <span class="setting-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-trash"></use></svg></span>
-          <span class="setting-copy"><strong>Удалить анкету</strong></span>
-          <span class="setting-chevron">›</span>
-        </button>
-        <a class="profile-legal-link" href="/legal" id="profile-legal-link">
-          Правила и конфиденциальность
-        </a>
-      </section>
+          </button>
+        </section>` : ""}
       <div class="settings-backdrop hidden" id="profile-settings-layer">
         <section class="search-settings-sheet profile-settings-sheet"
           role="dialog" aria-modal="true" aria-labelledby="profile-settings-title">
@@ -1802,66 +1854,11 @@
     document.querySelectorAll("[data-profile-setting]").forEach((button) => {
       button.addEventListener("click", () => {
         const action = button.dataset.profileSetting;
-        if (action === "notifications") openProfileSettings("notifications");
-        else if (action === "banned-words") openProfileSettings("banned-words");
-        else if (action === "themes") renderThemeSettings();
+        if (action === "settings") openProfileSettings("menu");
+        else if (action === "admin-reports") runAction(openAdminReports);
         else if (action === "pause") runAction(toggleProfileStatus);
         else if (action === "home-screen") runAction(addHomeScreenShortcut);
-        else if (action === "forget-location") runAction(deleteSavedLocation);
         else if (action === "delete") runAction(deleteProfile);
-      });
-    });
-    document.getElementById("profile-legal-link").addEventListener(
-      "click",
-      (event) => {
-        if (!telegram?.openLink) return;
-        event.preventDefault();
-        telegram.openLink(new URL("/legal", window.location.href).href);
-      },
-    );
-  }
-
-  function renderThemeSettings() {
-    setNativeBackAction(() => renderProfile(state.me));
-    const activeStyle = document.documentElement.dataset.style;
-    main.innerHTML = `
-      <button class="back-button" id="back-to-profile" type="button">
-        <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-back"></use></svg>
-        Назад
-      </button>
-      <h1 class="page-heading">Темы приложения</h1>
-      <section class="theme-picker" aria-label="Выбор темы">
-        <button class="theme-tile theme-tile-aero ${activeStyle === "aero" ? "selected" : ""}"
-          type="button" data-visual-style="aero" aria-pressed="${activeStyle === "aero"}">
-          <span class="theme-tile-preview" aria-hidden="true">
-            <span class="theme-preview-orb"></span><span class="theme-preview-card"></span>
-          </span>
-          <span class="theme-tile-copy">
-            <strong>Frutiger Aero</strong><small>Стекло, вода и свежие цвета</small>
-          </span>
-          <span class="theme-tile-check" aria-hidden="true">✓</span>
-        </button>
-        <button class="theme-tile theme-tile-neon ${activeStyle === "neon" ? "selected" : ""}"
-          type="button" data-visual-style="neon" aria-pressed="${activeStyle === "neon"}">
-          <span class="theme-tile-preview" aria-hidden="true">
-            <span class="theme-preview-orb"></span><span class="theme-preview-card"></span>
-          </span>
-          <span class="theme-tile-copy">
-            <strong>Неоновая</strong><small>Яркие акценты и ночной город</small>
-          </span>
-          <span class="theme-tile-check" aria-hidden="true">✓</span>
-        </button>
-      </section>`;
-    document.getElementById("back-to-profile").addEventListener(
-      "click",
-      () => renderProfile(state.me),
-    );
-    main.querySelectorAll("[data-visual-style]").forEach((button) => {
-      button.addEventListener("click", () => {
-        selectStyle(button.dataset.visualStyle);
-        showToast(button.dataset.visualStyle === "aero"
-          ? "Включена тема Frutiger Aero"
-          : "Включена Неоновая тема");
       });
     });
   }
@@ -1871,9 +1868,93 @@
     const title = document.getElementById("profile-settings-title");
     const content = document.getElementById("profile-settings-content");
     layer.classList.remove("hidden");
+    if (section === "menu") {
+      title.textContent = "Настройки";
+      const options = [
+        ["themes", "Оформление", "Темы и светлый/тёмный режим"],
+        ["notifications", "Уведомления", "Лайки, мэтчи и сообщения"],
+        ["banned-words", "Бан-слова", "Фильтр нежелательных сообщений"],
+        ...(typeof telegram?.addToHomeScreen === "function"
+          ? [["home-screen", "Добавить на экран телефона", "Быстрый доступ к приложению"]]
+          : []),
+        ["pause", state.me.is_active ? "Приостановить анкету" : "Возобновить анкету",
+          state.me.is_active ? "Временно скрыть из поиска" : "Снова показывать в поиске"],
+        ["legal", "Правила и конфиденциальность", "Условия использования приложения"],
+        ["delete", "Удалить анкету", "Удалить профиль и переписки"],
+      ];
+      content.innerHTML = `
+        <div class="settings-menu">
+          ${options.map(([action, label, description]) => `
+            <button class="profile-setting-row ${action === "delete" ? "destructive-setting" : ""}"
+              type="button" data-settings-action="${action}">
+              <span class="setting-copy"><strong>${escapeHtml(label)}</strong>
+                <small>${escapeHtml(description)}</small>
+              </span>
+              <span class="setting-chevron" aria-hidden="true">›</span>
+            </button>`).join("")}
+        </div>`;
+      content.querySelectorAll("[data-settings-action]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const action = button.dataset.settingsAction;
+          if (["themes", "notifications", "banned-words"].includes(action)) {
+            openProfileSettings(action);
+          } else if (action === "home-screen") {
+            layer.classList.add("hidden");
+            runAction(addHomeScreenShortcut);
+          } else if (action === "pause") {
+            layer.classList.add("hidden");
+            runAction(toggleProfileStatus);
+          } else if (action === "delete") {
+            layer.classList.add("hidden");
+            runAction(deleteProfile);
+          } else if (action === "legal" && telegram?.openLink) {
+            telegram.openLink(new URL("/legal", window.location.href).href);
+          }
+        });
+      });
+      return;
+    }
+
+    content.innerHTML = `
+      <button class="settings-subsection-back" type="button" data-settings-back>
+        ‹ Настройки
+      </button>`;
+    content.querySelector("[data-settings-back]").addEventListener(
+      "click",
+      () => openProfileSettings("menu"),
+    );
+
+    if (section === "themes") {
+      title.textContent = "Оформление";
+      const activeStyle = document.documentElement.dataset.style;
+      content.insertAdjacentHTML("beforeend", `
+        <section class="theme-picker" aria-label="Выбор темы">
+          ${[
+            ["aero", "Frutiger Aero de ШУЕ"],
+            ["neon", "Здравый неон"],
+            ["classic", "Винтаж 357"],
+          ].map(([style, label]) => `
+            <button class="theme-tile theme-tile-${style} ${activeStyle === style ? "selected" : ""}"
+              type="button" data-visual-style="${style}" aria-pressed="${activeStyle === style}">
+              <span class="theme-tile-preview" aria-hidden="true">
+                <span class="theme-preview-orb"></span><span class="theme-preview-card"></span>
+              </span>
+              <span class="theme-tile-copy"><strong>${label}</strong></span>
+              <span class="theme-tile-check" aria-hidden="true">✓</span>
+            </button>`).join("")}
+        </section>`);
+      content.querySelectorAll("[data-visual-style]").forEach((button) => {
+        button.addEventListener("click", () => {
+          selectStyle(button.dataset.visualStyle);
+          showToast(`Включена тема ${button.querySelector("strong").textContent}`);
+        });
+      });
+      return;
+    }
+
     if (section === "notifications") {
       title.textContent = "Уведомления";
-      content.innerHTML = `
+      content.insertAdjacentHTML("beforeend", `
         <p class="settings-description">Выбери, о чём бот будет присылать сообщения в Telegram.</p>
         <form class="preferences-form" id="notifications-form">
           ${[
@@ -1887,15 +1968,15 @@
               <span class="toggle-track" aria-hidden="true"></span>
             </label>`).join("")}
           <button class="primary-button search-save-button" type="submit">Сохранить</button>
-        </form>`;
-      document.getElementById("notifications-form").addEventListener(
+        </form>`);
+      content.querySelector("#notifications-form").addEventListener(
         "submit",
         saveProfilePreferences,
       );
       return;
     }
     title.textContent = "Бан-слова";
-    content.innerHTML = `
+    content.insertAdjacentHTML("beforeend", `
       <p class="settings-description">
         Новые входящие сообщения с этими словами или выражениями не будут
         сохранены и доставлены тебе. Каждое слово или выражение — с новой строки.
@@ -1907,8 +1988,8 @@
           placeholder="Одно слово на строке">${escapeHtml(state.me.banned_words || "")}</textarea>
         <p class="field-hint">До 1000 символов всего, не более 100 символов на строку.</p>
         <button class="primary-button search-save-button" type="submit">Сохранить</button>
-      </form>`;
-    document.getElementById("banned-words-form").addEventListener(
+      </form>`);
+    content.querySelector("#banned-words-form").addEventListener(
       "submit",
       saveProfilePreferences,
     );
@@ -2001,16 +2082,6 @@
       return;
     }
     telegram.addToHomeScreen();
-  }
-
-  async function deleteSavedLocation() {
-    if (!await confirmAction(
-      "Удалить сохранённые точные координаты? Это не изменит город в анкете.",
-    )) return;
-    const result = await api("/api/location", { method: "DELETE" });
-    showToast(result.deleted
-      ? "Сохранённые координаты удалены"
-      : "Сохранённых координат нет");
   }
 
   function renderProfileEditor() {

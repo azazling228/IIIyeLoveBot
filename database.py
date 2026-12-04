@@ -262,9 +262,21 @@ def init_database():
                 post_id INTEGER NOT NULL,
                 author_id INTEGER NOT NULL,
                 content TEXT NOT NULL,
+                is_anonymous INTEGER NOT NULL DEFAULT 0 CHECK (is_anonymous IN (0, 1)),
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         """)
+        feed_comment_columns = connection.execute(
+            "PRAGMA table_info(feed_comments)"
+        ).fetchall()
+        if "is_anonymous" not in {
+            column["name"] for column in feed_comment_columns
+        }:
+            connection.execute("""
+                ALTER TABLE feed_comments
+                ADD COLUMN is_anonymous INTEGER NOT NULL DEFAULT 0
+                CHECK (is_anonymous IN (0, 1))
+            """)
         connection.execute("""
             CREATE TABLE IF NOT EXISTS blocks (
                 blocker_id INTEGER NOT NULL,
@@ -1399,6 +1411,32 @@ def mark_report_notified(reporter_id, reported_id):
     finally:
         connection.close()
 
+
+def get_reports(limit=100):
+    connection = get_connection()
+    try:
+        return connection.execute(
+            """
+            SELECT
+                reports.id,
+                reports.reporter_id,
+                reporter.name AS reporter_name,
+                reports.reported_id,
+                reported.name AS reported_name,
+                reports.created_at
+            FROM reports
+            LEFT JOIN users AS reporter
+                ON reporter.telegram_id = reports.reporter_id
+            LEFT JOIN users AS reported
+                ON reported.telegram_id = reports.reported_id
+            ORDER BY reports.created_at DESC, reports.id DESC
+            LIMIT ?
+            """,
+            (limit,),
+        ).fetchall()
+    finally:
+        connection.close()
+
 # ==========================================
 # УДАЛИТЬ МЭТЧ
 # ==========================================
@@ -1750,6 +1788,7 @@ def get_feed_comments(viewer_id, post_id):
                 feed_comments.post_id,
                 feed_comments.author_id,
                 feed_comments.content,
+                feed_comments.is_anonymous,
                 feed_comments.created_at,
                 users.name AS author_name,
                 users.gender AS author_gender
@@ -1769,15 +1808,15 @@ def get_feed_comments(viewer_id, post_id):
         connection.close()
 
 
-def create_feed_comment(author_id, post_id, content):
+def create_feed_comment(author_id, post_id, content, is_anonymous=False):
     connection = get_connection()
     try:
         cursor = connection.execute(
             """
-            INSERT INTO feed_comments (post_id, author_id, content)
-            VALUES (?, ?, ?)
+            INSERT INTO feed_comments (post_id, author_id, content, is_anonymous)
+            VALUES (?, ?, ?, ?)
             """,
-            (post_id, author_id, content),
+            (post_id, author_id, content, int(is_anonymous)),
         )
         connection.commit()
         return cursor.lastrowid
