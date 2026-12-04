@@ -4860,12 +4860,15 @@ button.feed-author-name {
   border-radius: 14px;
   background:
     linear-gradient(
-      145deg,
-      color-mix(in srgb, var(--surface) 92%, var(--rose) 8%),
-      var(--surface) 58%,
-      color-mix(in srgb, var(--paper) 38%, var(--surface))
+      120deg,
+      color-mix(in srgb, var(--rose) 24%, transparent),
+      transparent 48%,
+      color-mix(in srgb, var(--green) 22%, transparent)
     );
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--rose) 12%, transparent);
+  box-shadow:
+    0 0 12px color-mix(in srgb, var(--rose) 20%, transparent),
+    0 0 20px color-mix(in srgb, var(--green) 14%, transparent),
+    inset 0 0 14px color-mix(in srgb, var(--rose) 8%, transparent);
 }
 
 :root[data-style="classic"] .profile-settings-card > .profile-setting-row::before {
@@ -5102,22 +5105,26 @@ button.feed-author-name {
   padding: 0;
 }
 
-:root[data-style="classic"] .theme-switch-track,
-:root[data-style="classic"] .theme-switch[aria-checked="true"] .theme-switch-track {
+:root[data-style] .theme-switch-thumb {
   background: transparent;
   box-shadow: none;
 }
 
-:root[data-style="classic"] .theme-switch-thumb {
-  background: transparent;
-  box-shadow: none;
-}
-
-:root[data-style="classic"] #header-action,
-:root[data-style="classic"] #header-action:hover,
-:root[data-style="classic"] #header-action:active,
-:root[data-style="classic"] #header-action:focus-visible {
-  background: transparent;
-  background-image: none;
-  box-shadow: none;
+:root[data-style] .theme-switch-track,
+:root[data-style] .theme-switch[aria-checked="true"] .theme-switch-track,
+:root[data-style] #header-action,
+:root[data-style] #header-action:hover,
+:root[data-style] #header-action:active,
+:root[data-style] #header-action:focus-visible {
+  border-color: transparent;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--rose) 34%, var(--surface)),
+    color-mix(in srgb, var(--green) 54%, var(--surface)) 52%,
+    color-mix(in srgb, var(--rose-dark) 44%, var(--surface))
+  );
+  box-shadow:
+    0 0 10px color-mix(in srgb, var(--rose) 35%, transparent),
+    0 0 18px color-mix(in srgb, var(--green) 24%, transparent);
+  transition: background .2s ease, box-shadow .2s ease;
 }
