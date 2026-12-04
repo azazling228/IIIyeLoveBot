@@ -1113,6 +1113,8 @@
         ${result.reports.length ? result.reports.map((report) => `
           <article class="admin-report-card">
             <time>${formatFeedDate(report.created_at)}</time>
+            <p class="admin-report-reason"><strong>Причина:</strong>
+              ${escapeHtml(report.reason || "Не указана")}</p>
             <button class="admin-report-profile" type="button"
               data-admin-profile="${report.reporter_id}">
               Жалуется: ${escapeHtml(report.reporter_name || "Удалённый пользователь")}
@@ -1148,9 +1150,90 @@
   }
 
   async function reportPublicProfile(profileId) {
-    if (!await confirmAction("Отправить жалобу на эту анкету модератору?")) return;
-    await api(`/api/profiles/${profileId}/report`, { method: "POST" });
+    const report = await openReportComposer();
+    if (!report) return;
+    const result = await api(`/api/profiles/${profileId}/report`, {
+      method: "POST",
+      body: JSON.stringify(report),
+    });
+    if (result.already_reported) {
+      showToast("Ты уже отправляла жалобу на эту анкету");
+      return;
+    }
     showToast("Жалоба отправлена модератору");
+  }
+
+  function openReportComposer() {
+    const layer = document.createElement("div");
+    layer.className = "settings-backdrop";
+    layer.innerHTML = `
+      <section class="search-settings-sheet report-sheet" role="dialog"
+        aria-modal="true" aria-labelledby="report-title">
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <div class="sheet-heading">
+          <h2 id="report-title">Причина жалобы</h2>
+          <button class="icon-button close-settings" type="button"
+            aria-label="Закрыть">
+            <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-close"></use></svg>
+          </button>
+        </div>
+        <form class="preferences-form" id="report-form">
+          <label class="field-label" for="report-reason">Выбери причину</label>
+          <select class="chat-input" id="report-reason" name="reason_type" required>
+            <option value="spam">Спам или реклама</option>
+            <option value="harassment">Оскорбления или травля</option>
+            <option value="inappropriate_content">Неприемлемый контент</option>
+            <option value="fake_profile">Фейковый профиль</option>
+            <option value="scam">Мошенничество или обман</option>
+            <option value="other">Другое</option>
+          </select>
+          <label class="report-details-field hidden" for="report-details">
+            <span class="field-label">Опиши причину</span>
+            <textarea class="chat-input" id="report-details"
+              name="reason_details" maxlength="500"
+              placeholder="До 500 символов"></textarea>
+          </label>
+          <div class="report-form-actions">
+            <button class="secondary-button" type="button" data-report-cancel>
+              Отмена
+            </button>
+            <button class="primary-button" type="submit">Отправить жалобу</button>
+          </div>
+        </form>
+      </section>`;
+    document.body.appendChild(layer);
+
+    return new Promise((resolve) => {
+      let settled = false;
+      const close = (report = null) => {
+        if (settled) return;
+        settled = true;
+        layer.remove();
+        resolve(report);
+      };
+      const reasonSelect = layer.querySelector("#report-reason");
+      const detailsField = layer.querySelector(".report-details-field");
+      const detailsInput = layer.querySelector("#report-details");
+      reasonSelect.addEventListener("change", () => {
+        const isOther = reasonSelect.value === "other";
+        detailsField.classList.toggle("hidden", !isOther);
+        detailsInput.required = isOther;
+        if (isOther) detailsInput.focus();
+      });
+      layer.querySelector(".close-settings").addEventListener("click", () => close());
+      layer.querySelector("[data-report-cancel]").addEventListener("click", () => close());
+      layer.addEventListener("click", (event) => {
+        if (event.target === layer) close();
+      });
+      layer.querySelector("#report-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        close({
+          reason_type: reasonSelect.value,
+          reason_details: detailsInput.value.trim(),
+        });
+      });
+      reasonSelect.focus();
+    });
   }
 
   async function loadChats() {

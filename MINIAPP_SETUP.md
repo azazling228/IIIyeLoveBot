@@ -72,6 +72,8 @@ the service rules and privacy information. Notification preferences are
 respected by both the Mini App and bot notification handlers.
 The Mini App exposes the Reports section only to the Telegram ID configured as
 `BOT_ADMIN_ID`; each report links to both the reporter and the reported profile.
+Profile reports collect a preset reason or a custom explanation and show it in
+the admin report list.
 Both chat interfaces support text, photo, and audio messages. Mini App
 attachments up to 20 MB are stored with the shared message history; Telegram
 media sent directly in the bot is referenced by its Telegram file ID. Incoming

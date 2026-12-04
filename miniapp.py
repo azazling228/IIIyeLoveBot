@@ -81,6 +81,15 @@ MAX_CHAT_MESSAGE_LENGTH = 3900
 MAX_CHAT_MEDIA_SIZE = 20 * 1024 * 1024
 MAX_FEED_POST_LENGTH = 2000
 MAX_FEED_COMMENT_LENGTH = 1000
+MAX_REPORT_REASON_LENGTH = 500
+REPORT_REASON_LABELS = {
+    "spam": "Спам или реклама",
+    "harassment": "Оскорбления или травля",
+    "inappropriate_content": "Неприемлемый контент",
+    "fake_profile": "Фейковый профиль",
+    "scam": "Мошенничество или обман",
+    "other": "Другое",
+}
 FEED_BOARDS = {"boys", "girls", "all", "shue"}
 MAX_QUIZ_QUESTIONS = len(QUESTIONS)
 _LOCATION_FILE_LOCK = asyncio.Lock()
@@ -1065,7 +1074,29 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             add_block(user_id, profile_id)
             return web.json_response({"blocked": True})
         if action == "report":
-            report_created = add_report(user_id, profile_id)
+            try:
+                payload = await request.json()
+            except (ValueError, json.JSONDecodeError):
+                return _json_error("A valid report reason is required.", 400)
+            if not isinstance(payload, dict):
+                return _json_error("A valid report reason is required.", 400)
+            reason_type = payload.get("reason_type")
+            reason_details = payload.get("reason_details", "")
+            if (
+                not isinstance(reason_type, str)
+                or reason_type not in REPORT_REASON_LABELS
+                or not isinstance(reason_details, str)
+                or len(reason_details.strip()) > MAX_REPORT_REASON_LENGTH
+            ):
+                return _json_error("A valid report reason is required.", 400)
+            reason_details = reason_details.strip()
+            if reason_type == "other" and not reason_details:
+                return _json_error("Please describe the report reason.", 400)
+            reason = REPORT_REASON_LABELS[reason_type]
+            if reason_details:
+                reason = f"{reason}: {reason_details}"
+
+            report_created = add_report(user_id, profile_id, reason)
             if not report_created or is_report_notified(user_id, profile_id):
                 return web.json_response({"reported": True, "already_reported": True})
             if admin_id:
@@ -1076,7 +1107,8 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
                         admin_id,
                         "⚠️ Жалоба на анкету\n\n"
                         f"Отправитель ID {user_id}: {reporter['name'][:100]}\n"
-                        f"Анкета ID {profile_id}: {reported['name'][:100]}",
+                        f"Анкета ID {profile_id}: {reported['name'][:100]}\n"
+                        f"Причина: {reason}",
                     )
                     mark_report_notified(user_id, profile_id)
                 except TelegramAPIError:

@@ -232,6 +232,7 @@ def init_database():
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 reporter_id INTEGER NOT NULL,
                 reported_id INTEGER NOT NULL,
+                reason TEXT NOT NULL DEFAULT '',
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 notified INTEGER NOT NULL DEFAULT 0,
                 UNIQUE(reporter_id, reported_id)
@@ -244,6 +245,11 @@ def init_database():
             connection.execute("""
                 ALTER TABLE reports
                 ADD COLUMN notified INTEGER NOT NULL DEFAULT 0
+            """)
+        if "reason" not in {column["name"] for column in report_columns}:
+            connection.execute("""
+                ALTER TABLE reports
+                ADD COLUMN reason TEXT NOT NULL DEFAULT ''
             """)
 
         connection.execute("""
@@ -290,6 +296,7 @@ def init_database():
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 reporter_id INTEGER NOT NULL,
                 reported_id INTEGER NOT NULL,
+                reason TEXT NOT NULL DEFAULT '',
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 notified INTEGER NOT NULL DEFAULT 0,
                 UNIQUE(reporter_id, reported_id)
@@ -302,6 +309,11 @@ def init_database():
             connection.execute("""
                 ALTER TABLE reports
                 ADD COLUMN notified INTEGER NOT NULL DEFAULT 0
+            """)
+        if "reason" not in {column["name"] for column in report_columns}:
+            connection.execute("""
+                ALTER TABLE reports
+                ADD COLUMN reason TEXT NOT NULL DEFAULT ''
             """)
         connection.execute("""
             CREATE TABLE IF NOT EXISTS user_bans (
@@ -1365,17 +1377,17 @@ def is_blocked(user_one, user_two):
     finally:
         connection.close()
 
-def add_report(reporter_id, reported_id):
+def add_report(reporter_id, reported_id, reason=""):
     if reporter_id == reported_id:
         return False
     connection = get_connection()
     try:
         cursor = connection.execute(
             """
-            INSERT OR IGNORE INTO reports (reporter_id, reported_id)
-            VALUES (?, ?)
+            INSERT OR IGNORE INTO reports (reporter_id, reported_id, reason)
+            VALUES (?, ?, ?)
             """,
-            (reporter_id, reported_id),
+            (reporter_id, reported_id, reason),
         )
         connection.commit()
         return cursor.rowcount > 0
@@ -1423,6 +1435,7 @@ def get_reports(limit=100):
                 reporter.name AS reporter_name,
                 reports.reported_id,
                 reported.name AS reported_name,
+                reports.reason,
                 reports.created_at
             FROM reports
             LEFT JOIN users AS reporter

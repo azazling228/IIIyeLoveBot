@@ -157,6 +157,7 @@
   --slime-outline: #3b5f1c;
   --button-ink: #26351c;
   --shadow: 0 12px 32px rgba(0, 0, 0, .2);
+  --photo-frame-bg: linear-gradient(145deg, #54245b, #f451a8);
   --telegram-safe-top: 0px;
   --telegram-safe-right: 0px;
   --telegram-safe-bottom: 0px;
@@ -364,7 +365,7 @@ button { color: inherit; }
   flex: 0 0 auto;
   border-radius: 17px;
   object-fit: cover;
-  background: linear-gradient(145deg, #54245b, #f451a8);
+  background: var(--photo-frame-bg);
 }
 .profile-photo:not(.profile-photo-placeholder) {
   height: auto;
@@ -384,7 +385,7 @@ button { color: inherit; }
   aspect-ratio: 1 / 1;
   border-radius: 17px;
   object-fit: contain;
-  background: linear-gradient(145deg, #54245b, #f451a8);
+  background: var(--photo-frame-bg);
 }
 .profile-gallery-placeholder { min-height: 92px; }
 .own-profile-gallery {
@@ -401,11 +402,6 @@ button { color: inherit; }
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   margin-top: 18px;
-}
-.public-profile-actions .secondary-button {
-  min-width: 0;
-  padding: 0 8px;
-  font-size: 12px;
 }
 .profile-card::after { content: none; }
 .profile-info {
@@ -509,7 +505,7 @@ button { color: inherit; }
   border-radius: 17px;
   flex: 0 0 58px;
   object-fit: cover;
-  background: linear-gradient(145deg, #54245b, #f451a8);
+  background: var(--photo-frame-bg);
 }
 .person-copy { min-width: 0; flex: 1; }
 .person-name { display: block; font-size: 16px; font-weight: 750; }
@@ -4325,9 +4321,6 @@ button.feed-author-name {
   cursor: pointer;
 }
 
-.public-profile-actions { flex-wrap: wrap; }
-.public-profile-actions > button { flex: 1 1 100%; }
-
 .admin-report-list {
   display: grid;
   gap: 12px;
@@ -4345,6 +4338,11 @@ button.feed-author-name {
 .admin-report-card time {
   color: var(--muted);
   font-size: 12px;
+}
+
+.admin-report-reason {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .admin-report-profile {
@@ -4376,6 +4374,7 @@ button.feed-author-name {
   --green: #9a7a48;
   --button-ink: #fffaf0;
   --shadow: 0 12px 30px rgba(80, 55, 30, .1);
+  --photo-frame-bg: linear-gradient(145deg, #eee0c4, #c9b58e);
 }
 
 :root[data-style="classic"][data-theme="dark"] {
@@ -4390,6 +4389,7 @@ button.feed-author-name {
   --green: #d3aa70;
   --button-ink: #211a14;
   --shadow: 0 12px 30px rgba(0, 0, 0, .24);
+  --photo-frame-bg: linear-gradient(145deg, #3c2d20, #71543a);
 }
 
 :root[data-style="classic"] body {
@@ -4414,7 +4414,7 @@ button.feed-author-name {
 :root[data-style="classic"] .profile-title,
 :root[data-style="classic"] .profile-panel h2,
 :root[data-style="classic"] .sheet-heading h2 {
-  font-family: "Yeseva One", Georgia, serif;
+  font-family: "Kilkenny Initial Cap", "Yeseva One", Georgia, serif;
   letter-spacing: .015em;
 }
 
@@ -4449,12 +4449,29 @@ button.feed-author-name {
 :root[data-style="classic"] .primary-button,
 :root[data-style="classic"] .search-save-button,
 :root[data-style="classic"] .quiz-start-button {
-  border: 1px solid var(--rose);
-  border-radius: 8px;
+  border: 3px double var(--line);
+  border-radius: 6px;
   color: var(--button-ink);
-  background: linear-gradient(180deg, var(--rose), var(--rose-dark));
-  box-shadow: inset 0 1px rgba(255,255,255,.28);
+  background: var(--rose);
+  background-image: none;
+  box-shadow: none;
   font-family: "Onest", Georgia, serif;
+}
+
+:root[data-style="classic"] .primary-button::before,
+:root[data-style="classic"] .primary-button::after,
+:root[data-style="classic"] .secondary-button::before,
+:root[data-style="classic"] .secondary-button::after,
+:root[data-style="classic"] .back-button::before,
+:root[data-style="classic"] .back-button::after,
+:root[data-style="classic"] .search-save-button::before,
+:root[data-style="classic"] .search-save-button::after,
+:root[data-style="classic"] .quiz-start-button::before,
+:root[data-style="classic"] .quiz-start-button::after,
+:root[data-style="classic"] .discover-actions .primary-button::after,
+:root[data-style="classic"] .compact-actions .primary-button::after {
+  display: none;
+  content: none;
 }
 
 :root[data-style="classic"] .secondary-button,
@@ -4462,18 +4479,109 @@ button.feed-author-name {
 :root[data-style="classic"] .admin-report-profile,
 :root[data-style="classic"] .feed-board-tab,
 :root[data-style="classic"] .connection-tabs button {
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  border: 3px double var(--line);
+  border-radius: 6px;
   color: var(--ink);
   background: var(--surface);
+  background-image: none;
+  box-shadow: none;
   font-family: "Onest", Georgia, serif;
 }
 
 :root[data-style="classic"] .feed-board-tab.active,
 :root[data-style="classic"] .connection-tabs button.active {
-  border-color: var(--rose);
+  border-color: var(--line);
   color: var(--button-ink);
   background: var(--rose);
+}
+
+:root[data-style="classic"] .icon-button {
+  border: 3px double var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  background-image: none;
+  box-shadow: none;
+}
+
+:root[data-style="classic"] .round-action {
+  border: 3px double var(--line);
+  color: var(--ink);
+  background: var(--surface);
+  background-image: none;
+  box-shadow: none;
+  text-shadow: none;
+}
+
+:root[data-style="classic"] .round-action.like,
+:root[data-style="classic"] .round-action.message-like {
+  color: var(--rose);
+  text-shadow: none;
+}
+
+:root[data-style="classic"] .primary-button:hover,
+:root[data-style="classic"] .primary-button:active,
+:root[data-style="classic"] .secondary-button:hover,
+:root[data-style="classic"] .secondary-button:active,
+:root[data-style="classic"] .back-button:hover,
+:root[data-style="classic"] .back-button:active,
+:root[data-style="classic"] .icon-button:hover,
+:root[data-style="classic"] .round-action:hover,
+:root[data-style="classic"] .round-action:active {
+  background-image: none;
+  box-shadow: none;
+  filter: none;
+}
+
+:root[data-style="classic"] .report-details-field {
+  display: grid;
+  gap: 8px;
+}
+
+:root[data-style="classic"] .report-form-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+:root[data-style="classic"] .report-form-actions button {
+  min-width: 0;
+  padding: 8px;
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: normal;
+}
+
+:root[data-style="classic"] button:not(.nav-item):not(.round-action) {
+  border: 3px double var(--line);
+  border-radius: 6px;
+  background-image: none;
+  box-shadow: none;
+}
+
+:root[data-style="classic"] button:not(.nav-item):not(.round-action)::before,
+:root[data-style="classic"] button:not(.nav-item):not(.round-action)::after {
+  display: none;
+  content: none;
+}
+
+:root[data-style="classic"] button:not(.nav-item):not(.round-action):hover,
+:root[data-style="classic"] button:not(.nav-item):not(.round-action):active {
+  background-image: none;
+  box-shadow: none;
+  filter: none;
+}
+
+.public-profile-actions > button {
+  box-sizing: border-box;
+  width: 100%;
+  height: 52px;
+  min-width: 0;
+  min-height: 52px;
+  margin: 0;
+  padding: 8px;
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: normal;
 }
 
 :root[data-style="classic"] .bottom-nav {
