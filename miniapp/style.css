@@ -147,7 +147,7 @@
   --slime-outline: #3b5f1c;
   --button-ink: #26351c;
   --shadow: 0 12px 32px rgba(0, 0, 0, .2);
-  --photo-frame-bg: linear-gradient(145deg, #54245b, #f451a8);
+  --photo-frame-bg: var(--paper);
   --telegram-safe-top: 0px;
   --telegram-safe-right: 0px;
   --telegram-safe-bottom: 0px;
@@ -5089,13 +5089,10 @@ button.feed-author-name {
 :root[data-style] #header-action:hover,
 :root[data-style] #header-action:active,
 :root[data-style] #header-action:focus-visible {
-  border-color: transparent;
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--rose) 34%, var(--surface)),
-    color-mix(in srgb, var(--green) 54%, var(--surface)) 52%,
-    color-mix(in srgb, var(--rose-dark) 44%, var(--surface))
-  );
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(var(--paper), var(--paper)) padding-box,
+    linear-gradient(135deg, var(--rose), var(--green) 52%, var(--rose-dark)) border-box;
   box-shadow:
     0 0 10px color-mix(in srgb, var(--rose) 35%, transparent),
     0 0 18px color-mix(in srgb, var(--green) 24%, transparent);
@@ -5103,31 +5100,25 @@ button.feed-author-name {
 }
 
 :root[data-style] .profile-settings-card > .profile-setting-row {
-  position: relative;
-  isolation: isolate;
-  border-color: transparent;
+  border: 0;
   background: transparent;
-  box-shadow:
-    0 0 12px color-mix(in srgb, var(--rose) 28%, transparent),
-    0 0 20px color-mix(in srgb, var(--green) 18%, transparent);
+  box-shadow: none;
 }
 
-:root[data-style] .profile-settings-card > .profile-setting-row::before {
-  display: block;
-  position: absolute;
-  z-index: 0;
-  inset: 0;
-  padding: 1.5px;
-  content: "";
-  border-radius: inherit;
-  background: linear-gradient(135deg, var(--rose), var(--green) 52%, var(--rose-dark));
-  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  pointer-events: none;
+:root[data-style] .profile-settings-card > .profile-setting-row::before,
+:root[data-style] .profile-settings-card > .profile-setting-row::after {
+  display: none;
+  content: none;
 }
 
-:root[data-style] .profile-settings-card > .profile-setting-row > * {
-  position: relative;
-  z-index: 1;
+:root[data-style] .discover-actions .round-action {
+  border-color: var(--line);
+  background: var(--paper);
+  box-shadow: var(--shadow);
+}
+
+:root[data-style] .profile-photo,
+:root[data-style] .gallery-photo,
+:root[data-style] .profile-gallery-placeholder {
+  background-color: var(--paper);
 }
