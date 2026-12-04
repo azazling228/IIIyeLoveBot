@@ -4415,6 +4415,7 @@ button.feed-author-name {
 }
 
 :root[data-style="classic"] .profile-panel,
+:root[data-style="classic"] .profile-card,
 :root[data-style="classic"] .profile-settings-card,
 :root[data-style="classic"] .profile-stats-card,
 :root[data-style="classic"] .feed-composer,
@@ -4422,18 +4423,79 @@ button.feed-author-name {
 :root[data-style="classic"] .feed-empty,
 :root[data-style="classic"] .admin-report-card,
 :root[data-style="classic"] .search-settings-sheet,
+:root[data-style="classic"] .profile-settings-sheet,
 :root[data-style="classic"] .quiz-summary-card,
 :root[data-style="classic"] .quiz-rules-card,
 :root[data-style="classic"] .quiz-leaderboard,
 :root[data-style="classic"] .quiz-result-card,
 :root[data-style="classic"] .quiz-question-card,
-:root[data-style="classic"] .person-row {
-  border: 1px solid var(--line);
+:root[data-style="classic"] .person-row,
+:root[data-style="classic"] .discover-actions,
+:root[data-style="classic"] .compact-actions,
+:root[data-style="classic"] .public-profile-actions,
+:root[data-style="classic"] .feed-board-tabs,
+:root[data-style="classic"] .connection-tabs {
+  position: relative;
+  overflow: visible;
+  isolation: isolate;
+  border: 1px solid transparent;
   border-radius: 12px;
   background-color: var(--surface);
-  box-shadow:
-    inset 0 0 0 3px color-mix(in srgb, var(--line) 18%, transparent),
-    var(--shadow);
+  box-shadow: var(--shadow);
+}
+
+:root[data-style="classic"] .profile-panel::before,
+:root[data-style="classic"] .profile-card::before,
+:root[data-style="classic"] .profile-settings-card::before,
+:root[data-style="classic"] .profile-stats-card::before,
+:root[data-style="classic"] .feed-composer::before,
+:root[data-style="classic"] .feed-post::before,
+:root[data-style="classic"] .feed-empty::before,
+:root[data-style="classic"] .admin-report-card::before,
+:root[data-style="classic"] .search-settings-sheet::before,
+:root[data-style="classic"] .profile-settings-sheet::before,
+:root[data-style="classic"] .quiz-summary-card::before,
+:root[data-style="classic"] .quiz-rules-card::before,
+:root[data-style="classic"] .quiz-leaderboard::before,
+:root[data-style="classic"] .quiz-result-card::before,
+:root[data-style="classic"] .quiz-question-card::before,
+:root[data-style="classic"] .person-row::before,
+:root[data-style="classic"] .discover-actions::before,
+:root[data-style="classic"] .compact-actions::before,
+:root[data-style="classic"] .public-profile-actions::before,
+:root[data-style="classic"] .feed-board-tabs::before,
+:root[data-style="classic"] .connection-tabs::before {
+  display: block;
+  position: absolute;
+  z-index: 1;
+  inset: -8px;
+  width: auto;
+  height: auto;
+  content: "";
+  border: 0;
+  border-radius: 0;
+  background: var(--rose);
+  box-shadow: none;
+  filter: none;
+  clip-path: none;
+  transform: none;
+  -webkit-mask: url("./vintage-panel-frame.svg") center / 100% 100% no-repeat;
+  mask: url("./vintage-panel-frame.svg") center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+:root[data-style="classic"] .discover-actions {
+  margin: 12px 0;
+  padding: 18px 20px 14px;
+}
+
+:root[data-style="classic"] .compact-actions {
+  margin: 10px 4px 12px;
+  padding: 18px 14px 14px;
+}
+
+:root[data-style="classic"] .public-profile-actions {
+  padding: 14px;
 }
 
 :root[data-style="classic"] .primary-button,
@@ -4537,7 +4599,6 @@ button.feed-author-name {
 }
 
 :root[data-style="classic"] button:not(.nav-item) {
-  --vintage-button-frame-color: var(--rose);
   font-family: "Yeseva One", Georgia, serif;
   font-weight: 400;
   text-shadow: none;
@@ -4555,34 +4616,10 @@ button.feed-author-name {
   box-shadow: none;
 }
 
-:root[data-style="classic"] button:not(.nav-item):not(.round-action):not(.icon-button):not(.profile-setting-row)::before {
-  display: block;
-  position: absolute;
-  z-index: 1;
-  inset: -4px;
-  width: auto;
-  height: auto;
-  content: "";
-  background-color: var(--vintage-button-frame-color);
-  background-image: none;
-  box-shadow: none;
-  filter: none;
-  -webkit-mask: url("./vintage-button-frame.svg") center / 100% 100% no-repeat;
-  mask: url("./vintage-button-frame.svg") center / 100% 100% no-repeat;
-  pointer-events: none;
-}
-
-:root[data-style="classic"] button:not(.nav-item):not(.round-action):not(.icon-button):not(.profile-setting-row)::after {
+:root[data-style="classic"] button:not(.nav-item)::before,
+:root[data-style="classic"] button:not(.nav-item)::after {
   display: none;
   content: none;
-}
-
-:root[data-style="classic"] button.primary-button:not(.nav-item),
-:root[data-style="classic"] button.search-save-button:not(.nav-item),
-:root[data-style="classic"] button.quiz-start-button:not(.nav-item),
-:root[data-style="classic"] button.feed-board-tab.active:not(.nav-item),
-:root[data-style="classic"] .connection-tabs button.active:not(.nav-item) {
-  --vintage-button-frame-color: var(--button-ink);
 }
 
 :root[data-style="classic"] button:not(.nav-item):not(.round-action):not(.icon-button):not(.profile-setting-row):hover,
