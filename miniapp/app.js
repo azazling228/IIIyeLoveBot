@@ -815,19 +815,21 @@
     main.innerHTML = `
       ${renderDiscoveryToolbar()}
       <section class="discover-wrap">
-        <article class="profile-card">
-          ${renderPhotoGallery(profile, "discover-gallery")}
-          <div class="profile-info">
-            <h1 class="profile-title">${displayName(profile)}<span class="profile-age">, ${profile.age}</span></h1>
-            <p class="profile-meta">⌖ ${escapeHtml(profile.city)}</p>
-            ${profile.description
-              ? `<p class="profile-description"><strong>О себе:</strong> ${escapeHtml(profile.description)}</p>`
-              : ""}
-            ${profile.quiz_percent !== null && profile.quiz_percent !== undefined
-              ? `<p class="profile-quiz-rating">♛ Рейтинг теста: ${profile.quiz_percent}%</p>`
-              : ""}
-          </div>
-        </article>
+        <div class="discover-profile-frame">
+          <article class="profile-card">
+            ${renderPhotoGallery(profile, "discover-gallery")}
+            <div class="profile-info">
+              <h1 class="profile-title">${displayName(profile)}<span class="profile-age">, ${profile.age}</span></h1>
+              <p class="profile-meta">⌖ ${escapeHtml(profile.city)}</p>
+              ${profile.description
+                ? `<p class="profile-description"><strong>О себе:</strong> ${escapeHtml(profile.description)}</p>`
+                : ""}
+              ${profile.quiz_percent !== null && profile.quiz_percent !== undefined
+                ? `<p class="profile-quiz-rating">♛ Рейтинг теста: ${profile.quiz_percent}%</p>`
+                : ""}
+            </div>
+          </article>
+        </div>
         <div class="discover-actions">
           <button class="round-action" id="skip-profile" aria-label="Пропустить">
             <svg class="round-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-skip"></use></svg>

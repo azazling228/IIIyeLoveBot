@@ -4423,6 +4423,7 @@ button.feed-author-name {
 
 :root[data-style="classic"] .profile-panel,
 :root[data-style="classic"] .profile-card,
+:root[data-style="classic"] .discover-profile-frame,
 :root[data-style="classic"] .profile-settings-card,
 :root[data-style="classic"] .profile-stats-card,
 :root[data-style="classic"] .feed-composer,
@@ -4447,12 +4448,12 @@ button.feed-author-name {
   isolation: isolate;
   border: 1px solid transparent;
   border-radius: 12px;
-  background-color: var(--surface);
+  background: var(--surface);
   box-shadow: none;
 }
 
 :root[data-style="classic"] .profile-panel::before,
-:root[data-style="classic"] .profile-card::before,
+:root[data-style="classic"] .discover-profile-frame::before,
 :root[data-style="classic"] .profile-settings-card::before,
 :root[data-style="classic"] .profile-stats-card::before,
 :root[data-style="classic"] .feed-composer::before,
@@ -4489,6 +4490,27 @@ button.feed-author-name {
   -webkit-mask: url("./vintage-panel-frame.svg") center / 100% 100% no-repeat;
   mask: url("./vintage-panel-frame.svg") center / 100% 100% no-repeat;
   pointer-events: none;
+}
+
+:root[data-style="classic"] .profile-card {
+  z-index: auto;
+  isolation: auto;
+  border: 0;
+  background: transparent;
+}
+
+:root[data-style="classic"] .discover-profile-frame::before {
+  z-index: 1;
+}
+
+:root[data-style="classic"] .profile-card > * {
+  position: relative;
+  z-index: 2;
+}
+
+:root[data-style="classic"] .profile-card::before {
+  display: none;
+  content: none;
 }
 
 :root[data-style="classic"] .discover-actions {
