@@ -1117,11 +1117,11 @@
               ${escapeHtml(report.reason || "Не указана")}</p>
             <button class="admin-report-profile" type="button"
               data-admin-profile="${report.reporter_id}">
-              Жалуется: ${escapeHtml(report.reporter_name || "Удалённый пользователь")}
+              Истец: ${escapeHtml(report.reporter_name || "Удалённый пользователь")}
             </button>
             <button class="admin-report-profile" type="button"
               data-admin-profile="${report.reported_id}">
-              Жалоба на: ${escapeHtml(report.reported_name || "Удалённый пользователь")}
+              Ответчик: ${escapeHtml(report.reported_name || "Удалённый пользователь")}
             </button>
           </article>`).join("") : `
           <div class="empty-state">
