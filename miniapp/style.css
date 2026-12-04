@@ -4972,6 +4972,7 @@ button.feed-author-name {
 
 :root[data-style="classic"] .match-card {
   border: 0;
+  border-radius: 8px;
   background: var(--surface);
   background-image: none;
   box-shadow: none;
