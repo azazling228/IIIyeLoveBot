@@ -4983,10 +4983,6 @@ button.feed-author-name {
   inset: -4px;
 }
 
-:root[data-style="classic"] .person-row[data-open-chat]::before {
-  inset: -18px;
-}
-
 :root[data-style="classic"] .match-card {
   position: relative;
   isolation: isolate;
