@@ -4847,6 +4847,33 @@ button.feed-author-name {
   box-shadow: none;
 }
 
+:root[data-style="classic"] .profile-settings-card::before {
+  display: none;
+  content: none;
+}
+
+:root[data-style="classic"] .profile-settings-card > .profile-setting-row {
+  position: relative;
+  isolation: isolate;
+}
+
+:root[data-style="classic"] .profile-settings-card > .profile-setting-row::before {
+  display: block;
+  position: absolute;
+  z-index: 0;
+  inset: -6px;
+  content: "";
+  background: var(--rose);
+  -webkit-mask: url("./vintage-wave-frame.svg") center / 100% 100% no-repeat;
+  mask: url("./vintage-wave-frame.svg") center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+:root[data-style="classic"] .profile-settings-card > .profile-setting-row > * {
+  position: relative;
+  z-index: 1;
+}
+
 :root[data-style="classic"] .profile-panel,
 :root[data-style="classic"] .discover-profile-frame,
 :root[data-style="classic"] .feed-post {
