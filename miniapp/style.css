@@ -5051,6 +5051,33 @@ button.feed-author-name {
   box-shadow: 0 2px 10px rgba(0, 0, 0, .14);
 }
 
+:root[data-style="classic"] .chat-messages {
+  gap: 16px;
+}
+
+:root[data-style="classic"] .bubble {
+  position: relative;
+  isolation: isolate;
+  overflow: visible;
+}
+
+:root[data-style="classic"] .bubble::before {
+  display: block;
+  position: absolute;
+  z-index: 1;
+  inset: -6px;
+  content: "";
+  background: var(--rose);
+  -webkit-mask: url("./vintage-panel-frame.svg") center / 100% 100% no-repeat;
+  mask: url("./vintage-panel-frame.svg") center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+:root[data-style="classic"] .bubble > * {
+  position: relative;
+  z-index: 2;
+}
+
 :root[data-style="classic"] .send-button {
   box-sizing: border-box;
   height: 46px;
