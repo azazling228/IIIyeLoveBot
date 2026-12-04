@@ -4855,6 +4855,17 @@ button.feed-author-name {
 :root[data-style="classic"] .profile-settings-card > .profile-setting-row {
   position: relative;
   isolation: isolate;
+  min-height: 72px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background:
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--surface) 92%, var(--rose) 8%),
+      var(--surface) 58%,
+      color-mix(in srgb, var(--paper) 38%, var(--surface))
+    );
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--rose) 12%, transparent);
 }
 
 :root[data-style="classic"] .profile-settings-card > .profile-setting-row::before {
