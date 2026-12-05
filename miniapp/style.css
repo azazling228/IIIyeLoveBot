@@ -4661,7 +4661,10 @@ button.feed-author-name {
 :root[data-style="classic"] .quiz-rules-card h2,
 :root[data-style="classic"] .quiz-leaderboard-heading h2 {
   color: var(--ink);
-  font-family: "Yeseva One", Georgia, serif;
+  font-family: "Onest", "Rubik", sans-serif;
+  font-weight: 650;
+  letter-spacing: -.02em;
+  text-shadow: none;
 }
 
 :root[data-style="classic"] .quiz-ranking-name {
@@ -4893,7 +4896,7 @@ button.feed-author-name {
 
 :root[data-style="classic"] .quiz-rules-card::before,
 :root[data-style="classic"] .quiz-leaderboard::before {
-  inset: -4px;
+  inset: -3.3333%;
 }
 
 :root[data-style="classic"] .profile-settings-card > .profile-setting-row {
