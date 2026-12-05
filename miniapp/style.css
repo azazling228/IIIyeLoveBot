@@ -4733,12 +4733,25 @@ button.feed-author-name {
 }
 
 :root[data-style="classic"] button:not(.nav-item) {
-  font-family: "Onest", "Rubik", sans-serif;
-  font-weight: 650;
-  letter-spacing: -.02em;
+  font-family: "Yeseva One", Georgia, serif;
+  font-weight: 400;
   text-shadow: none;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
+}
+
+:root[data-style="classic"] .quiz-rules-card h2,
+:root[data-style="classic"] .quiz-leaderboard-heading h2,
+:root[data-style="classic"] button.primary-button,
+:root[data-style="classic"] button.secondary-button,
+:root[data-style="classic"] button.back-button,
+:root[data-style="classic"] button.feed-board-tab,
+:root[data-style="classic"] .connection-tabs button,
+:root[data-style="classic"] .quiz-gender-tabs button,
+:root[data-style="classic"] button.feed-comments-toggle {
+  font-family: "Kilkenny Initial Cap", "Yeseva One", Georgia, serif;
+font-weight: 900;
+  letter-spacing: .015em;
 }
 
 :root[data-style="classic"] button:not(.nav-item):not(.round-action):not(.icon-button):not(.profile-setting-row) {
