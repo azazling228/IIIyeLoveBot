@@ -4733,8 +4733,9 @@ button.feed-author-name {
 }
 
 :root[data-style="classic"] button:not(.nav-item) {
-  font-family: "Yeseva One", Georgia, serif;
-  font-weight: 400;
+  font-family: "Onest", "Rubik", sans-serif;
+  font-weight: 650;
+  letter-spacing: -.02em;
   text-shadow: none;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -5176,4 +5177,14 @@ button.feed-author-name {
   box-shadow:
     inset 3px 0 0 var(--rose),
     0 0 14px color-mix(in srgb, var(--rose) 24%, transparent);
+}
+
+:root[data-style="classic"] .settings-trigger,
+:root[data-style="classic"] .settings-trigger:hover,
+:root[data-style="classic"] .settings-trigger:active,
+:root[data-style="classic"] .settings-trigger:focus-visible {
+  border: 0;
+  background: transparent;
+  background-image: none;
+  box-shadow: none;
 }
