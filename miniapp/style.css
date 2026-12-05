@@ -943,6 +943,22 @@ button { color: inherit; }
 .place-3 .quiz-rank-number { color: #603718; background: #d89663; }
 .quiz-ranking-user { display: grid; min-width: 0; flex: 1; gap: 3px; }
 .quiz-ranking-name { overflow-wrap: anywhere; font-size: 13px; font-weight: 750; }
+.quiz-ranking-profile {
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.quiz-ranking-profile:hover { color: var(--rose); }
+.quiz-ranking-profile:focus-visible {
+  outline: 2px solid var(--rose);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
 .quiz-ranking-user > small { color: var(--muted); font-size: 11px; }
 .quiz-ranking-score { color: var(--rose); font-size: 15px; }
 .quiz-empty-ranking { margin: 12px 4px; color: var(--muted); font-size: 13px; line-height: 1.5; text-align: center; }
@@ -4623,12 +4639,33 @@ button.feed-author-name {
 :root[data-style="classic"] .back-button,
 :root[data-style="classic"] .admin-report-profile,
 :root[data-style="classic"] .feed-board-tab,
-:root[data-style="classic"] .connection-tabs button {
+:root[data-style="classic"] .connection-tabs button,
+:root[data-style="classic"] .quiz-gender-tabs button {
   color: var(--ink);
   background: var(--surface);
   background-image: none;
   box-shadow: none;
   font-family: "Onest", Georgia, serif;
+}
+
+:root[data-style="classic"] .quiz-gender-tabs button {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+:root[data-style="classic"] .quiz-gender-tabs button.selected {
+  border-color: color-mix(in srgb, var(--rose) 48%, var(--line));
+  background: color-mix(in srgb, var(--rose) 18%, var(--surface));
+}
+
+:root[data-style="classic"] .quiz-rules-card h2,
+:root[data-style="classic"] .quiz-leaderboard-heading h2 {
+  color: var(--ink);
+  font-family: "Yeseva One", Georgia, serif;
+}
+
+:root[data-style="classic"] .quiz-ranking-name {
+  color: var(--ink);
 }
 
 :root[data-style="classic"] .feed-board-tab.active,
@@ -4852,6 +4889,11 @@ button.feed-author-name {
 :root[data-style="classic"] .profile-settings-card::before {
   display: none;
   content: none;
+}
+
+:root[data-style="classic"] .quiz-rules-card::before,
+:root[data-style="classic"] .quiz-leaderboard::before {
+  inset: -4px;
 }
 
 :root[data-style="classic"] .profile-settings-card > .profile-setting-row {

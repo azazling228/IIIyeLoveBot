@@ -1656,7 +1656,6 @@
       <section class="quiz-leaderboard">
         <div class="quiz-leaderboard-heading">
           <div>
-            <p class="eyebrow">Лучшие результаты</p>
             <h2>Таблица лидеров</h2>
           </div>
         </div>
@@ -1712,18 +1711,28 @@
             <span class="quiz-rank-number">${entry.rank}</span>
             <span class="quiz-ranking-user">
               <span class="quiz-ranking-name">
-                ${displayName({
-                  name: entry.name,
-                  quiz_title: entry.title,
-                  quiz_percent: entry.percent,
-                  gender: entry.gender,
-                })}
+                <button class="quiz-ranking-profile" type="button" data-quiz-profile="${entry.id}">
+                  ${displayName({
+                    name: entry.name,
+                    quiz_title: entry.title,
+                    quiz_percent: entry.percent,
+                    gender: entry.gender,
+                  })}
+                </button>
               </span>
               <small>${entry.score}/${entry.total_questions} правильных</small>
             </span>
             <strong class="quiz-ranking-score">${entry.percent}%</strong>
           </li>`).join("")}
       </ol>`;
+    list.querySelectorAll("[data-quiz-profile]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const profileId = Number(button.dataset.quizProfile);
+        runAction(() => profileId === state.me.id
+          ? loadTab("profile")
+          : openPublicProfile(profileId, () => runAction(loadQuiz)));
+      });
+    });
   }
 
   async function startQuiz() {
