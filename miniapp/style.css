@@ -5212,7 +5212,7 @@ button.feed-author-name {
 
 :root[data-style="classic"] .quiz-rules-card h2,
 :root[data-style="classic"] .quiz-leaderboard-heading h2 {
-  font-size: 20px;
+  font-size: 22px;
 }
 
 :root[data-style="classic"] button.primary-button,
@@ -5220,7 +5220,7 @@ button.feed-author-name {
 :root[data-style="classic"] button.back-button {
   min-height: 44px;
   padding: 0 12px;
-  font-size: 16px;
+  font-size: 18px;
 }
 
 :root[data-style="classic"] button.feed-board-tab,
@@ -5228,10 +5228,10 @@ button.feed-author-name {
 :root[data-style="classic"] .quiz-gender-tabs button {
   min-height: 40px;
   padding: 2px 4px;
-  font-size: 15px;
+  font-size: 17px;
 }
 
 :root[data-style="classic"] button.feed-comments-toggle {
   padding: 6px 10px;
-  font-size: 15px;
+  font-size: 17px;
 }
