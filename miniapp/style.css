@@ -5015,9 +5015,12 @@ button.feed-author-name {
   box-shadow: none;
 }
 
-:root[data-style="classic"] .person-row::before,
-:root[data-style="classic"] .admin-report-card::before {
+:root[data-style="classic"] .person-row::before {
   inset: -4px;
+}
+
+:root[data-style="classic"] .admin-report-card::before {
+  inset: -3.3333%;
 }
 
 :root[data-style="classic"] .feed-composer::before,
@@ -5257,4 +5260,26 @@ button.feed-author-name {
 
 :root[data-style="classic"] button.send-button:not(.nav-item):not(.round-action):not(.icon-button):not(.profile-setting-row) {
   border-radius: 15px;
+}
+
+:root[data-style="classic"] .admin-report-reason strong,
+:root[data-style="classic"] .admin-report-profile strong {
+  font-family: "Kilkenny Initial Cap", "Yeseva One", Georgia, serif;
+  font-weight: 900;
+  letter-spacing: .015em;
+}
+
+:root[data-style="classic"] .profile-settings-sheet::before {
+  inset: -3.3333%;
+}
+
+:root[data-style="classic"] .profile-settings-sheet .sheet-heading h2 {
+  font-size: 28px;
+}
+
+:root[data-style="classic"] .profile-settings-sheet .close-settings {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  line-height: 0;
 }

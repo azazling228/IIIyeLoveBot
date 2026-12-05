@@ -1131,11 +1131,11 @@
               ${escapeHtml(report.reason || "Не указана")}</p>
             <button class="admin-report-profile" type="button"
               data-admin-profile="${report.reporter_id}">
-              Истец: ${escapeHtml(report.reporter_name || "Удалённый пользователь")}
+              <strong>Истец:</strong> ${escapeHtml(report.reporter_name || "Удалённый пользователь")}
             </button>
             <button class="admin-report-profile" type="button"
               data-admin-profile="${report.reported_id}">
-              Ответчик: ${escapeHtml(report.reported_name || "Удалённый пользователь")}
+              <strong>Ответчик:</strong> ${escapeHtml(report.reported_name || "Удалённый пользователь")}
             </button>
           </article>`).join("") : `
           <div class="empty-state">
@@ -1612,6 +1612,10 @@
       ? `${quiz.best_score}/${quiz.total_questions} · ${quiz.percent}%`
       : "Ещё не проходил";
     main.innerHTML = `
+      <button class="back-button" id="quiz-back" type="button">
+        <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-back"></use></svg>
+        Назад
+      </button>
       <h1 class="page-heading">Тест на знание нижнего интернета</h1>
       <section class="quiz-summary-card">
         <div class="quiz-stat">
@@ -1671,6 +1675,10 @@
             Удалить мой результат из рейтинга
           </button>`
         : ""}`;
+    document.getElementById("quiz-back").addEventListener(
+      "click",
+      () => renderProfile(state.me),
+    );
     document.getElementById("quiz-start").addEventListener(
       "click",
       () => runAction(startQuiz),
