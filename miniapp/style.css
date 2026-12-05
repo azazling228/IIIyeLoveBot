@@ -4750,7 +4750,7 @@ button.feed-author-name {
 :root[data-style="classic"] .quiz-gender-tabs button,
 :root[data-style="classic"] button.feed-comments-toggle {
   font-family: "Kilkenny Initial Cap", "Yeseva One", Georgia, serif;
-font-weight: 900;
+  font-weight: 900;
   letter-spacing: .015em;
 }
 
