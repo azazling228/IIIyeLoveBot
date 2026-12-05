@@ -5201,3 +5201,37 @@ button.feed-author-name {
   background-image: none;
   box-shadow: none;
 }
+
+:root[data-style="classic"] .quiz-rules-card {
+  padding: 14px;
+}
+
+:root[data-style="classic"] .quiz-leaderboard {
+  padding: 14px 10px;
+}
+
+:root[data-style="classic"] .quiz-rules-card h2,
+:root[data-style="classic"] .quiz-leaderboard-heading h2 {
+  font-size: 20px;
+}
+
+:root[data-style="classic"] button.primary-button,
+:root[data-style="classic"] button.secondary-button,
+:root[data-style="classic"] button.back-button {
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 16px;
+}
+
+:root[data-style="classic"] button.feed-board-tab,
+:root[data-style="classic"] .connection-tabs button,
+:root[data-style="classic"] .quiz-gender-tabs button {
+  min-height: 40px;
+  padding: 2px 4px;
+  font-size: 15px;
+}
+
+:root[data-style="classic"] button.feed-comments-toggle {
+  padding: 6px 10px;
+  font-size: 15px;
+}
