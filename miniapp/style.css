@@ -5212,7 +5212,7 @@ button.feed-author-name {
 
 :root[data-style="classic"] .quiz-rules-card h2,
 :root[data-style="classic"] .quiz-leaderboard-heading h2 {
-  font-size: 24px;
+  font-size: 26px;
 }
 
 :root[data-style="classic"] button.primary-button,
@@ -5220,7 +5220,7 @@ button.feed-author-name {
 :root[data-style="classic"] button.back-button {
   min-height: 44px;
   padding: 0 12px;
-  font-size: 20px;
+  font-size: 22px;
 }
 
 :root[data-style="classic"] button.feed-board-tab,
@@ -5228,10 +5228,33 @@ button.feed-author-name {
 :root[data-style="classic"] .quiz-gender-tabs button {
   min-height: 40px;
   padding: 2px 4px;
-  font-size: 19px;
+  font-size: 21px;
 }
 
 :root[data-style="classic"] button.feed-comments-toggle {
   padding: 6px 10px;
-  font-size: 19px;
+  font-size: 21px;
+}
+
+:root[data-style="classic"] .profile-setting-row .setting-copy strong {
+  font-family: "Kilkenny Initial Cap", "Yeseva One", Georgia, serif;
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: .015em;
+}
+
+:root[data-style="classic"] .feed-board-tabs {
+  grid-template-columns: repeat(4, minmax(max-content, 1fr));
+}
+
+:root[data-style="classic"] button.primary-button,
+:root[data-style="classic"] button.secondary-button,
+:root[data-style="classic"] button.back-button {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+:root[data-style="classic"] button.send-button:not(.nav-item):not(.round-action):not(.icon-button):not(.profile-setting-row) {
+  border-radius: 15px;
 }
