@@ -4407,6 +4407,17 @@ button.feed-author-name {
   resize: vertical;
 }
 
+.admin-ban-sheet .report-form-actions > button,
+:root[data-style="classic"] .admin-ban-sheet .report-form-actions > button {
+  box-sizing: border-box;
+  width: 100%;
+  height: 52px;
+  min-height: 52px;
+  margin: 0;
+  padding: 8px;
+  line-height: 1.2;
+}
+
 .report-form-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
