@@ -5280,9 +5280,11 @@ button.feed-author-name {
 }
 
 :root[data-style="classic"] .public-profile-actions > button {
+  width: 88%;
+  justify-self: center;
   height: auto;
-  min-height: 52px;
-  padding: 8px 14px;
+  min-height: 48px;
+  padding: 6px 10px;
   font-size: 22px;
 }
 
