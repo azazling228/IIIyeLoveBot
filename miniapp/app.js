@@ -1137,8 +1137,8 @@
         Назад
       </button>
       <h1 class="page-heading">Администрирование</h1>
-      <section class="profile-settings-card" aria-label="Разделы администрирования">
-        <button class="profile-setting-row" id="open-admin-reports" type="button">
+      <section class="profile-settings-card admin-entry-list" aria-label="Разделы администрирования">
+        <button class="profile-setting-row admin-entry-row" id="open-admin-reports" type="button">
           <span class="setting-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-alert"></use></svg></span>
           <span class="setting-copy">
             <strong>Жалобы</strong>
@@ -1146,7 +1146,7 @@
           </span>
           <span class="setting-chevron">›</span>
         </button>
-        <button class="profile-setting-row" id="open-admin-bans" type="button">
+        <button class="profile-setting-row admin-entry-row" id="open-admin-bans" type="button">
           <span class="setting-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-shield"></use></svg></span>
           <span class="setting-copy">
             <strong>Блокировки</strong>
@@ -1177,10 +1177,6 @@
         <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-back"></use></svg>
         Назад
       </button>
-      <nav class="admin-section-tabs" aria-label="Разделы админки">
-        <button class="secondary-button" type="button" aria-current="page">Жалобы</button>
-        <button class="secondary-button" id="open-admin-bans" type="button">Заблокированные</button>
-      </nav>
       <h1 class="page-heading">Жалобы</h1>
       <section class="admin-report-list" aria-label="Список жалоб">
         ${result.reports.length ? result.reports.map((report) => `
@@ -1215,10 +1211,6 @@
       "click",
       openAdminDashboard,
     );
-    document.getElementById("open-admin-bans").addEventListener(
-      "click",
-      () => runAction(openAdminBans),
-    );
     main.querySelectorAll("[data-admin-profile]").forEach((button) => {
       button.addEventListener("click", () => runAction(() =>
         openPublicProfile(Number(button.dataset.adminProfile), openAdminReports),
@@ -1243,10 +1235,6 @@
         <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-back"></use></svg>
         Назад
       </button>
-      <nav class="admin-section-tabs" aria-label="Разделы админки">
-        <button class="secondary-button" id="open-admin-reports" type="button">Жалобы</button>
-        <button class="secondary-button" type="button" aria-current="page">Заблокированные</button>
-      </nav>
       <h1 class="page-heading">Заблокированные пользователи</h1>
       <section class="admin-report-list" aria-label="Список блокировок">
         ${result.bans.length ? result.bans.map((ban) => `
@@ -1270,10 +1258,6 @@
     document.getElementById("back-admin-bans").addEventListener(
       "click",
       openAdminDashboard,
-    );
-    document.getElementById("open-admin-reports").addEventListener(
-      "click",
-      () => runAction(openAdminReports),
     );
     main.querySelectorAll("[data-admin-unban]").forEach((button) => {
       button.addEventListener("click", () => runAction(() =>
@@ -2127,8 +2111,8 @@
         </button>
       </section>
       ${profile.is_admin ? `
-        <section class="profile-settings-card" aria-label="Администрирование">
-          <button class="profile-setting-row" data-profile-setting="admin">
+        <section class="profile-settings-card admin-entry-list" aria-label="Администрирование">
+          <button class="profile-setting-row admin-entry-row" data-profile-setting="admin">
             <span class="setting-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-shield"></use></svg></span>
             <span class="setting-copy">
               <strong>Администрирование</strong>

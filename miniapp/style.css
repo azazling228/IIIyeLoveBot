@@ -4346,26 +4346,6 @@ button.feed-author-name {
   gap: 12px;
 }
 
-.admin-section-tabs {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-bottom: 14px;
-}
-
-.admin-section-tabs button {
-  min-width: 0;
-  line-height: 1.2;
-  padding: 10px 8px;
-  white-space: normal;
-}
-
-.admin-section-tabs button[aria-current="page"] {
-  border-color: var(--rose);
-  color: var(--rose);
-  background: color-mix(in srgb, var(--surface) 72%, var(--paper));
-}
-
 .admin-report-card {
   display: grid;
   gap: 8px;
@@ -5362,4 +5342,22 @@ button.feed-author-name {
   place-items: center;
   padding: 0;
   line-height: 0;
+}
+
+:root[data-style="classic"] .admin-entry-list {
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+:root[data-style="classic"] .profile-settings-card > .admin-entry-row {
+  min-height: 72px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--paper);
+  box-shadow: var(--shadow);
 }
