@@ -5283,7 +5283,7 @@ button.feed-author-name {
   height: auto;
   min-height: 52px;
   padding: 8px 14px;
-  font-size: 16px;
+  font-size: 22px;
 }
 
 :root[data-style="classic"] .profile-settings-sheet::before {
