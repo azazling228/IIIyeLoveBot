@@ -5265,8 +5265,25 @@ button.feed-author-name {
 :root[data-style="classic"] .admin-report-reason strong,
 :root[data-style="classic"] .admin-report-profile strong {
   font-family: "Kilkenny Initial Cap", "Yeseva One", Georgia, serif;
+  font-size: 22px;
   font-weight: 900;
   letter-spacing: .015em;
+  line-height: 1.15;
+}
+
+:root[data-style="classic"] .public-profile-panel::before {
+  inset: -3.3333%;
+}
+
+:root[data-style="classic"] .public-profile-actions {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+:root[data-style="classic"] .public-profile-actions > button {
+  height: auto;
+  min-height: 52px;
+  padding: 8px 14px;
+  font-size: 16px;
 }
 
 :root[data-style="classic"] .profile-settings-sheet::before {
