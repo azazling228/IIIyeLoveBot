@@ -443,7 +443,7 @@
               <span>${feedBoardLabel(post.board)} · ${formatFeedDate(post.created_at)}</span>
             </span>
           </div>
-          ${post.is_own
+          ${post.is_own || state.me?.is_admin
             ? `<button class="feed-delete-button" type="button"
                 data-delete-feed-post="${post.id}" aria-label="Удалить публикацию">×</button>`
             : ""}
@@ -569,9 +569,11 @@
                 </button>`}
           </div>
           <span>${formatFeedDate(comment.created_at)}</span>
-          ${comment.is_own
+          ${comment.is_own || state.me?.is_admin
             ? `<button class="feed-delete-button" type="button"
-                data-delete-feed-comment="${comment.id}" aria-label="Удалить комментарий">×</button>`
+                data-delete-feed-comment="${comment.id}"
+                data-admin-delete="${comment.is_own ? "false" : "true"}"
+                aria-label="Удалить комментарий">×</button>`
             : ""}
         </div>
         <p>${escapeHtml(comment.content)}</p>
@@ -601,7 +603,10 @@
     );
     container.querySelectorAll("[data-delete-feed-comment]").forEach((button) => {
       button.addEventListener("click", () => runAction(
-        () => removeFeedComment(Number(button.dataset.deleteFeedComment)),
+        () => removeFeedComment(
+          Number(button.dataset.deleteFeedComment),
+          button.dataset.adminDelete === "true",
+        ),
       ));
     });
     container.querySelectorAll("[data-open-comment-profile]").forEach((button) => {
@@ -645,7 +650,13 @@
     await loadFeed(state.feedBoard);
   }
 
-  async function removeFeedComment(commentId) {
+  async function removeFeedComment(commentId, isAdminDelete = false) {
+    if (
+      isAdminDelete
+      && !await confirmAction("Удалить комментарий пользователя?")
+    ) {
+      return;
+    }
     await api(`/api/feed/comments/${commentId}`, { method: "DELETE" });
     await loadFeed(state.feedBoard);
     showToast("Комментарий удалён");

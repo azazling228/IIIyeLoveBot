@@ -5271,6 +5271,10 @@ button.feed-author-name {
   line-height: 1.15;
 }
 
+:root[data-style="classic"] .user-title-inline {
+  font-size: calc(.56em + 2px);
+}
+
 :root[data-style="classic"] .public-profile-panel::before {
   inset: -3.3333%;
 }

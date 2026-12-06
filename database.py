@@ -1839,12 +1839,15 @@ def create_feed_comment(author_id, post_id, content, is_anonymous=False):
         connection.close()
 
 
-def delete_feed_post(post_id, author_id):
+def delete_feed_post(post_id, author_id, is_admin=False):
     connection = get_connection()
     try:
         cursor = connection.execute(
-            "DELETE FROM feed_posts WHERE id = ? AND author_id = ?",
-            (post_id, author_id),
+            """
+            DELETE FROM feed_posts
+            WHERE id = ? AND (author_id = ? OR ? = 1)
+            """,
+            (post_id, author_id, is_admin),
         )
         if cursor.rowcount:
             connection.execute(
@@ -1856,12 +1859,15 @@ def delete_feed_post(post_id, author_id):
         connection.close()
 
 
-def delete_feed_comment(comment_id, author_id):
+def delete_feed_comment(comment_id, author_id, is_admin=False):
     connection = get_connection()
     try:
         cursor = connection.execute(
-            "DELETE FROM feed_comments WHERE id = ? AND author_id = ?",
-            (comment_id, author_id),
+            """
+            DELETE FROM feed_comments
+            WHERE id = ? AND (author_id = ? OR ? = 1)
+            """,
+            (comment_id, author_id, is_admin),
         )
         connection.commit()
         return cursor.rowcount > 0

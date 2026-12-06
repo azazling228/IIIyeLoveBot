@@ -602,7 +602,11 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             post_id = int(request.match_info["post_id"])
         except ValueError:
             return _json_error("Post not found.", 404)
-        if not delete_feed_post(post_id, user_id):
+        if not delete_feed_post(
+            post_id,
+            user_id,
+            is_admin=user_id == admin_id,
+        ):
             return _json_error("Post not found.", 404)
         return web.json_response({"deleted": True})
 
@@ -612,7 +616,11 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             comment_id = int(request.match_info["comment_id"])
         except ValueError:
             return _json_error("Comment not found.", 404)
-        if not delete_feed_comment(comment_id, user_id):
+        if not delete_feed_comment(
+            comment_id,
+            user_id,
+            is_admin=user_id == admin_id,
+        ):
             return _json_error("Comment not found.", 404)
         return web.json_response({"deleted": True})
 
