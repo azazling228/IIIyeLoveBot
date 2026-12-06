@@ -1129,9 +1129,49 @@
     showToast(message ? "Лайк с сообщением отправлен ❤️" : "Симпатия отправлена ❤️");
   }
 
+  function openAdminDashboard() {
+    setNativeBackAction(() => loadTab("profile"));
+    main.innerHTML = `
+      <button class="back-button" id="back-admin-dashboard" type="button">
+        <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-back"></use></svg>
+        Назад
+      </button>
+      <h1 class="page-heading">Администрирование</h1>
+      <section class="profile-settings-card" aria-label="Разделы администрирования">
+        <button class="profile-setting-row" id="open-admin-reports" type="button">
+          <span class="setting-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-alert"></use></svg></span>
+          <span class="setting-copy">
+            <strong>Жалобы</strong>
+            <small>Жалобы пользователей</small>
+          </span>
+          <span class="setting-chevron">›</span>
+        </button>
+        <button class="profile-setting-row" id="open-admin-bans" type="button">
+          <span class="setting-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-shield"></use></svg></span>
+          <span class="setting-copy">
+            <strong>Блокировки</strong>
+            <small>Заблокированные пользователи</small>
+          </span>
+          <span class="setting-chevron">›</span>
+        </button>
+      </section>`;
+    document.getElementById("back-admin-dashboard").addEventListener(
+      "click",
+      () => loadTab("profile"),
+    );
+    document.getElementById("open-admin-reports").addEventListener(
+      "click",
+      () => runAction(openAdminReports),
+    );
+    document.getElementById("open-admin-bans").addEventListener(
+      "click",
+      () => runAction(openAdminBans),
+    );
+  }
+
   async function openAdminReports() {
     const result = await api("/api/admin/reports");
-    setNativeBackAction(() => loadTab("profile"));
+    setNativeBackAction(openAdminDashboard);
     main.innerHTML = `
       <button class="back-button" id="back-admin-reports" type="button">
         <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-back"></use></svg>
@@ -1173,7 +1213,7 @@
       </section>`;
     document.getElementById("back-admin-reports").addEventListener(
       "click",
-      () => loadTab("profile"),
+      openAdminDashboard,
     );
     document.getElementById("open-admin-bans").addEventListener(
       "click",
@@ -1197,7 +1237,7 @@
 
   async function openAdminBans() {
     const result = await api("/api/admin/bans");
-    setNativeBackAction(() => loadTab("profile"));
+    setNativeBackAction(openAdminDashboard);
     main.innerHTML = `
       <button class="back-button" id="back-admin-bans" type="button">
         <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-back"></use></svg>
@@ -1229,7 +1269,7 @@
       </section>`;
     document.getElementById("back-admin-bans").addEventListener(
       "click",
-      () => loadTab("profile"),
+      openAdminDashboard,
     );
     document.getElementById("open-admin-reports").addEventListener(
       "click",
@@ -2088,19 +2128,11 @@
       </section>
       ${profile.is_admin ? `
         <section class="profile-settings-card" aria-label="Администрирование">
-          <button class="profile-setting-row" data-profile-setting="admin-reports">
+          <button class="profile-setting-row" data-profile-setting="admin">
             <span class="setting-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-shield"></use></svg></span>
             <span class="setting-copy">
-              <strong>Жалобы</strong>
-              <small>Жалобы пользователей</small>
-            </span>
-            <span class="setting-chevron">›</span>
-          </button>
-          <button class="profile-setting-row" data-profile-setting="admin-bans">
-            <span class="setting-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-shield"></use></svg></span>
-            <span class="setting-copy">
-              <strong>Блокировки</strong>
-              <small>Заблокированные пользователи</small>
+              <strong>Администрирование</strong>
+              <small>Жалобы и блокировки пользователей</small>
             </span>
             <span class="setting-chevron">›</span>
           </button>
@@ -2144,8 +2176,7 @@
       button.addEventListener("click", () => {
         const action = button.dataset.profileSetting;
         if (action === "settings") openProfileSettings("menu");
-        else if (action === "admin-reports") runAction(openAdminReports);
-        else if (action === "admin-bans") runAction(openAdminBans);
+        else if (action === "admin") openAdminDashboard();
         else if (action === "pause") runAction(toggleProfileStatus);
         else if (action === "home-screen") runAction(addHomeScreenShortcut);
         else if (action === "delete") runAction(deleteProfile);
