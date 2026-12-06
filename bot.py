@@ -66,11 +66,19 @@ if not BOT_TOKEN:
     raise ValueError(
         "Не найден BOT_TOKEN в файле .env"
     )
-BOT_ADMIN_ID = os.getenv("BOT_ADMIN_ID")
+_bot_admin_ids = os.getenv("BOT_ADMIN_ID", "").strip()
+_bot_admin_id_values = _bot_admin_ids.split(",") if _bot_admin_ids else []
 try:
-    BOT_ADMIN_ID = int(BOT_ADMIN_ID) if BOT_ADMIN_ID else None
+    if any(not admin_id.strip() for admin_id in _bot_admin_id_values):
+        raise ValueError
+    BOT_ADMIN_IDS = {
+        int(admin_id.strip())
+        for admin_id in _bot_admin_id_values
+    }
 except ValueError:
-    raise ValueError("BOT_ADMIN_ID должен быть числом в файле .env")
+    raise ValueError(
+        "BOT_ADMIN_ID должен содержать один или несколько числовых ID через запятую"
+    )
 MINI_APP_URL = os.getenv("MINI_APP_URL", "").strip()
 if MINI_APP_URL:
     mini_app_address = urlsplit(MINI_APP_URL)
@@ -92,7 +100,7 @@ class UserBanMiddleware(BaseMiddleware):
     async def __call__(self, handler, event, data):
         telegram_event = getattr(event, "event", event)
         sender = getattr(telegram_event, "from_user", None)
-        if sender and sender.id != BOT_ADMIN_ID:
+        if sender and sender.id not in BOT_ADMIN_IDS:
             ban = get_user_ban(sender.id)
             if ban:
                 reason = f"\nПричина: {ban['reason']}" if ban["reason"] else ""
@@ -1402,7 +1410,7 @@ async def report_profile(callback: CallbackQuery):
     if is_report_notified(reporter_id, reported_id):
         await callback.answer("Ты уже отправлял жалобу на эту анкету.")
         return
-    if not BOT_ADMIN_ID:
+    if not BOT_ADMIN_IDS:
         logging.error("BOT_ADMIN_ID is not configured; report stored without notification")
         await callback.answer("Жалоба сохранена, но администратор не настроен.")
         return
@@ -1411,10 +1419,17 @@ async def report_profile(callback: CallbackQuery):
         f"Отправитель ID {reporter['telegram_id']}: {reporter['name'][:100]}\n"
         f"Анкета ID {reported['telegram_id']}: {reported['name'][:100]}"
     )
-    try:
-        await bot.send_message(BOT_ADMIN_ID, report_text)
-    except TelegramAPIError:
-        logging.exception("Failed to notify admin about a user report")
+    failed_admin_ids = []
+    for admin_id in sorted(BOT_ADMIN_IDS):
+        try:
+            await bot.send_message(admin_id, report_text)
+        except TelegramAPIError:
+            logging.exception(
+                "Failed to notify admin %s about a user report",
+                admin_id,
+            )
+            failed_admin_ids.append(admin_id)
+    if failed_admin_ids:
         await callback.answer("Жалоба сохранена, но уведомить администратора не удалось.")
         return
     mark_report_notified(reporter_id, reported_id)
@@ -2296,7 +2311,7 @@ async def main():
                 web_app=WebAppInfo(url=MINI_APP_URL),
             )
         )
-    web_runner = await start_miniapp_server(bot, BOT_TOKEN, BOT_ADMIN_ID)
+    web_runner = await start_miniapp_server(bot, BOT_TOKEN, BOT_ADMIN_IDS)
     logging.info("Bot and Telegram Mini App are starting")
     try:
         await dp.start_polling(

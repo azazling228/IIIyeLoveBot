@@ -144,17 +144,25 @@ def validate_init_data(init_data, bot_token, now=None):
     return telegram_user
 
 
-def _quiz_title_for_user(user_id, rating, admin_id, show_title=None):
+def _normalize_admin_ids(admin_ids):
+    if admin_ids is None:
+        return frozenset()
+    if isinstance(admin_ids, int):
+        return frozenset({admin_ids})
+    return frozenset(admin_ids)
+
+
+def _quiz_title_for_user(user_id, rating, admin_ids, show_title=None):
     if show_title is None:
         show_title = rating.get("show_title", True) if rating else True
     if not show_title:
         return None
-    if user_id == admin_id:
+    if user_id in _normalize_admin_ids(admin_ids):
         return "Лега"
     return quiz_title(rating["percent"])["name"] if rating else None
 
 
-def _profile_payload(profile, admin_id=None):
+def _profile_payload(profile, admin_ids=None):
     rating = get_quiz_rating(profile["telegram_id"])
     photo_ids = get_profile_photo_ids(profile)
     return {
@@ -173,13 +181,13 @@ def _profile_payload(profile, admin_id=None):
         "quiz_title": _quiz_title_for_user(
             profile["telegram_id"],
             rating,
-            admin_id,
+            admin_ids,
             bool(profile["quiz_show_title"]),
         ),
     }
 
 
-def _chat_payload(chat, admin_id=None):
+def _chat_payload(chat, admin_ids=None):
     rating = get_quiz_rating(chat["other_user_id"])
     return {
         "id": chat["other_user_id"],
@@ -196,7 +204,7 @@ def _chat_payload(chat, admin_id=None):
         "quiz_title": _quiz_title_for_user(
             chat["other_user_id"],
             rating,
-            admin_id,
+            admin_ids,
             bool(chat["quiz_show_title"]),
         ),
     }
@@ -303,6 +311,8 @@ async def _reverse_geocode_city(latitude, longitude):
 
 
 def create_miniapp_app(bot, bot_token, admin_id=None):
+    admin_ids = _normalize_admin_ids(admin_id)
+
     @web.middleware
     async def telegram_auth_middleware(request, handler):
         if request.path in {
@@ -434,14 +444,14 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
         quiz_status = quiz_account_status(
             user["telegram_id"],
             _current_quiz_month(),
-            is_admin=user["telegram_id"] == admin_id,
+            is_admin=user["telegram_id"] in admin_ids,
         )
         best_result = get_quiz_best_result(user["telegram_id"])
         rating = get_quiz_rating(user["telegram_id"])
         return web.json_response(
             {
-                **_profile_payload(user, admin_id),
-                "is_admin": user["telegram_id"] == admin_id,
+                **_profile_payload(user, admin_ids),
+                "is_admin": user["telegram_id"] in admin_ids,
                 "search_gender": user["search_gender"],
                 "search_age_min": user["search_age_min"],
                 "search_age_max": user["search_age_max"],
@@ -458,7 +468,7 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
                 "quiz_title": _quiz_title_for_user(
                     user["telegram_id"],
                     rating,
-                    admin_id,
+                    admin_ids,
                     quiz_status["show_title"],
                 ),
                 "quiz_unlimited_attempts": quiz_status["unlimited_attempts"],
@@ -605,7 +615,7 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
         if not delete_feed_post(
             post_id,
             user_id,
-            is_admin=user_id == admin_id,
+            is_admin=user_id in admin_ids,
         ):
             return _json_error("Post not found.", 404)
         return web.json_response({"deleted": True})
@@ -619,7 +629,7 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
         if not delete_feed_comment(
             comment_id,
             user_id,
-            is_admin=user_id == admin_id,
+            is_admin=user_id in admin_ids,
         ):
             return _json_error("Comment not found.", 404)
         return web.json_response({"deleted": True})
@@ -632,7 +642,7 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
         account = quiz_account_status(
             user_id,
             _current_quiz_month(),
-            is_admin=user_id == admin_id,
+            is_admin=user_id in admin_ids,
         )
         best = get_quiz_best_result(user_id)
         rating = get_quiz_rating(user_id)
@@ -645,7 +655,7 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
                 "title": _quiz_title_for_user(
                     user_id,
                     rating,
-                    admin_id,
+                    admin_ids,
                     account["show_title"],
                 ),
                 "has_result": best is not None,
@@ -679,7 +689,7 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             session_id,
             json.dumps(questions, ensure_ascii=False),
             _current_quiz_month(),
-            is_admin=user_id == admin_id,
+            is_admin=user_id in admin_ids,
         )
         if attempts_remaining is None:
             return _json_error("Profile not found.", 404)
@@ -772,12 +782,12 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
                 "title": _quiz_title_for_user(
                     user_id,
                     {"percent": round(100 * score / len(questions))},
-                    admin_id,
+                    admin_ids,
                 ),
                 "best_title": _quiz_title_for_user(
                     user_id,
                     {"percent": best_percent},
-                    admin_id,
+                    admin_ids,
                 ),
             }
         )
@@ -788,7 +798,7 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             return _json_error("Gender must be all, male or female.", 400)
         entries = get_quiz_leaderboard(
             None if gender == "all" else gender,
-            excluded_user_id=admin_id,
+            excluded_user_id=admin_ids,
         )
         return web.json_response(
             {
@@ -868,7 +878,7 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             description.strip(),
         ):
             return _json_error("Profile not found.", 404)
-        return web.json_response(_profile_payload(get_user(user_id), admin_id))
+        return web.json_response(_profile_payload(get_user(user_id), admin_ids))
 
     async def update_search(request):
         user_id = request["telegram_id"]
@@ -1019,7 +1029,7 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
         if not profile:
             return web.json_response({"profile": None})
         add_view(user["telegram_id"], profile["telegram_id"])
-        return web.json_response({"profile": _profile_payload(profile, admin_id)})
+        return web.json_response({"profile": _profile_payload(profile, admin_ids)})
 
     async def profile_photo(request):
         try:
@@ -1034,9 +1044,9 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             not profile
             or photo_index < 0
             or photo_index >= len(photo_ids)
-            or (user_id != admin_id and is_blocked(user_id, profile_id))
+            or (user_id not in admin_ids and is_blocked(user_id, profile_id))
             or (
-                user_id != admin_id
+                user_id not in admin_ids
                 and profile_id != user_id
                 and not has_viewed(user_id, profile_id)
                 and not get_match(user_id, profile_id)
@@ -1069,14 +1079,14 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
         if (
             not profile
             or profile_id == user_id
-            or (user_id != admin_id and is_blocked(user_id, profile_id))
+            or (user_id not in admin_ids and is_blocked(user_id, profile_id))
         ):
             return _json_error("Profile not found.", 404)
         add_view(user_id, profile_id)
-        return web.json_response({"profile": _profile_payload(profile, admin_id)})
+        return web.json_response({"profile": _profile_payload(profile, admin_ids)})
 
     async def admin_reports(request):
-        if request["telegram_id"] != admin_id:
+        if request["telegram_id"] not in admin_ids:
             return _json_error("Admin access required.", 403)
         return web.json_response(
             {"reports": [dict(report) for report in get_reports()]}
@@ -1120,20 +1130,27 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             report_created = add_report(user_id, profile_id, reason)
             if not report_created or is_report_notified(user_id, profile_id):
                 return web.json_response({"reported": True, "already_reported": True})
-            if admin_id:
-                try:
-                    reporter = get_user(user_id)
-                    reported = get_user(profile_id)
-                    await bot.send_message(
-                        admin_id,
-                        "⚠️ Жалоба на анкету\n\n"
-                        f"Отправитель ID {user_id}: {reporter['name'][:100]}\n"
-                        f"Анкета ID {profile_id}: {reported['name'][:100]}\n"
-                        f"Причина: {reason}",
-                    )
+            if admin_ids:
+                reporter = get_user(user_id)
+                reported = get_user(profile_id)
+                notification_sent = True
+                for admin_id in sorted(admin_ids):
+                    try:
+                        await bot.send_message(
+                            admin_id,
+                            "⚠️ Жалоба на анкету\n\n"
+                            f"Отправитель ID {user_id}: {reporter['name'][:100]}\n"
+                            f"Анкета ID {profile_id}: {reported['name'][:100]}\n"
+                            f"Причина: {reason}",
+                        )
+                    except TelegramAPIError:
+                        logging.exception(
+                            "Failed to notify admin %s about Mini App report",
+                            admin_id,
+                        )
+                        notification_sent = False
+                if notification_sent:
                     mark_report_notified(user_id, profile_id)
-                except TelegramAPIError:
-                    logging.exception("Failed to notify admin about Mini App report")
             return web.json_response({"reported": True})
         return _json_error("Unknown profile action.", 404)
 
@@ -1187,7 +1204,7 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             {
                 "profiles": [
                     {
-                        **_profile_payload(profile, admin_id),
+                        **_profile_payload(profile, admin_ids),
                         "like_message": profile["like_message"] or "",
                     }
                     for profile in get_incoming_likes(user_id)
@@ -1236,7 +1253,7 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
         return web.json_response(
             {
                 "chats": [
-                    _chat_payload(chat, admin_id)
+                    _chat_payload(chat, admin_ids)
                     for chat in get_matches(user_id, include_last_message=True)
                 ]
             }
@@ -1250,7 +1267,7 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             {
                 "matches": [
                     {
-                        **_chat_payload(match, admin_id),
+                        **_chat_payload(match, admin_ids),
                         "matched_at": match["created_at"],
                     }
                     for match in get_matches(
@@ -1298,7 +1315,7 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
         mark_messages_read(match["id"], user_id)
         return web.json_response(
             {
-                "partner": _profile_payload(get_user(partner_id), admin_id),
+                "partner": _profile_payload(get_user(partner_id), admin_ids),
                 "messages": [
                     {
                         "id": item["id"],

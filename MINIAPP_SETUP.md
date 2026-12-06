@@ -74,8 +74,10 @@ database records and associated matches and messages; it cannot remove messages
 already delivered to Telegram chat histories. The public `/legal` page contains
 the service rules and privacy information. Notification preferences are
 respected by both the Mini App and bot notification handlers.
-The Mini App exposes the Reports section only to the Telegram ID configured as
-`BOT_ADMIN_ID`; each report links to both the reporter and the reported profile.
+The Mini App exposes the Reports section to the Telegram IDs configured in
+`BOT_ADMIN_ID`. Set one ID or separate multiple IDs with commas, for example
+`BOT_ADMIN_ID=123456789,987654321`; each report links to both the reporter and
+the reported profile.
 Profile reports collect a preset reason or a custom explanation and show it in
 the admin report list.
 Both chat interfaces support text, photo, and audio messages. Mini App

@@ -2124,9 +2124,15 @@ def get_quiz_leaderboard(gender=None, excluded_user_id=None):
         if gender in {"male", "female"}:
             conditions.append("users.gender = ?")
             parameters.append(gender)
-        if excluded_user_id is not None:
-            conditions.append("users.telegram_id != ?")
-            parameters.append(excluded_user_id)
+        excluded_user_ids = (
+            (excluded_user_id,)
+            if isinstance(excluded_user_id, int)
+            else tuple(excluded_user_id or ())
+        )
+        if excluded_user_ids:
+            placeholders = ", ".join("?" for _ in excluded_user_ids)
+            conditions.append(f"users.telegram_id NOT IN ({placeholders})")
+            parameters.extend(excluded_user_ids)
         if conditions:
             query += " WHERE " + " AND ".join(conditions)
         query += " ORDER BY best_results.percent DESC, best_results.score DESC, users.name COLLATE NOCASE"
