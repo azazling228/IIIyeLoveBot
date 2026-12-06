@@ -5344,7 +5344,7 @@ button.feed-author-name {
   line-height: 0;
 }
 
-:root[data-style="classic"] .admin-entry-list {
+:root[data-style="classic"] .profile-entry-list {
   gap: 12px;
   padding: 0;
   border: 0;
@@ -5353,11 +5353,26 @@ button.feed-author-name {
   box-shadow: none;
 }
 
-:root[data-style="classic"] .profile-settings-card > .admin-entry-row {
+:root[data-style="classic"] .profile-settings-card > .profile-card-action {
+  position: relative;
   min-height: 72px;
   padding: 12px 14px;
   border: 1px solid var(--line);
   border-radius: 20px;
   background: var(--paper);
   box-shadow: var(--shadow);
+  transition: transform .18s ease, box-shadow .2s ease, border-color .2s ease;
+}
+
+:root[data-style="classic"] .profile-settings-card > .profile-card-action:hover,
+:root[data-style="classic"] .profile-settings-card > .profile-card-action:focus-visible {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--rose) 42%, var(--line));
+  box-shadow:
+    0 0 10px color-mix(in srgb, var(--rose) 48%, transparent),
+    0 0 22px color-mix(in srgb, var(--rose) 24%, transparent);
+}
+
+:root[data-style="classic"] .profile-settings-card > .profile-card-action:active {
+  transform: translateY(2px) scale(.99);
 }

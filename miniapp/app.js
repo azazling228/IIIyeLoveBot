@@ -1137,8 +1137,8 @@
         Назад
       </button>
       <h1 class="page-heading">Администрирование</h1>
-      <section class="profile-settings-card admin-entry-list" aria-label="Разделы администрирования">
-        <button class="profile-setting-row admin-entry-row" id="open-admin-reports" type="button">
+      <section class="profile-settings-card profile-entry-list" aria-label="Разделы администрирования">
+        <button class="profile-setting-row profile-card-action" id="open-admin-reports" type="button">
           <span class="setting-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-alert"></use></svg></span>
           <span class="setting-copy">
             <strong>Жалобы</strong>
@@ -1146,7 +1146,7 @@
           </span>
           <span class="setting-chevron">›</span>
         </button>
-        <button class="profile-setting-row admin-entry-row" id="open-admin-bans" type="button">
+        <button class="profile-setting-row profile-card-action" id="open-admin-bans" type="button">
           <span class="setting-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-shield"></use></svg></span>
           <span class="setting-copy">
             <strong>Блокировки</strong>
@@ -2083,8 +2083,8 @@
           : ""}
       </section>`);
     main.insertAdjacentHTML("beforeend", `
-      <section class="profile-settings-card quiz-profile-link-card">
-        <button class="profile-setting-row" id="open-profile-quiz" type="button">
+      <section class="profile-settings-card profile-entry-list quiz-profile-link-card">
+        <button class="profile-setting-row profile-card-action" id="open-profile-quiz" type="button">
           <span class="setting-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-quiz"></use></svg></span>
           <span class="setting-copy">
             <strong>Тест и таблица лидеров</strong>
@@ -2100,8 +2100,8 @@
       () => runAction(loadQuiz),
     );
     main.insertAdjacentHTML("beforeend", `
-      <section class="profile-settings-card" aria-label="Настройки профиля">
-        <button class="profile-setting-row" data-profile-setting="settings">
+      <section class="profile-settings-card profile-entry-list" aria-label="Настройки профиля">
+        <button class="profile-setting-row profile-card-action" data-profile-setting="settings">
           <span class="setting-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-settings"></use></svg></span>
           <span class="setting-copy">
             <strong>Настройки</strong>
@@ -2111,8 +2111,8 @@
         </button>
       </section>
       ${profile.is_admin ? `
-        <section class="profile-settings-card admin-entry-list" aria-label="Администрирование">
-          <button class="profile-setting-row admin-entry-row" data-profile-setting="admin">
+        <section class="profile-settings-card profile-entry-list" aria-label="Администрирование">
+          <button class="profile-setting-row profile-card-action" data-profile-setting="admin">
             <span class="setting-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-shield"></use></svg></span>
             <span class="setting-copy">
               <strong>Администрирование</strong>
