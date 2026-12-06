@@ -1,6 +1,7 @@
 import os
 import json
 import sqlite3
+from datetime import datetime, timedelta, timezone
 
 os.makedirs("/app/data", exist_ok=True)
 DATABASE_NAME = "/app/data/dating.db"
@@ -441,6 +442,69 @@ def get_user_ban(telegram_id):
             """,
             (telegram_id,),
         ).fetchone()
+    finally:
+        connection.close()
+
+
+def create_user_ban(telegram_id, banned_by, reason="", duration_seconds=None):
+    expires_at = None
+    if duration_seconds is not None:
+        expires_at = (
+            datetime.now(timezone.utc) + timedelta(seconds=duration_seconds)
+        ).strftime("%Y-%m-%d %H:%M:%S")
+
+    connection = get_connection()
+    try:
+        connection.execute(
+            """
+            INSERT INTO user_bans (telegram_id, banned_by, reason, expires_at)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT(telegram_id) DO UPDATE SET
+                banned_by = excluded.banned_by,
+                reason = excluded.reason,
+                expires_at = excluded.expires_at,
+                created_at = CURRENT_TIMESTAMP
+            """,
+            (telegram_id, banned_by, reason, expires_at),
+        )
+        connection.commit()
+        return get_user_ban(telegram_id)
+    finally:
+        connection.close()
+
+
+def get_active_user_bans():
+    connection = get_connection()
+    try:
+        return connection.execute(
+            """
+            SELECT
+                user_bans.telegram_id,
+                users.name AS user_name,
+                user_bans.banned_by,
+                user_bans.reason,
+                user_bans.expires_at,
+                user_bans.created_at
+            FROM user_bans
+            LEFT JOIN users ON users.telegram_id = user_bans.telegram_id
+            WHERE user_bans.expires_at IS NULL
+               OR datetime(user_bans.expires_at) > CURRENT_TIMESTAMP
+            ORDER BY user_bans.created_at DESC, user_bans.telegram_id
+            """
+        ).fetchall()
+    finally:
+        connection.close()
+
+
+def remove_user_ban(telegram_id):
+    connection = get_connection()
+    try:
+        cursor = connection.execute(
+            "DELETE FROM user_bans WHERE telegram_id = ?",
+            (telegram_id,),
+        )
+        connection.commit()
+        return cursor.rowcount > 0
     finally:
         connection.close()
 

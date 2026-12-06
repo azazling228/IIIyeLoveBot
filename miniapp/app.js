@@ -1080,7 +1080,9 @@
           </button>
           <button class="secondary-button" id="block-public-profile" type="button">
             <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-shield"></use></svg>
-            Заблокировать
+            ${state.me?.is_admin && !profile.is_admin
+              ? "Заблокировать пользователя"
+              : "Заблокировать"}
           </button>
           <button class="secondary-button" id="report-public-profile" type="button">
             <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-alert"></use></svg>
@@ -1104,7 +1106,9 @@
     );
     document.getElementById("block-public-profile").addEventListener(
       "click",
-      () => runAction(() => blockPublicProfile(profile.id)),
+      () => state.me?.is_admin && !profile.is_admin
+        ? runAction(() => openAdminBanDialog(profile.id, profile.name, returnTo))
+        : runAction(() => blockPublicProfile(profile.id)),
     );
     document.getElementById("report-public-profile").addEventListener(
       "click",
@@ -1133,6 +1137,10 @@
         <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-back"></use></svg>
         Назад
       </button>
+      <nav class="admin-section-tabs" aria-label="Разделы админки">
+        <button class="secondary-button" type="button" aria-current="page">Жалобы</button>
+        <button class="secondary-button" id="open-admin-bans" type="button">Заблокированные</button>
+      </nav>
       <h1 class="page-heading">Жалобы</h1>
       <section class="admin-report-list" aria-label="Список жалоб">
         ${result.reports.length ? result.reports.map((report) => `
@@ -1148,6 +1156,15 @@
               data-admin-profile="${report.reported_id}">
               <strong>Ответчик:</strong> ${escapeHtml(report.reported_name || "Удалённый пользователь")}
             </button>
+            ${report.is_admin
+              ? `<p class="admin-report-status">Это администратор.</p>`
+              : report.is_banned
+                ? `<p class="admin-report-status">Пользователь заблокирован.</p>`
+                : `<button class="secondary-button admin-ban-button" type="button"
+                    data-admin-ban="${report.reported_id}"
+                    data-admin-ban-name="${escapeHtml(report.reported_name || "")}">
+                    Заблокировать ответчика
+                  </button>`}
           </article>`).join("") : `
           <div class="empty-state">
             <h2>Жалоб пока нет</h2>
@@ -1158,11 +1175,150 @@
       "click",
       () => loadTab("profile"),
     );
+    document.getElementById("open-admin-bans").addEventListener(
+      "click",
+      () => runAction(openAdminBans),
+    );
     main.querySelectorAll("[data-admin-profile]").forEach((button) => {
       button.addEventListener("click", () => runAction(() =>
         openPublicProfile(Number(button.dataset.adminProfile), openAdminReports),
       ));
     });
+    main.querySelectorAll("[data-admin-ban]").forEach((button) => {
+      button.addEventListener("click", () => runAction(() =>
+        openAdminBanDialog(
+          Number(button.dataset.adminBan),
+          button.dataset.adminBanName,
+          openAdminReports,
+        ),
+      ));
+    });
+  }
+
+  async function openAdminBans() {
+    const result = await api("/api/admin/bans");
+    setNativeBackAction(() => loadTab("profile"));
+    main.innerHTML = `
+      <button class="back-button" id="back-admin-bans" type="button">
+        <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-back"></use></svg>
+        Назад
+      </button>
+      <nav class="admin-section-tabs" aria-label="Разделы админки">
+        <button class="secondary-button" id="open-admin-reports" type="button">Жалобы</button>
+        <button class="secondary-button" type="button" aria-current="page">Заблокированные</button>
+      </nav>
+      <h1 class="page-heading">Заблокированные пользователи</h1>
+      <section class="admin-report-list" aria-label="Список блокировок">
+        ${result.bans.length ? result.bans.map((ban) => `
+          <article class="admin-report-card admin-ban-card">
+            <h2>${escapeHtml(ban.user_name || "Пользователь")}</h2>
+            <p class="admin-report-reason"><strong>ID:</strong> ${ban.telegram_id}</p>
+            <p class="admin-report-reason"><strong>Срок:</strong>
+              ${ban.expires_at ? formatFeedDate(ban.expires_at) : "Навсегда"}</p>
+            <p class="admin-report-reason"><strong>Причина:</strong>
+              ${escapeHtml(ban.reason || "Не указана")}</p>
+            <button class="secondary-button admin-unban-button" type="button"
+              data-admin-unban="${ban.telegram_id}">
+              Снять блокировку
+            </button>
+          </article>`).join("") : `
+          <div class="empty-state">
+            <h2>Активных блокировок нет</h2>
+            <p>Заблокированные пользователи появятся здесь.</p>
+          </div>`}
+      </section>`;
+    document.getElementById("back-admin-bans").addEventListener(
+      "click",
+      () => loadTab("profile"),
+    );
+    document.getElementById("open-admin-reports").addEventListener(
+      "click",
+      () => runAction(openAdminReports),
+    );
+    main.querySelectorAll("[data-admin-unban]").forEach((button) => {
+      button.addEventListener("click", () => runAction(() =>
+        removeAdminBan(Number(button.dataset.adminUnban)),
+      ));
+    });
+  }
+
+  async function openAdminBanDialog(userId, userName, returnTo) {
+    const banSettings = await openAdminBanComposer(userName);
+    if (!banSettings) return;
+    await api(`/api/admin/bans/${userId}`, {
+      method: "POST",
+      body: JSON.stringify(banSettings),
+    });
+    showToast("Пользователь заблокирован");
+    await returnTo();
+  }
+
+  function openAdminBanComposer(userName) {
+    const layer = document.createElement("div");
+    layer.className = "settings-backdrop";
+    layer.innerHTML = `
+      <section class="search-settings-sheet report-sheet admin-ban-sheet"
+        role="dialog" aria-modal="true" aria-labelledby="admin-ban-title">
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <div class="sheet-heading">
+          <h2 id="admin-ban-title">Блокировка пользователя</h2>
+          <button class="icon-button close-settings" type="button"
+            aria-label="Закрыть">
+            <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-close"></use></svg>
+          </button>
+        </div>
+        <p class="admin-ban-target">${escapeHtml(userName || "Пользователь")}</p>
+        <form class="preferences-form" id="admin-ban-form">
+          <label class="field-label" for="admin-ban-duration">Срок блокировки</label>
+          <select class="chat-input" id="admin-ban-duration" required>
+            <option value="hour">1 час</option>
+            <option value="day">1 день</option>
+            <option value="three-days">3 дня</option>
+            <option value="week">Неделя</option>
+            <option value="month">Месяц</option>
+            <option value="forever">Навсегда</option>
+          </select>
+          <label class="field-label" for="admin-ban-reason">Причина (необязательно)</label>
+          <textarea class="chat-input" id="admin-ban-reason" maxlength="500"
+            placeholder="Причину увидит пользователь"></textarea>
+          <div class="report-form-actions">
+            <button class="secondary-button" type="button" data-admin-ban-cancel>
+              Отмена
+            </button>
+            <button class="primary-button" type="submit">Заблокировать</button>
+          </div>
+        </form>
+      </section>`;
+    document.body.append(layer);
+    return new Promise((resolve) => {
+      let settled = false;
+      const close = (settings = null) => {
+        if (settled) return;
+        settled = true;
+        layer.remove();
+        resolve(settings);
+      };
+      layer.querySelector(".close-settings").addEventListener("click", () => close());
+      layer.querySelector("[data-admin-ban-cancel]").addEventListener("click", () => close());
+      layer.addEventListener("click", (event) => {
+        if (event.target === layer) close();
+      });
+      layer.querySelector("#admin-ban-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        close({
+          duration: layer.querySelector("#admin-ban-duration").value,
+          reason: layer.querySelector("#admin-ban-reason").value.trim(),
+        });
+      });
+      layer.querySelector("#admin-ban-duration").focus();
+    });
+  }
+
+  async function removeAdminBan(userId) {
+    if (!await confirmAction("Снять блокировку с пользователя?")) return;
+    await api(`/api/admin/bans/${userId}`, { method: "DELETE" });
+    showToast("Блокировка снята");
+    await openAdminBans();
   }
 
   async function blockPublicProfile(profileId) {
@@ -1935,8 +2091,16 @@
           <button class="profile-setting-row" data-profile-setting="admin-reports">
             <span class="setting-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-shield"></use></svg></span>
             <span class="setting-copy">
-              <strong>Админ-раздел</strong>
+              <strong>Жалобы</strong>
               <small>Жалобы пользователей</small>
+            </span>
+            <span class="setting-chevron">›</span>
+          </button>
+          <button class="profile-setting-row" data-profile-setting="admin-bans">
+            <span class="setting-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-shield"></use></svg></span>
+            <span class="setting-copy">
+              <strong>Блокировки</strong>
+              <small>Заблокированные пользователи</small>
             </span>
             <span class="setting-chevron">›</span>
           </button>
@@ -1981,6 +2145,7 @@
         const action = button.dataset.profileSetting;
         if (action === "settings") openProfileSettings("menu");
         else if (action === "admin-reports") runAction(openAdminReports);
+        else if (action === "admin-bans") runAction(openAdminBans);
         else if (action === "pause") runAction(toggleProfileStatus);
         else if (action === "home-screen") runAction(addHomeScreenShortcut);
         else if (action === "delete") runAction(deleteProfile);

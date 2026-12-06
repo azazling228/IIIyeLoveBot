@@ -3832,6 +3832,7 @@ button.feed-author-name {
 :root[data-style="neon"] .profile-settings-sheet,
 :root[data-style="neon"] .feed-composer,
 :root[data-style="neon"] .feed-post,
+:root[data-style="neon"] .admin-report-card,
 :root[data-style="neon"] .feed-empty {
   border-radius: 18px;
   background: var(--surface);
@@ -4345,6 +4346,26 @@ button.feed-author-name {
   gap: 12px;
 }
 
+.admin-section-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.admin-section-tabs button {
+  min-width: 0;
+  line-height: 1.2;
+  padding: 10px 8px;
+  white-space: normal;
+}
+
+.admin-section-tabs button[aria-current="page"] {
+  border-color: var(--rose);
+  color: var(--rose);
+  background: color-mix(in srgb, var(--surface) 72%, var(--paper));
+}
+
 .admin-report-card {
   display: grid;
   gap: 8px;
@@ -4362,6 +4383,38 @@ button.feed-author-name {
 .admin-report-reason {
   margin: 0;
   overflow-wrap: anywhere;
+}
+
+.admin-report-status {
+  margin: 0;
+  color: var(--muted);
+}
+
+.admin-ban-card h2 {
+  margin: 0;
+  font-size: 1.1rem;
+  overflow-wrap: anywhere;
+}
+
+.admin-ban-target {
+  margin: 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.admin-ban-sheet textarea {
+  min-height: 84px;
+  resize: vertical;
+}
+
+.report-form-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.report-form-actions button {
+  min-width: 0;
 }
 
 .admin-report-profile {

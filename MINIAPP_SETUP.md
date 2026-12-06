@@ -79,7 +79,10 @@ The Mini App exposes the Reports section to the Telegram IDs configured in
 `BOT_ADMIN_ID=123456789,987654321`; each report links to both the reporter and
 the reported profile.
 Profile reports collect a preset reason or a custom explanation and show it in
-the admin report list.
+the admin report list. Admins can apply a timed or permanent ban, optionally
+include a reason shown to the user, review active bans, and remove a ban from
+the Mini App. Ban durations are one hour, one day, three days, one week, one
+month, or permanent.
 Both chat interfaces support text, photo, and audio messages. Mini App
 attachments up to 20 MB are stored with the shared message history; Telegram
 media sent directly in the bot is referenced by its Telegram file ID. Incoming

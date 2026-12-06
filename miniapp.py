@@ -37,6 +37,8 @@ from database import (
     get_messages,
     get_next_profile,
     get_user,
+    get_user_ban,
+    get_active_user_bans,
     get_profile_photo_ids,
     get_feed_posts,
     get_reports,
@@ -63,6 +65,8 @@ from database import (
     mark_messages_read,
     delete_match,
     delete_user,
+    create_user_ban,
+    remove_user_ban,
     remove_like,
     reset_views,
     update_profile_active,
@@ -82,6 +86,15 @@ MAX_CHAT_MEDIA_SIZE = 20 * 1024 * 1024
 MAX_FEED_POST_LENGTH = 2000
 MAX_FEED_COMMENT_LENGTH = 1000
 MAX_REPORT_REASON_LENGTH = 500
+MAX_ADMIN_BAN_REASON_LENGTH = 500
+ADMIN_BAN_DURATIONS_SECONDS = {
+    "hour": 60 * 60,
+    "day": 24 * 60 * 60,
+    "three-days": 3 * 24 * 60 * 60,
+    "week": 7 * 24 * 60 * 60,
+    "month": 30 * 24 * 60 * 60,
+    "forever": None,
+}
 REPORT_REASON_LABELS = {
     "spam": "Спам или реклама",
     "harassment": "Оскорбления или травля",
@@ -338,6 +351,19 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             return _json_error("Telegram authorization expired. Reopen the app.", 401)
         request["telegram_user"] = telegram_user
         request["telegram_id"] = telegram_user["id"]
+        if request["telegram_id"] not in admin_ids:
+            ban = get_user_ban(request["telegram_id"])
+            if ban:
+                expiry = (
+                    f"до {ban['expires_at']} UTC"
+                    if ban["expires_at"]
+                    else "навсегда"
+                )
+                reason = f"\nПричина: {ban['reason']}" if ban["reason"] else ""
+                return _json_error(
+                    f"Доступ к приложению заблокирован {expiry}.{reason}",
+                    403,
+                )
         return await handler(request)
 
     app = web.Application(
@@ -1083,14 +1109,112 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
         ):
             return _json_error("Profile not found.", 404)
         add_view(user_id, profile_id)
-        return web.json_response({"profile": _profile_payload(profile, admin_ids)})
+        return web.json_response(
+            {
+                "profile": {
+                    **_profile_payload(profile, admin_ids),
+                    "is_admin": profile_id in admin_ids,
+                }
+            }
+        )
 
     async def admin_reports(request):
         if request["telegram_id"] not in admin_ids:
             return _json_error("Admin access required.", 403)
+        banned_ids = {
+            ban["telegram_id"] for ban in get_active_user_bans()
+        }
+        reports = [
+            {
+                **dict(report),
+                "is_banned": report["reported_id"] in banned_ids,
+                "is_admin": report["reported_id"] in admin_ids,
+            }
+            for report in get_reports()
+        ]
         return web.json_response(
-            {"reports": [dict(report) for report in get_reports()]}
+            {"reports": reports}
         )
+
+    async def admin_bans(request):
+        if request["telegram_id"] not in admin_ids:
+            return _json_error("Admin access required.", 403)
+        return web.json_response(
+            {"bans": [dict(ban) for ban in get_active_user_bans()]}
+        )
+
+    async def create_admin_ban(request):
+        admin_id = request["telegram_id"]
+        if admin_id not in admin_ids:
+            return _json_error("Admin access required.", 403)
+        try:
+            user_id = int(request.match_info["user_id"])
+        except ValueError:
+            return _json_error("User not found.", 404)
+        if user_id in admin_ids:
+            return _json_error("Администраторов нельзя блокировать.", 400)
+        user = get_user(user_id)
+        if not user:
+            return _json_error("User not found.", 404)
+        try:
+            payload = await request.json()
+        except (ValueError, json.JSONDecodeError):
+            return _json_error("Valid ban settings are required.", 400)
+        if not isinstance(payload, dict):
+            return _json_error("Valid ban settings are required.", 400)
+        duration = payload.get("duration")
+        reason = payload.get("reason", "")
+        if (
+            not isinstance(duration, str)
+            or duration not in ADMIN_BAN_DURATIONS_SECONDS
+            or not isinstance(reason, str)
+            or len(reason.strip()) > MAX_ADMIN_BAN_REASON_LENGTH
+        ):
+            return _json_error("Valid ban settings are required.", 400)
+
+        ban = create_user_ban(
+            user_id,
+            admin_id,
+            reason.strip(),
+            ADMIN_BAN_DURATIONS_SECONDS[duration],
+        )
+        expiry = (
+            f"до {ban['expires_at']} UTC"
+            if ban["expires_at"]
+            else "навсегда"
+        )
+        notice = f"🚫 Доступ к боту и приложению заблокирован {expiry}."
+        if ban["reason"]:
+            notice += f"\nПричина: {ban['reason']}"
+        try:
+            await bot.send_message(user_id, notice)
+        except TelegramAPIError:
+            logging.exception(
+                "Could not notify user %s about admin ban",
+                user_id,
+            )
+        return web.json_response({"banned": True})
+
+    async def remove_admin_ban(request):
+        if request["telegram_id"] not in admin_ids:
+            return _json_error("Admin access required.", 403)
+        try:
+            user_id = int(request.match_info["user_id"])
+        except ValueError:
+            return _json_error("User not found.", 404)
+        if not remove_user_ban(user_id):
+            return _json_error("Active ban not found.", 404)
+        try:
+            await bot.send_message(
+                user_id,
+                "✅ Блокировка снята. Доступ к боту и приложению восстановлен.",
+            )
+        except TelegramAPIError:
+            logging.exception(
+                "Could not notify user %s about removed admin ban",
+                user_id,
+            )
+        return web.json_response({"unbanned": True})
 
     async def profile_action(request):
         user_id = request["telegram_id"]
@@ -1584,6 +1708,9 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
     app.router.add_get("/healthz", health)
     app.router.add_get("/api/me", me)
     app.router.add_get("/api/admin/reports", admin_reports)
+    app.router.add_get("/api/admin/bans", admin_bans)
+    app.router.add_post("/api/admin/bans/{user_id}", create_admin_ban)
+    app.router.add_delete("/api/admin/bans/{user_id}", remove_admin_ban)
     app.router.add_get("/api/feed", feed)
     app.router.add_post("/api/feed/posts", create_feed_post_endpoint)
     app.router.add_get("/api/feed/posts/{post_id}/comments", feed_comments)
