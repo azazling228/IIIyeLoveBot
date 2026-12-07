@@ -4592,6 +4592,7 @@ button.feed-author-name {
 :root[data-style="classic"] .quiz-result-card > *,
 :root[data-style="classic"] .quiz-question-card > *,
 :root[data-style="classic"] .admin-report-card > *,
+:root[data-style="classic"] .person-row > *,
 :root[data-style="classic"] .discover-actions > *,
 :root[data-style="classic"] .compact-actions > *,
 :root[data-style="classic"] .public-profile-actions > * {
