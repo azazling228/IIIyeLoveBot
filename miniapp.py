@@ -351,6 +351,7 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             "/style.css",
             "/vintage-panel-frame.svg",
             "/vintage-wave-frame.svg",
+            "/vintage-chat-row-frame.svg",
             "/healthz",
             "/legal",
         } or request.path.startswith("/fonts/"):

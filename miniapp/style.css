@@ -475,12 +475,19 @@ button { color: inherit; }
 }
 .round-action:active { transform: scale(.94); }
 .round-action:disabled { opacity: .55; cursor: wait; }
-.content-list { display: grid; gap: 12px; }
+.content-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+}
 .person-row {
   display: flex;
   align-items: center;
   gap: 13px;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   padding: 12px;
   border: 1px solid var(--line);
   border-radius: 20px;
@@ -499,6 +506,12 @@ button { color: inherit; }
 }
 .person-copy { min-width: 0; flex: 1; }
 .person-name { display: block; font-size: 16px; font-weight: 750; }
+.person-row .person-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .person-preview {
   display: block;
   margin-top: 4px;
