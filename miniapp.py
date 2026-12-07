@@ -24,6 +24,7 @@ from database import (
     add_like,
     add_block,
     add_report,
+    dismiss_report,
     is_report_notified,
     mark_report_notified,
     add_message,
@@ -35,6 +36,10 @@ from database import (
     get_message,
     get_matches,
     get_messages,
+    ensure_system_welcome,
+    get_system_messages,
+    get_system_chat_summary,
+    mark_system_messages_read,
     get_next_profile,
     get_user,
     get_user_ban,
@@ -1168,6 +1173,18 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             {"reports": reports}
         )
 
+    async def dismiss_admin_report(request):
+        if request["telegram_id"] not in admin_ids:
+            return _json_error("Admin access required.", 403)
+        try:
+            report_id = int(request.match_info["report_id"])
+        except ValueError:
+            return _json_error("Report not found.", 404)
+        reporter_id = dismiss_report(report_id)
+        if reporter_id is None:
+            return _json_error("Pending report not found.", 404)
+        return web.json_response({"dismissed": True})
+
     async def admin_bans(request):
         if request["telegram_id"] not in admin_ids:
             return _json_error("Admin access required.", 403)
@@ -1406,12 +1423,43 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
         user_id = request["telegram_id"]
         if not get_user(user_id):
             return _json_error("Create a profile in the bot first.", 404)
+        ensure_system_welcome(user_id)
+        system_chat = get_system_chat_summary(user_id)
         return web.json_response(
             {
+                "system_chat": {
+                    "name": "ШУЕ Знакомства",
+                    "last_message": system_chat["last_message"],
+                    "unread_count": system_chat["unread_count"],
+                },
                 "chats": [
                     _chat_payload(chat, admin_ids)
                     for chat in get_matches(user_id, include_last_message=True)
                 ]
+            }
+        )
+
+    async def system_chat_messages(request):
+        user_id = request["telegram_id"]
+        if not get_user(user_id):
+            return _json_error("Create a profile in the bot first.", 404)
+        ensure_system_welcome(user_id)
+        messages = get_system_messages(user_id, limit=100)
+        mark_system_messages_read(user_id)
+        unread_count = sum(
+            chat["unread_count"] for chat in get_matches(user_id)
+        ) + get_system_chat_summary(user_id)["unread_count"]
+        return web.json_response(
+            {
+                "messages": [
+                    {
+                        "id": message["id"],
+                        "text": message["text"],
+                        "created_at": message["created_at"],
+                    }
+                    for message in messages
+                ],
+                "unread_count": unread_count,
             }
         )
 
@@ -1740,6 +1788,10 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
     app.router.add_get("/healthz", health)
     app.router.add_get("/api/me", me)
     app.router.add_get("/api/admin/reports", admin_reports)
+    app.router.add_post(
+        "/api/admin/reports/{report_id}/dismiss",
+        dismiss_admin_report,
+    )
     app.router.add_get("/api/admin/bans", admin_bans)
     app.router.add_post("/api/admin/bans/{user_id}", create_admin_ban)
     app.router.add_delete("/api/admin/bans/{user_id}", remove_admin_ban)
@@ -1781,6 +1833,7 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
     app.router.add_get("/api/likes", incoming_likes)
     app.router.add_post("/api/likes/respond", respond_to_like)
     app.router.add_get("/api/chats", chats)
+    app.router.add_get("/api/system-chat/messages", system_chat_messages)
     app.router.add_get("/api/matches", matches)
     app.router.add_delete(
         "/api/matches/{partner_id}",

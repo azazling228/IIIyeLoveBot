@@ -14,6 +14,7 @@
     profile: null,
     likes: [],
     partner: null,
+    systemChat: false,
     messages: [],
     poll: null,
     me: null,
@@ -1212,6 +1213,10 @@
                     data-admin-ban-name="${escapeHtml(report.reported_name || "")}">
                     Заблокировать ответчика
                   </button>`}
+            <button class="secondary-button admin-dismiss-report-button" type="button"
+              data-admin-dismiss-report="${report.id}">
+              Закрыть без блокировки
+            </button>
           </article>`).join("") : `
           <div class="empty-state">
             <h2>Жалоб пока нет</h2>
@@ -1236,6 +1241,21 @@
         ),
       ));
     });
+    main.querySelectorAll("[data-admin-dismiss-report]").forEach((button) => {
+      button.addEventListener("click", () => runAction(() =>
+        dismissAdminReport(Number(button.dataset.adminDismissReport)),
+      ));
+    });
+  }
+
+  async function dismissAdminReport(reportId) {
+    const confirmed = await confirmAction(
+      "Закрыть жалобу без блокировки? Истец получит уведомление в системном чате.",
+    );
+    if (!confirmed) return;
+    await api(`/api/admin/reports/${reportId}/dismiss`, { method: "POST" });
+    showToast("Жалоба закрыта, истец уведомлён");
+    await openAdminReports();
   }
 
   async function openAdminBans() {
@@ -1453,16 +1473,30 @@
   }
 
   async function loadChats() {
+    window.clearInterval(state.poll);
+    state.poll = null;
+    state.partner = null;
+    state.systemChat = false;
+    document.querySelector(".bottom-nav").classList.remove("hidden");
     setActiveTab("chats");
     const result = await api("/api/chats");
-    updateBadges(null, result.chats.reduce((total, chat) => total + chat.unread_count, 0));
-    if (!result.chats.length) {
-      renderEmpty("☏", "Здесь будут ваши чаты", "Когда вы понравитесь друг другу, переписка появится здесь.", "Начать знакомиться", discover);
-      return;
-    }
+    updateBadges(null, totalUnreadChats(result));
     main.innerHTML = `
       <h1 class="page-heading">Твои чаты</h1>
       <section class="content-list">
+        <div class="person-row system-chat-row" data-open-system-chat
+          role="button" tabindex="0" aria-label="Открыть системный чат">
+          <span class="avatar system-chat-avatar" aria-hidden="true">
+            <svg class="ui-icon" viewBox="0 0 32 32"><use href="#aero-heart"></use></svg>
+          </span>
+          <span class="person-copy">
+            <span class="person-name">${escapeHtml(result.system_chat.name)}</span>
+            <span class="person-preview">${escapeHtml(result.system_chat.last_message)}</span>
+          </span>
+          ${result.system_chat.unread_count
+            ? `<span class="unread">${result.system_chat.unread_count}</span>`
+            : ""}
+        </div>
         ${result.chats.map((chat) => `
           <div class="person-row" data-open-chat="${chat.id}" role="button" tabindex="0">
             ${chat.has_photo ? `<img class="avatar" data-photo-id="${chat.id}" alt="">` : `<span class="avatar"></span>`}
@@ -1476,6 +1510,13 @@
             ${chat.unread_count ? `<span class="unread">${chat.unread_count}</span>` : ""}
           </div>`).join("")}
       </section>`;
+    const systemChatRow = main.querySelector("[data-open-system-chat]");
+    systemChatRow.addEventListener("click", () => runAction(openSystemChat));
+    systemChatRow.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      runAction(openSystemChat);
+    });
     main.querySelectorAll("[data-photo-id]").forEach((image) => {
       loadPhoto(Number(image.dataset.photoId), image);
     });
@@ -1570,10 +1611,7 @@
     showToast("Мэтч и переписка удалены");
     await loadMatches();
     const chats = await api("/api/chats");
-    updateBadges(
-      null,
-      chats.chats.reduce((total, chat) => total + chat.unread_count, 0),
-    );
+    updateBadges(null, totalUnreadChats(chats));
   }
 
   function confirmMatchRemoval() {
@@ -1594,6 +1632,7 @@
     window.clearInterval(state.poll);
     state.pendingFile = null;
     state.messages = [];
+    state.systemChat = false;
     state.partner = { id: partnerId };
     document.querySelector(".bottom-nav").classList.add("hidden");
     await refreshChat(true);
@@ -1605,7 +1644,25 @@
     }
   }
 
+  async function openSystemChat() {
+    window.clearInterval(state.poll);
+    state.poll = null;
+    state.pendingFile = null;
+    state.messages = [];
+    state.partner = null;
+    state.systemChat = true;
+    document.querySelector(".bottom-nav").classList.add("hidden");
+    await refreshSystemChat(true);
+    if (state.systemChat) {
+      state.poll = window.setInterval(
+        () => refreshSystemChat(false).catch((error) => showToast(error.message)),
+        5000,
+      );
+    }
+  }
+
   async function refreshChat(initial) {
+    if (state.systemChat) return refreshSystemChat(initial);
     if (!state.partner) return;
     const oldInput = document.getElementById("chat-input");
     const draft = oldInput?.value || "";
@@ -1647,6 +1704,38 @@
     if (wasFocused) newInput.focus();
     const newList = main.querySelector(".chat-messages");
     if (initial || wasAtBottom) newList.scrollTop = newList.scrollHeight;
+  }
+
+  async function refreshSystemChat(initial) {
+    if (!state.systemChat) return;
+    const oldList = main.querySelector(".chat-messages");
+    const oldScrollTop = oldList?.scrollTop || 0;
+    const wasAtBottom = !oldList
+      || oldList.scrollHeight - oldList.scrollTop - oldList.clientHeight < 48;
+    const previousMessages = state.messages;
+    const result = await api("/api/system-chat/messages");
+    if (!state.systemChat) return;
+    state.messages = result.messages;
+    updateBadges(null, result.unread_count);
+    const unchanged = previousMessages.length === result.messages.length
+      && previousMessages.every(
+        (message, index) => message.id === result.messages[index]?.id,
+      );
+    const isAppend = !initial
+      && oldList
+      && previousMessages.length <= result.messages.length
+      && previousMessages.every(
+        (message, index) => message.id === result.messages[index]?.id,
+      );
+    if (isAppend && result.messages.length > previousMessages.length) {
+      appendChatMessages(result.messages.slice(previousMessages.length));
+    } else if (!unchanged) {
+      renderSystemChat();
+    }
+    const newList = main.querySelector(".chat-messages");
+    if (!newList) return;
+    if (initial || wasAtBottom) newList.scrollTop = newList.scrollHeight;
+    else newList.scrollTop = oldScrollTop;
   }
 
   function renderChat() {
@@ -1709,6 +1798,31 @@
     });
     const photo = document.getElementById("chat-photo");
     if (photo) loadPhoto(partner.id, photo);
+    const list = main.querySelector(".chat-messages");
+    list.scrollTop = list.scrollHeight;
+  }
+
+  function renderSystemChat() {
+    const messages = state.messages.map(renderChatMessage).join("");
+    setNativeBackAction(loadChats);
+    main.innerHTML = `
+      <section class="chat-screen system-chat-screen">
+        <header class="chat-header">
+          <button id="back-chats" class="chat-back" aria-label="Назад">
+            <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-back"></use></svg>
+          </button>
+          <span class="avatar system-chat-avatar" aria-hidden="true">
+            <svg class="ui-icon" viewBox="0 0 32 32"><use href="#aero-heart"></use></svg>
+          </span>
+          <div class="person-copy">
+            <span class="person-name">ШУЕ Знакомства</span>
+            <span class="person-preview">Системные уведомления</span>
+          </div>
+        </header>
+        <div class="chat-messages">${messages}</div>
+        <p class="system-chat-note">Это служебный чат. Ответить на сообщения здесь нельзя.</p>
+      </section>`;
+    document.getElementById("back-chats").addEventListener("click", loadChats);
     const list = main.querySelector(".chat-messages");
     list.scrollTop = list.scrollHeight;
   }
@@ -2523,6 +2637,11 @@
     }
   }
 
+  function totalUnreadChats(result) {
+    return (result.system_chat?.unread_count || 0)
+      + result.chats.reduce((total, chat) => total + chat.unread_count, 0);
+  }
+
   async function loadTab(tab) {
     try {
       if (!state.me) state.me = await api("/api/me");
@@ -2530,7 +2649,7 @@
         const [likes, chats] = await Promise.all([api("/api/likes"), api("/api/chats")]);
         updateBadges(
           likes.profiles.length,
-          chats.chats.reduce((total, chat) => total + chat.unread_count, 0),
+          totalUnreadChats(chats),
         );
         state.badgesLoaded = true;
       }

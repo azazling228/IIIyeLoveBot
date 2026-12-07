@@ -5464,3 +5464,24 @@ button.feed-author-name {
     inset 0 0 0 1px rgba(0, 142, 174, .1),
     0 0 7px rgba(0, 205, 232, .28);
 }
+
+.system-chat-avatar {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  color: var(--rose);
+  background: color-mix(in srgb, var(--rose) 12%, var(--surface));
+  box-shadow: var(--shadow);
+}
+
+.system-chat-avatar .ui-icon {
+  width: 28px;
+  height: 28px;
+}
+
+.system-chat-note {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}

@@ -5,6 +5,22 @@ from datetime import datetime, timedelta, timezone
 
 os.makedirs("/app/data", exist_ok=True)
 DATABASE_NAME = "/app/data/dating.db"
+SYSTEM_CHAT_WELCOME = (
+    "Привет! Это служебный чат приложения «ШУЕ Знакомства» 💜\n\n"
+    "Здесь будут появляться важные уведомления от приложения.\n\n"
+    "Что можно делать в приложении:\n"
+    "• создать анкету и рассказать о себе;\n"
+    "• знакомиться, смотреть анкеты и ставить лайки;\n"
+    "• общаться в чате после взаимной симпатии;\n"
+    "• публиковать посты и комментарии в ленте;\n"
+    "• проходить тест и получать звание.\n\n"
+    "Это чат только для уведомлений — отправить сообщение сюда нельзя. "
+    "Приятного знакомства!"
+)
+REPORT_DISMISSED_NOTIFICATION = (
+    "Модератор рассмотрел твою жалобу. По этой жалобе блокировка не "
+    "применена. Спасибо, что помогаешь поддерживать порядок."
+)
 
 # ==========================================
 # ПОДКЛЮЧЕНИЕ К БАЗЕ
@@ -190,6 +206,17 @@ def init_database():
                 read_at TIMESTAMP
             )
         """)
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS system_messages (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                recipient_id INTEGER NOT NULL,
+                notification_key TEXT,
+                text TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                read_at TIMESTAMP,
+                UNIQUE(recipient_id, notification_key)
+            )
+        """)
 
         message_columns = connection.execute(
             "PRAGMA table_info(messages)"
@@ -236,6 +263,7 @@ def init_database():
                 reason TEXT NOT NULL DEFAULT '',
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 notified INTEGER NOT NULL DEFAULT 0,
+                status TEXT NOT NULL DEFAULT 'pending',
                 UNIQUE(reporter_id, reported_id)
             )
         """)
@@ -251,6 +279,11 @@ def init_database():
             connection.execute("""
                 ALTER TABLE reports
                 ADD COLUMN reason TEXT NOT NULL DEFAULT ''
+            """)
+        if "status" not in {column["name"] for column in report_columns}:
+            connection.execute("""
+                ALTER TABLE reports
+                ADD COLUMN status TEXT NOT NULL DEFAULT 'pending'
             """)
 
         connection.execute("""
@@ -300,6 +333,7 @@ def init_database():
                 reason TEXT NOT NULL DEFAULT '',
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 notified INTEGER NOT NULL DEFAULT 0,
+                status TEXT NOT NULL DEFAULT 'pending',
                 UNIQUE(reporter_id, reported_id)
             )
         """)
@@ -315,6 +349,11 @@ def init_database():
             connection.execute("""
                 ALTER TABLE reports
                 ADD COLUMN reason TEXT NOT NULL DEFAULT ''
+            """)
+        if "status" not in {column["name"] for column in report_columns}:
+            connection.execute("""
+                ALTER TABLE reports
+                ADD COLUMN status TEXT NOT NULL DEFAULT 'pending'
             """)
         connection.execute("""
             CREATE TABLE IF NOT EXISTS user_bans (
@@ -394,6 +433,10 @@ def init_database():
             ON messages(receiver_id, read_at, match_id)
         """)
         connection.execute("""
+            CREATE INDEX IF NOT EXISTS idx_system_messages_unread
+            ON system_messages(recipient_id, read_at, id)
+        """)
+        connection.execute("""
             CREATE INDEX IF NOT EXISTS idx_skips_viewer
             ON skips(viewer_id, id)
         """)
@@ -405,6 +448,16 @@ def init_database():
             CREATE INDEX IF NOT EXISTS idx_feed_comments_post_created
             ON feed_comments(post_id, created_at, id)
         """)
+        connection.execute(
+            """
+            INSERT OR IGNORE INTO system_messages (
+                recipient_id, notification_key, text
+            )
+            SELECT telegram_id, 'welcome', ?
+            FROM users
+            """,
+            (SYSTEM_CHAT_WELCOME,),
+        )
 
         connection.commit()
     finally:
@@ -558,6 +611,15 @@ def create_user(
                 json.dumps(photo_file_ids or [photo_file_id], ensure_ascii=False),
                 description,
             )
+        )
+        connection.execute(
+            """
+            INSERT OR IGNORE INTO system_messages (
+                recipient_id, notification_key, text
+            )
+            VALUES (?, 'welcome', ?)
+            """,
+            (telegram_id, SYSTEM_CHAT_WELCOME),
         )
         connection.commit()
     finally:
@@ -1368,6 +1430,108 @@ def mark_messages_read(match_id, receiver_id):
     finally:
         connection.close()
 
+def add_system_message(recipient_id, text, notification_key=None):
+    connection = get_connection()
+    try:
+        if notification_key is None:
+            cursor = connection.execute(
+                """
+                INSERT INTO system_messages (recipient_id, text)
+                VALUES (?, ?)
+                """,
+                (recipient_id, text),
+            )
+            message_id = cursor.lastrowid
+        else:
+            connection.execute(
+                """
+                INSERT OR IGNORE INTO system_messages (
+                    recipient_id, notification_key, text
+                )
+                VALUES (?, ?, ?)
+                """,
+                (recipient_id, notification_key, text),
+            )
+            row = connection.execute(
+                """
+                SELECT id
+                FROM system_messages
+                WHERE recipient_id = ? AND notification_key = ?
+                """,
+                (recipient_id, notification_key),
+            ).fetchone()
+            message_id = row["id"]
+        connection.commit()
+        return message_id
+    finally:
+        connection.close()
+
+def ensure_system_welcome(recipient_id):
+    return add_system_message(
+        recipient_id,
+        SYSTEM_CHAT_WELCOME,
+        notification_key="welcome",
+    )
+
+def get_system_messages(recipient_id, limit=100):
+    connection = get_connection()
+    try:
+        return connection.execute(
+            """
+            SELECT id, text, created_at
+            FROM (
+                SELECT id, text, created_at
+                FROM system_messages
+                WHERE recipient_id = ?
+                ORDER BY id DESC
+                LIMIT ?
+            )
+            ORDER BY id ASC
+            """,
+            (recipient_id, limit),
+        ).fetchall()
+    finally:
+        connection.close()
+
+def get_system_chat_summary(recipient_id):
+    connection = get_connection()
+    try:
+        return connection.execute(
+            """
+            SELECT
+                (
+                    SELECT text
+                    FROM system_messages
+                    WHERE recipient_id = ?
+                    ORDER BY id DESC
+                    LIMIT 1
+                ) AS last_message,
+                (
+                    SELECT COUNT(*)
+                    FROM system_messages
+                    WHERE recipient_id = ? AND read_at IS NULL
+                ) AS unread_count
+            """,
+            (recipient_id, recipient_id),
+        ).fetchone()
+    finally:
+        connection.close()
+
+def mark_system_messages_read(recipient_id):
+    connection = get_connection()
+    try:
+        connection.execute(
+            """
+            UPDATE system_messages
+            SET read_at = CURRENT_TIMESTAMP
+            WHERE recipient_id = ? AND read_at IS NULL
+            """,
+            (recipient_id,),
+        )
+        connection.commit()
+    finally:
+        connection.close()
+
 def add_block(blocker_id, blocked_id):
     if blocker_id == blocked_id:
         return
@@ -1506,11 +1670,52 @@ def get_reports(limit=100):
                 ON reporter.telegram_id = reports.reporter_id
             LEFT JOIN users AS reported
                 ON reported.telegram_id = reports.reported_id
+            WHERE reports.status = 'pending'
             ORDER BY reports.created_at DESC, reports.id DESC
             LIMIT ?
             """,
             (limit,),
         ).fetchall()
+    finally:
+        connection.close()
+
+def dismiss_report(report_id):
+    connection = get_connection()
+    try:
+        report = connection.execute(
+            """
+            SELECT reporter_id
+            FROM reports
+            WHERE id = ? AND status = 'pending'
+            """,
+            (report_id,),
+        ).fetchone()
+        if not report:
+            return None
+
+        connection.execute(
+            """
+            UPDATE reports
+            SET status = 'dismissed'
+            WHERE id = ? AND status = 'pending'
+            """,
+            (report_id,),
+        )
+        connection.execute(
+            """
+            INSERT OR IGNORE INTO system_messages (
+                recipient_id, notification_key, text
+            )
+            VALUES (?, ?, ?)
+            """,
+            (
+                report["reporter_id"],
+                f"report-{report_id}-dismissed",
+                REPORT_DISMISSED_NOTIFICATION,
+            ),
+        )
+        connection.commit()
+        return report["reporter_id"]
     finally:
         connection.close()
 
@@ -1592,6 +1797,10 @@ def delete_user(
                 telegram_id,
                 telegram_id,
             )
+        )
+        connection.execute(
+            "DELETE FROM system_messages WHERE recipient_id = ?",
+            (telegram_id,),
         )
 
         # --------------------------------------
