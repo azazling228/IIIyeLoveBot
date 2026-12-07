@@ -5063,6 +5063,8 @@ button.feed-author-name {
 
 :root[data-style="classic"] .person-row::before {
   inset: -4px;
+  -webkit-mask: url("./vintage-wave-frame.svg") center / 100% 100% no-repeat;
+  mask: url("./vintage-wave-frame.svg") center / 100% 100% no-repeat;
 }
 
 :root[data-style="classic"] .admin-report-card::before {
