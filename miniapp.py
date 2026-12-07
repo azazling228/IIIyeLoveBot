@@ -17,7 +17,7 @@ from urllib.parse import parse_qsl
 
 import aiohttp
 from aiohttp import web
-from aiogram.exceptions import TelegramAPIError
+from aiogram.exceptions import TelegramAPIError, TelegramForbiddenError
 from aiogram.types import BufferedInputFile, InlineKeyboardButton, InlineKeyboardMarkup
 
 from database import (
@@ -1803,6 +1803,11 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
                         ]
                     ]
                 ),
+            )
+        except TelegramForbiddenError:
+            logging.info(
+                "Skipped Mini App like notification for user %s: bot is blocked",
+                recipient_id,
             )
         except TelegramAPIError:
             logging.exception("Failed to notify user about Mini App like")
