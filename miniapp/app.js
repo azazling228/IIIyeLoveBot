@@ -1149,7 +1149,8 @@
         Назад
       </button>
       <h1 class="page-heading">Администрирование</h1>
-      <section class="profile-settings-card profile-entry-list" aria-label="Разделы администрирования">
+      <section class="profile-settings-card profile-entry-list admin-entry-list"
+        aria-label="Разделы администрирования">
         <button class="profile-setting-row profile-card-action" id="open-admin-reports" type="button">
           <span class="setting-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-alert"></use></svg></span>
           <span class="setting-copy">
