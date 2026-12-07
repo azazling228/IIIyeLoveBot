@@ -508,9 +508,19 @@ button { color: inherit; }
 .person-name { display: block; font-size: 16px; font-weight: 750; }
 .person-row .person-name {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+}
+.person-row .display-name {
+  flex-wrap: wrap;
+}
+.person-row .user-title-inline {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
 }
 .person-preview {
   display: block;
@@ -5076,7 +5086,7 @@ button.feed-author-name {
 
 :root[data-style="classic"] .person-row::before {
   display: block;
-  inset: -12.5% -6.1%;
+  inset: -12.5% -2.2%;
   content: "";
   -webkit-mask: url("./vintage-chat-row-frame.svg") center / 100% 100% no-repeat;
   mask: url("./vintage-chat-row-frame.svg") center / 100% 100% no-repeat;
