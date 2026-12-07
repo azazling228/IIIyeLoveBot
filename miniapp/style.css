@@ -3301,6 +3301,14 @@ body::after {
   gap: 7px;
 }
 
+.public-profile-actions .secondary-button > .ui-icon {
+  flex: 0 0 22px;
+}
+
+.public-profile-actions .secondary-button > span {
+  min-width: 0;
+}
+
 .chat-back,
 .attach-button,
 .send-button {

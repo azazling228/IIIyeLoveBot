@@ -1777,6 +1777,21 @@ def get_feed_posts(viewer_id, board, limit=50):
                 feed_posts.is_anonymous,
                 users.name AS author_name,
                 users.gender AS author_gender,
+                users.quiz_show_title,
+                (
+                    SELECT CAST(ROUND(
+                        100.0 * quiz_results.score / quiz_results.total_questions
+                    ) AS INTEGER)
+                    FROM quiz_results
+                    WHERE quiz_results.user_id = users.telegram_id
+                    ORDER BY
+                        CAST(ROUND(
+                            100.0 * quiz_results.score / quiz_results.total_questions
+                        ) AS INTEGER) DESC,
+                        quiz_results.score DESC,
+                        quiz_results.created_at ASC
+                    LIMIT 1
+                ) AS quiz_percent,
                 users.photo_file_id,
                 users.photo_file_ids,
                 COUNT(feed_comments.id) AS comment_count
@@ -1869,6 +1884,21 @@ def get_feed_comments(viewer_id, post_id):
                 feed_comments.created_at,
                 users.name AS author_name,
                 users.gender AS author_gender,
+                users.quiz_show_title,
+                (
+                    SELECT CAST(ROUND(
+                        100.0 * quiz_results.score / quiz_results.total_questions
+                    ) AS INTEGER)
+                    FROM quiz_results
+                    WHERE quiz_results.user_id = users.telegram_id
+                    ORDER BY
+                        CAST(ROUND(
+                            100.0 * quiz_results.score / quiz_results.total_questions
+                        ) AS INTEGER) DESC,
+                        quiz_results.score DESC,
+                        quiz_results.created_at ASC
+                    LIMIT 1
+                ) AS quiz_percent,
                 users.photo_file_id,
                 users.photo_file_ids
             FROM feed_comments

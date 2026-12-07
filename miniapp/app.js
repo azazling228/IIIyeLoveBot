@@ -78,6 +78,17 @@
       aria-label="Звание: ${escapeHtml(title)}">${escapeHtml(title)}</span>`;
   }
 
+  function renderQuizTitleLabel(title) {
+    if (!title) return "";
+    return `<span class="user-title-inline ${quizTitleClass(title)}">${escapeHtml(title)}</span>`;
+  }
+
+  function renderFeedAuthorName(author) {
+    return `<span class="display-name">
+      <span class="display-name-text">${escapeHtml(author.author_name)}</span>${renderQuizTitleLabel(author.quiz_title)}
+    </span>`;
+  }
+
   function showQuizTitlePopup(badge) {
     if (badge.dataset.title === "Лега") {
       const message = "Администратор ШУЕ";
@@ -438,7 +449,7 @@
                 ? `<strong>Аноним</strong>`
                 : `<button class="feed-author-name feed-author-profile" type="button"
                     data-open-feed-profile="${post.author_id}">
-                    ${escapeHtml(post.author_name)}
+                    ${renderFeedAuthorName(post)}
                   </button>`}
               <span>${feedBoardLabel(post.board)} · ${formatFeedDate(post.created_at)}</span>
             </span>
@@ -565,7 +576,7 @@
                 </button>
                 <button class="feed-comment-profile" type="button"
                   data-open-comment-profile="${comment.author_id}">
-                  ${escapeHtml(comment.author_name)}
+                  ${renderFeedAuthorName(comment)}
                 </button>`}
           </div>
           <span>${formatFeedDate(comment.created_at)}</span>
@@ -1061,7 +1072,7 @@
         <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-back"></use></svg>
         Назад
       </button>
-      <h1 class="page-heading">${escapeHtml(profile.name)}, ${profile.age}</h1>
+      <h1 class="page-heading">${displayName(profile)}<span class="profile-age">, ${profile.age}</span></h1>
       <section class="profile-panel public-profile-panel">
         ${renderPhotoGallery(profile, "public-gallery")}
         <p class="profile-meta">⌖ ${escapeHtml(profile.city)}</p>
@@ -1080,9 +1091,9 @@
           </button>
           <button class="secondary-button" id="block-public-profile" type="button">
             <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-shield"></use></svg>
-            ${state.me?.is_admin && !profile.is_admin
+            <span>${state.me?.is_admin && !profile.is_admin
               ? "Заблокировать пользователя"
-              : "Заблокировать"}
+              : "Заблокировать"}</span>
           </button>
           <button class="secondary-button" id="report-public-profile" type="button">
             <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-alert"></use></svg>

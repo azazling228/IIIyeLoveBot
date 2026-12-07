@@ -522,8 +522,24 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             post_data["has_photo"] = (
                 not is_anonymous and bool(get_profile_photo_ids(post))
             )
+            if is_anonymous:
+                post_data["quiz_title"] = None
+                post_data["quiz_percent"] = None
+            else:
+                rating = (
+                    {"percent": post_data["quiz_percent"]}
+                    if post_data["quiz_percent"] is not None
+                    else None
+                )
+                post_data["quiz_title"] = _quiz_title_for_user(
+                    post_data["author_id"],
+                    rating,
+                    admin_ids,
+                    bool(post_data["quiz_show_title"]),
+                )
             post_data.pop("photo_file_id", None)
             post_data.pop("photo_file_ids", None)
+            post_data.pop("quiz_show_title", None)
             if is_anonymous:
                 post_data["author_id"] = None
                 post_data["author_name"] = "Аноним"
@@ -589,8 +605,24 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             comment_data["has_photo"] = (
                 not is_anonymous and bool(get_profile_photo_ids(comment))
             )
+            if is_anonymous:
+                comment_data["quiz_title"] = None
+                comment_data["quiz_percent"] = None
+            else:
+                rating = (
+                    {"percent": comment_data["quiz_percent"]}
+                    if comment_data["quiz_percent"] is not None
+                    else None
+                )
+                comment_data["quiz_title"] = _quiz_title_for_user(
+                    comment_data["author_id"],
+                    rating,
+                    admin_ids,
+                    bool(comment_data["quiz_show_title"]),
+                )
             comment_data.pop("photo_file_id", None)
             comment_data.pop("photo_file_ids", None)
+            comment_data.pop("quiz_show_title", None)
             if is_anonymous:
                 comment_data["author_id"] = None
                 comment_data["author_name"] = "Аноним"
