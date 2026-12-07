@@ -1252,11 +1252,11 @@
 
   async function dismissAdminReport(reportId) {
     const confirmed = await confirmAction(
-      "Закрыть жалобу без блокировки? Истец получит уведомление в системном чате.",
+      "Закрыть жалобу без блокировки? Истец не получит уведомление.",
     );
     if (!confirmed) return;
     await api(`/api/admin/reports/${reportId}/dismiss`, { method: "POST" });
-    showToast("Жалоба закрыта, истец уведомлён");
+    showToast("Жалоба закрыта");
     await openAdminReports();
   }
 

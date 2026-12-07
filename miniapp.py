@@ -1188,8 +1188,7 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             report_id = int(request.match_info["report_id"])
         except ValueError:
             return _json_error("Report not found.", 404)
-        reporter_id = dismiss_report(report_id)
-        if reporter_id is None:
+        if not dismiss_report(report_id):
             return _json_error("Pending report not found.", 404)
         return web.json_response({"dismissed": True})
 

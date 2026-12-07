@@ -17,11 +17,6 @@ SYSTEM_CHAT_WELCOME = (
     "Это чат только для уведомлений — отправить сообщение сюда нельзя. "
     "Приятного знакомства!"
 )
-REPORT_DISMISSED_NOTIFICATION = (
-    "Модератор рассмотрел твою жалобу. По этой жалобе блокировка не "
-    "применена. Спасибо, что помогаешь поддерживать порядок."
-)
-
 # ==========================================
 # ПОДКЛЮЧЕНИЕ К БАЗЕ
 # ==========================================
@@ -1730,7 +1725,7 @@ def dismiss_report(report_id):
         connection.execute("BEGIN IMMEDIATE")
         report = connection.execute(
             """
-            SELECT reporter_id
+            SELECT id
             FROM reports
             WHERE id = ? AND status = 'pending'
             """,
@@ -1747,21 +1742,8 @@ def dismiss_report(report_id):
             """,
             (report_id,),
         )
-        connection.execute(
-            """
-            INSERT OR IGNORE INTO system_messages (
-                recipient_id, notification_key, text
-            )
-            VALUES (?, ?, ?)
-            """,
-            (
-                report["reporter_id"],
-                f"report-{report_id}-dismissed",
-                REPORT_DISMISSED_NOTIFICATION,
-            ),
-        )
         connection.commit()
-        return report["reporter_id"]
+        return True
     finally:
         connection.close()
 
