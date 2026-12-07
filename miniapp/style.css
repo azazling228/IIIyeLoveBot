@@ -5076,22 +5076,10 @@ button.feed-author-name {
 
 :root[data-style="classic"] .person-row::before {
   display: block;
-  inset: -4px;
+  inset: -14px;
   content: "";
   -webkit-mask: url("./vintage-chat-row-frame.svg") center / 100% 100% no-repeat;
   mask: url("./vintage-chat-row-frame.svg") center / 100% 100% no-repeat;
-}
-
-:root[data-style="classic"] .person-row::after {
-  display: block;
-  position: absolute;
-  z-index: 0;
-  inset: -4px;
-  content: "";
-  background:
-    linear-gradient(90deg, transparent, var(--paper) 18%, var(--paper) 82%, transparent) center 10px / 25% 6px no-repeat,
-    linear-gradient(90deg, transparent, var(--paper) 18%, var(--paper) 82%, transparent) center bottom 10px / 25% 6px no-repeat;
-  pointer-events: none;
 }
 
 :root[data-style="classic"] .admin-report-card::before {
@@ -5105,11 +5093,7 @@ button.feed-author-name {
 }
 
 :root[data-style="classic"] .person-row[data-open-chat]::before {
-  inset: -4px -8px;
-}
-
-:root[data-style="classic"] .person-row[data-open-chat]::after {
-  inset: -4px -8px;
+  inset: -14px -18px;
 }
 
 :root[data-style="classic"] .match-card {
