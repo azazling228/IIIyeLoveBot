@@ -514,10 +514,12 @@ button { color: inherit; }
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.person-row .display-name {
+.person-row .display-name,
+.chat-header-profile .display-name {
   flex-wrap: wrap;
 }
-.person-row .user-title-inline {
+.person-row .user-title-inline,
+.chat-header-profile .user-title-inline {
   flex: 0 1 auto;
   min-width: 0;
   max-width: 100%;
