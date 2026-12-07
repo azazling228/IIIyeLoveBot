@@ -5076,7 +5076,7 @@ button.feed-author-name {
 
 :root[data-style="classic"] .person-row::before {
   display: block;
-  inset: -14px;
+  inset: -12.5% -6.1%;
   content: "";
   -webkit-mask: url("./vintage-chat-row-frame.svg") center / 100% 100% no-repeat;
   mask: url("./vintage-chat-row-frame.svg") center / 100% 100% no-repeat;
@@ -5090,10 +5090,6 @@ button.feed-author-name {
 :root[data-style="classic"] .feed-post::before,
 :root[data-style="classic"] .feed-empty::before {
   inset: -3.3333%;
-}
-
-:root[data-style="classic"] .person-row[data-open-chat]::before {
-  inset: -14px -18px;
 }
 
 :root[data-style="classic"] .match-card {
