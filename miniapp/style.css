@@ -5384,3 +5384,83 @@ button.feed-author-name {
 :root[data-style="classic"] .profile-settings-card > .profile-card-action:active {
   transform: translateY(2px) scale(.99);
 }
+
+:root[data-style="neon"] .bubble {
+  border-color: color-mix(in srgb, var(--green) 42%, var(--line));
+  color: var(--ink);
+  background: var(--neon-control-bg);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--green) 12%, transparent),
+    0 0 8px color-mix(in srgb, var(--green) 30%, transparent);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+:root[data-style="neon"] .bubble.mine {
+  border-color: color-mix(in srgb, var(--rose) 72%, var(--line));
+  color: var(--neon-control-text);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--rose) 20%, var(--neon-control-bg)),
+    color-mix(in srgb, var(--green) 18%, var(--neon-control-bg))
+  );
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--rose) 14%, transparent),
+    0 0 9px color-mix(in srgb, var(--rose) 36%, transparent),
+    0 0 16px color-mix(in srgb, var(--green) 22%, transparent);
+}
+
+:root[data-style="neon"] .chat-form .attach-button,
+:root[data-style="neon"] .chat-form .send-button {
+  box-sizing: border-box;
+  display: grid;
+  width: 44px;
+  height: 46px;
+  min-height: 46px;
+  flex: 0 0 44px;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--rose) 72%, var(--line));
+  border-radius: 15px;
+  color: var(--rose);
+  background: var(--neon-control-bg);
+  box-shadow: 0 0 7px color-mix(in srgb, var(--rose) 42%, transparent);
+  text-shadow: none;
+}
+
+:root[data-style="neon"][data-theme="light"] .chat-form .attach-button,
+:root[data-style="neon"][data-theme="light"] .chat-form .send-button {
+  border-color: rgba(0, 142, 174, .62);
+  color: var(--neon-pink);
+  background: linear-gradient(145deg, #fff, #edfbff);
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 142, 174, .1),
+    0 0 7px rgba(0, 205, 232, .28);
+}
+
+:root[data-style="neon"] .chat-form .send-button .ui-icon {
+  width: 22px;
+  height: 22px;
+}
+
+:root[data-style="neon"] .chat-form .attach-button:hover,
+:root[data-style="neon"] .chat-form .send-button:hover {
+  filter: brightness(1.06);
+}
+
+:root[data-style="neon"] .chat-form .send-button:hover {
+  border-color: color-mix(in srgb, var(--rose) 72%, var(--line));
+  color: var(--rose);
+  background: var(--neon-control-bg);
+  box-shadow: 0 0 7px color-mix(in srgb, var(--rose) 42%, transparent);
+}
+
+:root[data-style="neon"][data-theme="light"] .chat-form .send-button:hover {
+  border-color: rgba(0, 142, 174, .62);
+  color: var(--neon-pink);
+  background: linear-gradient(145deg, #fff, #edfbff);
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 142, 174, .1),
+    0 0 7px rgba(0, 205, 232, .28);
+}
