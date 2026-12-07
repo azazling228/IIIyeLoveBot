@@ -100,6 +100,14 @@ ADMIN_BAN_DURATIONS_SECONDS = {
     "month": 30 * 24 * 60 * 60,
     "forever": None,
 }
+ADMIN_BAN_REPORT_DURATIONS = {
+    "hour": "на 1 час",
+    "day": "на 1 день",
+    "three-days": "на 3 дня",
+    "week": "на неделю",
+    "month": "на месяц",
+    "forever": "навсегда",
+}
 REPORT_REASON_LABELS = {
     "spam": "Спам или реклама",
     "harassment": "Оскорбления или травля",
@@ -1213,20 +1221,40 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             return _json_error("Valid ban settings are required.", 400)
         duration = payload.get("duration")
         reason = payload.get("reason", "")
+        report_id = payload.get("report_id")
         if (
             not isinstance(duration, str)
             or duration not in ADMIN_BAN_DURATIONS_SECONDS
             or not isinstance(reason, str)
             or len(reason.strip()) > MAX_ADMIN_BAN_REASON_LENGTH
+            or (
+                report_id is not None
+                and (
+                    isinstance(report_id, bool)
+                    or not isinstance(report_id, int)
+                    or report_id <= 0
+                )
+            )
         ):
             return _json_error("Valid ban settings are required.", 400)
 
+        report_notification = None
+        if report_id is not None:
+            report_notification = (
+                f"Ваша жалоба на пользователя {user['name']} рассмотрена. "
+                f"Пользователь заблокирован "
+                f"{ADMIN_BAN_REPORT_DURATIONS[duration]}."
+            )
         ban = create_user_ban(
             user_id,
             admin_id,
             reason.strip(),
             ADMIN_BAN_DURATIONS_SECONDS[duration],
+            report_id=report_id,
+            report_notification=report_notification,
         )
+        if ban is None:
+            return _json_error("Pending report not found.", 404)
         expiry = (
             f"до {ban['expires_at']} UTC"
             if ban["expires_at"]
@@ -1242,7 +1270,9 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
                 "Could not notify user %s about admin ban",
                 user_id,
             )
-        return web.json_response({"banned": True})
+        return web.json_response(
+            {"banned": True, "report_resolved": report_id is not None}
+        )
 
     async def remove_admin_ban(request):
         if request["telegram_id"] not in admin_ids:

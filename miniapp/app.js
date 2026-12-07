@@ -1210,6 +1210,7 @@
                 ? `<p class="admin-report-status">Пользователь заблокирован.</p>`
                 : `<button class="secondary-button admin-ban-button" type="button"
                     data-admin-ban="${report.reported_id}"
+                    data-admin-report-id="${report.id}"
                     data-admin-ban-name="${escapeHtml(report.reported_name || "")}">
                     Заблокировать ответчика
                   </button>`}
@@ -1238,6 +1239,7 @@
           Number(button.dataset.adminBan),
           button.dataset.adminBanName,
           openAdminReports,
+          Number(button.dataset.adminReportId),
         ),
       ));
     });
@@ -1297,14 +1299,18 @@
     });
   }
 
-  async function openAdminBanDialog(userId, userName, returnTo) {
+  async function openAdminBanDialog(userId, userName, returnTo, reportId = null) {
     const banSettings = await openAdminBanComposer(userName);
     if (!banSettings) return;
     await api(`/api/admin/bans/${userId}`, {
       method: "POST",
-      body: JSON.stringify(banSettings),
+      body: JSON.stringify(reportId
+        ? { ...banSettings, report_id: reportId }
+        : banSettings),
     });
-    showToast("Пользователь заблокирован");
+    showToast(reportId
+      ? "Жалоба рассмотрена, пользователь заблокирован"
+      : "Пользователь заблокирован");
     await returnTo();
   }
 

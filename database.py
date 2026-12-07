@@ -499,7 +499,14 @@ def get_user_ban(telegram_id):
         connection.close()
 
 
-def create_user_ban(telegram_id, banned_by, reason="", duration_seconds=None):
+def create_user_ban(
+    telegram_id,
+    banned_by,
+    reason="",
+    duration_seconds=None,
+    report_id=None,
+    report_notification=None,
+):
     expires_at = None
     if duration_seconds is not None:
         expires_at = (
@@ -508,6 +515,22 @@ def create_user_ban(telegram_id, banned_by, reason="", duration_seconds=None):
 
     connection = get_connection()
     try:
+        report = None
+        if report_id is not None:
+            if not isinstance(report_notification, str) or not report_notification:
+                raise ValueError("A report notification is required.")
+            connection.execute("BEGIN IMMEDIATE")
+            report = connection.execute(
+                """
+                SELECT reporter_id
+                FROM reports
+                WHERE id = ? AND reported_id = ? AND status = 'pending'
+                """,
+                (report_id, telegram_id),
+            ).fetchone()
+            if not report:
+                return None
+
         connection.execute(
             """
             INSERT INTO user_bans (telegram_id, banned_by, reason, expires_at)
@@ -520,6 +543,28 @@ def create_user_ban(telegram_id, banned_by, reason="", duration_seconds=None):
             """,
             (telegram_id, banned_by, reason, expires_at),
         )
+        if report is not None:
+            connection.execute(
+                """
+                UPDATE reports
+                SET status = 'blocked'
+                WHERE id = ? AND status = 'pending'
+                """,
+                (report_id,),
+            )
+            connection.execute(
+                """
+                INSERT OR IGNORE INTO system_messages (
+                    recipient_id, notification_key, text
+                )
+                VALUES (?, ?, ?)
+                """,
+                (
+                    report["reporter_id"],
+                    f"report-{report_id}-blocked",
+                    report_notification,
+                ),
+            )
         connection.commit()
         return get_user_ban(telegram_id)
     finally:
@@ -1682,6 +1727,7 @@ def get_reports(limit=100):
 def dismiss_report(report_id):
     connection = get_connection()
     try:
+        connection.execute("BEGIN IMMEDIATE")
         report = connection.execute(
             """
             SELECT reporter_id
