@@ -17,7 +17,11 @@ from urllib.parse import parse_qsl
 
 import aiohttp
 from aiohttp import web
-from aiogram.exceptions import TelegramAPIError, TelegramForbiddenError
+from aiogram.exceptions import (
+    TelegramAPIError,
+    TelegramForbiddenError,
+    TelegramNetworkError,
+)
 from aiogram.types import BufferedInputFile, InlineKeyboardButton, InlineKeyboardMarkup
 
 from database import (
@@ -1128,9 +1132,19 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
         ):
             raise web.HTTPNotFound()
         try:
-            telegram_file = await bot.get_file(photo_ids[photo_index])
-            image = BytesIO()
-            await bot.download_file(telegram_file.file_path, destination=image)
+            for attempt in range(2):
+                try:
+                    telegram_file = await bot.get_file(photo_ids[photo_index])
+                    image = BytesIO()
+                    await bot.download_file(
+                        telegram_file.file_path,
+                        destination=image,
+                    )
+                    break
+                except TelegramNetworkError:
+                    if attempt == 1:
+                        raise
+                    await asyncio.sleep(0.25)
         except TelegramAPIError:
             logging.exception("Failed to retrieve Mini App profile photo")
             raise web.HTTPBadGateway(text="Could not load profile photo")
