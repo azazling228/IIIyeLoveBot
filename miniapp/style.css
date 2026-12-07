@@ -3596,12 +3596,31 @@ button.feed-author-name {
 
 .feed-author-name {
   width: fit-content;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
   border: 0;
   color: var(--ink);
   background: transparent;
   font: inherit;
   font-weight: 750;
   text-align: left;
+}
+
+.feed-author-name .display-name,
+.feed-comment-profile .display-name {
+  flex-wrap: wrap;
+}
+
+.feed-author-name .user-title-inline,
+.feed-comment-profile .user-title-inline {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
 }
 
 .feed-author-name:hover { color: var(--rose); }
@@ -3671,7 +3690,8 @@ button.feed-author-name {
 .feed-comment-profile {
   min-width: 0;
   flex: 1;
-  overflow: hidden;
+  max-width: 100%;
+  overflow: visible;
   padding: 0;
   border: 0;
   color: var(--ink);
@@ -3680,8 +3700,9 @@ button.feed-author-name {
   font-size: 13px;
   font-weight: 700;
   text-align: left;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 
