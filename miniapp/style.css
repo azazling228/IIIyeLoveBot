@@ -3716,9 +3716,20 @@ button.feed-author-name {
 .feed-comment-form .feed-anonymous-option { margin: 0 auto 0 0; }
 
 .feed-comment-form .icon-button {
+  display: grid;
   flex: 0 0 44px;
   width: 44px;
   height: 44px;
+  place-items: center;
+  padding: 0;
+  line-height: 0;
+}
+
+.feed-comment-form .icon-button .ui-icon {
+  display: block;
+  width: 23px;
+  height: 23px;
+  margin: 0;
 }
 
 .feed-empty {
@@ -5139,7 +5150,7 @@ button.feed-author-name {
   display: block;
   position: absolute;
   z-index: 1;
-  inset: -14px;
+  inset: 0;
   content: "";
   background: var(--rose);
   -webkit-mask: url("./vintage-panel-frame.svg") center / 100% 100% no-repeat;
@@ -5609,6 +5620,41 @@ button.feed-author-name {
 :root[data-style="aero"] .admin-entry-list > .profile-card-action:active,
 :root[data-style="neon"] .admin-entry-list > .profile-card-action:active {
   transform: translateY(2px) scale(.99);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-style="neon"] .profile-settings-card > .profile-setting-row.profile-card-action {
+    transition: transform .18s ease, background-color .18s ease, box-shadow .18s ease;
+  }
+
+  :root[data-style="neon"] .profile-setting-row.profile-card-action .setting-icon {
+    transition: transform .18s ease, box-shadow .18s ease;
+  }
+
+  :root[data-style="neon"] .profile-settings-card > .profile-setting-row.profile-card-action:active {
+    transform: translateY(1px) scale(.99);
+  }
+}
+
+@media (hover: hover) {
+  :root[data-style="neon"] .profile-settings-card > .profile-setting-row.profile-card-action:hover,
+  :root[data-style="neon"] .profile-settings-card > .profile-setting-row.profile-card-action:focus-visible {
+    background: color-mix(in srgb, var(--rose) 8%, var(--surface));
+    box-shadow: 0 0 14px color-mix(in srgb, var(--rose) 24%, transparent);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :root[data-style="neon"] .profile-settings-card > .profile-setting-row.profile-card-action:hover,
+  :root[data-style="neon"] .profile-settings-card > .profile-setting-row.profile-card-action:focus-visible {
+    transform: translateY(-1px);
+  }
+
+  :root[data-style="neon"] .profile-settings-card > .profile-setting-row.profile-card-action:hover .setting-icon,
+  :root[data-style="neon"] .profile-settings-card > .profile-setting-row.profile-card-action:focus-visible .setting-icon {
+    transform: scale(1.08);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--rose) 40%, transparent);
+  }
 }
 
 .system-chat-avatar .ui-icon {
