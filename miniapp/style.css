@@ -6252,12 +6252,12 @@ button.feed-author-name {
   position: absolute;
   z-index: 2;
   right: -1px;
-  bottom: -2px;
+  bottom: -1px;
   left: -1px;
   height: 10px;
   border-radius: inherit;
   content: "";
-  background: linear-gradient(0deg, rgba(255, 255, 255, .62), rgba(226, 246, 238, .42));
+  background: linear-gradient(0deg, rgba(255, 255, 255, .96), rgba(226, 246, 238, .88));
   clip-path: var(--holiday-snow-bottom-edge);
   pointer-events: none;
 }
