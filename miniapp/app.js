@@ -23,12 +23,18 @@
     quizGender: "all",
     nativeBackAction: null,
   };
+  const themeColors = {
+    aero: { light: "#c8f2ff", dark: "#10172b" },
+    classic: { light: "#f7f0df", dark: "#211a14" },
+    neon: { light: "#f5edff", dark: "#100a20" },
+    newyear: { light: "#fbf5e9", dark: "#285b40" },
+  };
 
   applyTheme(
     localStorage.getItem(themeStorageKey)
       || (telegram?.colorScheme === "light" ? "light" : "dark"),
   );
-  applyStyle(localStorage.getItem(styleStorageKey) || "aero");
+  applyStyle("aero");
   const styleIconObserver = new MutationObserver(syncStyleIcons);
   styleIconObserver.observe(document.body, { childList: true, subtree: true });
   telegram?.ready();
@@ -183,13 +189,8 @@
 
   function applyTheme(theme) {
     document.documentElement.dataset.theme = theme;
-    const isLight = theme === "light";
     const style = document.documentElement.dataset.style;
-    const color = style === "classic"
-      ? (isLight ? "#f7f0df" : "#211a14")
-      : style === "neon"
-        ? (isLight ? "#f5edff" : "#100a20")
-        : (isLight ? "#c8f2ff" : "#10172b");
+    const color = getThemeColor(style, theme);
     document.querySelector('meta[name="theme-color"]')?.setAttribute(
       "content",
       color,
@@ -197,6 +198,11 @@
     telegram?.setHeaderColor?.(color);
     telegram?.setBackgroundColor?.(color);
     syncThemeToggle();
+  }
+
+  function getThemeColor(style, theme) {
+    const colors = themeColors[style] || themeColors.aero;
+    return colors[theme === "light" ? "light" : "dark"];
   }
 
   function syncThemeToggle() {
@@ -207,16 +213,19 @@
     button.title = `Тёмная тема ${isDark ? "включена" : "выключена"}`;
   }
 
+  function normalizeVisualStyle(style) {
+    if (style === "newyear" && state.me?.is_admin !== true) return "aero";
+    return ["neon", "classic", "newyear"].includes(style) ? style : "aero";
+  }
+
   function applyStyle(style) {
-    const selectedStyle = ["neon", "classic"].includes(style) ? style : "aero";
+    const selectedStyle = normalizeVisualStyle(style);
+    if (style === "newyear" && selectedStyle !== "newyear") {
+      localStorage.setItem(styleStorageKey, selectedStyle);
+    }
     document.documentElement.dataset.style = selectedStyle;
     syncStyleIcons();
-    const isLight = document.documentElement.dataset.theme === "light";
-    const color = selectedStyle === "classic"
-      ? (isLight ? "#f7f0df" : "#211a14")
-      : selectedStyle === "neon"
-        ? (isLight ? "#f5edff" : "#100a20")
-        : (isLight ? "#c8f2ff" : "#10172b");
+    const color = getThemeColor(selectedStyle, document.documentElement.dataset.theme);
     document.querySelector('meta[name="theme-color"]')?.setAttribute(
       "content",
       color,
@@ -238,7 +247,8 @@
   }
 
   function selectStyle(style) {
-    const selectedStyle = ["neon", "classic"].includes(style) ? style : "aero";
+    if (style === "newyear" && state.me?.is_admin !== true) return;
+    const selectedStyle = normalizeVisualStyle(style);
     localStorage.setItem(styleStorageKey, selectedStyle);
     applyStyle(selectedStyle);
     const buttons = main.querySelectorAll("[data-visual-style]");
@@ -2509,13 +2519,15 @@
     if (section === "themes") {
       title.textContent = "Оформление";
       const activeStyle = document.documentElement.dataset.style;
+      const styles = [
+        ["aero", "Frutiger Aero de ШУЕ"],
+        ["neon", "Здравый неон"],
+        ["classic", "Винтаж 357"],
+      ];
+      if (state.me?.is_admin) styles.push(["newyear", "С новым гадом!"]);
       content.insertAdjacentHTML("beforeend", `
         <section class="theme-picker" aria-label="Выбор темы">
-          ${[
-            ["aero", "Frutiger Aero de ШУЕ"],
-            ["neon", "Здравый неон"],
-            ["classic", "Винтаж 357"],
-          ].map(([style, label]) => `
+          ${styles.map(([style, label]) => `
             <button class="theme-tile theme-tile-${style} ${activeStyle === style ? "selected" : ""}"
               type="button" data-visual-style="${style}" aria-pressed="${activeStyle === style}">
               <span class="theme-tile-preview" aria-hidden="true">
@@ -2796,7 +2808,10 @@
 
   async function loadTab(tab) {
     try {
-      if (!state.me) state.me = await api("/api/me");
+      if (!state.me) {
+        state.me = await api("/api/me");
+        applyStyle(localStorage.getItem(styleStorageKey) || "aero");
+      }
       if (!state.badgesLoaded) {
         const [likes, chats] = await Promise.all([api("/api/likes"), api("/api/chats")]);
         updateBadges(

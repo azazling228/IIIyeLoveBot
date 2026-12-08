@@ -5705,3 +5705,341 @@ button.feed-author-name {
   font-size: 12px;
   text-align: center;
 }
+
+:root[data-style="newyear"] {
+  color-scheme: light;
+  --paper: #faf4e8;
+  --surface: #fffaf0;
+  --line: #b7d5df;
+  --ink: #2d4148;
+  --muted: #71858b;
+  --rose: #c83d49;
+  --rose-dark: #a82c3a;
+  --green: #70b6cf;
+  --button-ink: #fffdf8;
+  --shadow: 0 12px 30px rgba(66, 75, 66, .1);
+  --photo-frame-bg: linear-gradient(145deg, #fffaf0, #c8e3e8);
+  --holiday-snow: #70afc5;
+  --holiday-frame: repeating-linear-gradient(
+    135deg,
+    #bd3441 0 6px,
+    #fffdf7 6px 12px
+  );
+  --holiday-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%237db7c9' stroke-opacity='.17' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M16 5v22m-9-16 18 10m0-10L7 21m41 16v22m-9-16 18 10m0-10L39 53'/%3E%3Cpath d='m12 9 4 3 4-3m-13 9 4-4m9 4-4-4m19 25 4 3 4-3m-13 9 4-4m9 4-4-4'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+:root[data-style="newyear"][data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #285a40;
+  --surface: #326b4d;
+  --line: #87b9a2;
+  --ink: #f3fff5;
+  --muted: #c3dfcf;
+  --rose: #effbff;
+  --rose-dark: #c7eaf3;
+  --green: #a5d6e0;
+  --button-ink: #234a35;
+  --shadow: 0 12px 30px rgba(11, 42, 27, .24);
+  --photo-frame-bg: linear-gradient(145deg, #417858, #244d37);
+  --holiday-snow: #f2fdff;
+  --holiday-frame: linear-gradient(135deg, #ffffff, #d6f2fb 38%, #ffffff 66%, #a9d8e6);
+  --holiday-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23effbff' stroke-opacity='.17' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M16 5v22m-9-16 18 10m0-10L7 21m41 16v22m-9-16 18 10m0-10L39 53'/%3E%3Cpath d='m12 9 4 3 4-3m-13 9 4-4m9 4-4-4m19 25 4 3 4-3m-13 9 4-4m9 4-4-4'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+:root[data-style="newyear"] body {
+  color: var(--ink);
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(116, 190, 211, .2), transparent 38%),
+    radial-gradient(ellipse at 90% 85%, rgba(196, 57, 69, .08), transparent 34%),
+    var(--paper);
+  background-attachment: fixed;
+}
+
+:root[data-style="newyear"][data-theme="dark"] body {
+  background:
+    radial-gradient(ellipse at 10% 5%, rgba(160, 221, 193, .13), transparent 40%),
+    radial-gradient(ellipse at 94% 82%, rgba(150, 218, 228, .12), transparent 36%),
+    linear-gradient(155deg, #2d6849, #285a40 60%, #214d38);
+  background-attachment: fixed;
+}
+
+:root[data-style="newyear"] body::before {
+  opacity: .24;
+  background: var(--holiday-pattern) 0 0 / 120px 120px repeat;
+}
+
+:root[data-style="newyear"] body::after {
+  background:
+    radial-gradient(ellipse 75% 16% at 15% 105%, rgba(125, 186, 153, .15), transparent 100%),
+    radial-gradient(ellipse 70% 20% at 91% 107%, rgba(95, 169, 190, .12), transparent 100%);
+}
+
+:root[data-style="newyear"] .app-shell {
+  font-family: "Rubik", "Segoe UI", sans-serif;
+}
+
+:root[data-style="newyear"] .brand-mark {
+  color: var(--rose);
+  text-shadow: 0 2px 8px color-mix(in srgb, var(--rose) 35%, transparent);
+}
+
+:root[data-style="newyear"] .brand::after {
+  margin-left: 2px;
+  color: var(--holiday-snow);
+  content: "❄ 🍪";
+  font-size: 13px;
+}
+
+:root[data-style="newyear"] .page-heading::before {
+  color: var(--holiday-snow);
+  content: "❄ ";
+}
+
+:root[data-style="newyear"] .profile-panel,
+:root[data-style="newyear"] .person-row,
+:root[data-style="newyear"] .match-card,
+:root[data-style="newyear"] .profile-stats-card,
+:root[data-style="newyear"] .profile-settings-card,
+:root[data-style="newyear"] .discover-profile-frame,
+:root[data-style="newyear"] .feed-composer,
+:root[data-style="newyear"] .feed-post,
+:root[data-style="newyear"] .feed-empty,
+:root[data-style="newyear"] .admin-report-card,
+:root[data-style="newyear"] .search-settings-sheet,
+:root[data-style="newyear"] .profile-settings-sheet,
+:root[data-style="newyear"] .quiz-summary-card,
+:root[data-style="newyear"] .quiz-rules-card,
+:root[data-style="newyear"] .quiz-leaderboard,
+:root[data-style="newyear"] .quiz-result-card,
+:root[data-style="newyear"] .quiz-question-card,
+:root[data-style="newyear"] .discover-actions,
+:root[data-style="newyear"] .compact-actions,
+:root[data-style="newyear"] .public-profile-actions,
+:root[data-style="newyear"] .feed-board-tabs,
+:root[data-style="newyear"] .connection-tabs {
+  position: relative;
+  border: 2px solid transparent;
+  background-color: var(--surface);
+  background-image:
+    var(--holiday-pattern),
+    linear-gradient(var(--surface), var(--surface)),
+    var(--holiday-frame);
+  background-size: 112px 112px, auto, auto;
+  background-repeat: repeat, no-repeat, no-repeat;
+  background-origin: padding-box, padding-box, border-box;
+  background-clip: padding-box, padding-box, border-box;
+  box-shadow: var(--shadow);
+}
+
+:root[data-style="newyear"] .profile-card::before,
+:root[data-style="newyear"] .profile-card::after,
+:root[data-style="newyear"] .profile-panel::before,
+:root[data-style="newyear"] .quiz-summary-card::before,
+:root[data-style="newyear"] .quiz-rules-card::before,
+:root[data-style="newyear"] .quiz-leaderboard::before,
+:root[data-style="newyear"] .quiz-result-card::before,
+:root[data-style="newyear"] .quiz-question-card::before {
+  display: none;
+  content: none;
+}
+
+:root[data-style="newyear"] .profile-panel::after,
+:root[data-style="newyear"] .quiz-summary-card::after,
+:root[data-style="newyear"] .quiz-rules-card::after,
+:root[data-style="newyear"] .quiz-leaderboard::after,
+:root[data-style="newyear"] .quiz-result-card::after,
+:root[data-style="newyear"] .quiz-question-card::after,
+:root[data-style="newyear"] .person-row::after,
+:root[data-style="newyear"] .match-card::after,
+:root[data-style="newyear"] .profile-stats-card::after,
+:root[data-style="newyear"] .profile-settings-card::after,
+:root[data-style="newyear"] .feed-composer::after,
+:root[data-style="newyear"] .feed-post::after,
+:root[data-style="newyear"] .feed-empty::after,
+:root[data-style="newyear"] .admin-report-card::after {
+  position: absolute;
+  z-index: 3;
+  top: 8px;
+  right: 10px;
+  bottom: auto;
+  left: auto;
+  width: auto;
+  height: auto;
+  color: var(--holiday-snow);
+  content: "❄";
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  clip-path: none;
+  filter: none;
+  font-size: 16px;
+  line-height: 1;
+  opacity: .72;
+  pointer-events: none;
+  transform: none;
+}
+
+:root[data-style="newyear"] .primary-button,
+:root[data-style="newyear"] .search-save-button,
+:root[data-style="newyear"] .quiz-start-button,
+:root[data-style="newyear"] .secondary-button,
+:root[data-style="newyear"] .back-button,
+:root[data-style="newyear"] .location-suggest-button,
+:root[data-style="newyear"] .send-button,
+:root[data-style="newyear"] .attach-button,
+:root[data-style="newyear"] .icon-button,
+:root[data-style="newyear"] .round-action,
+:root[data-style="newyear"] .feed-board-tab,
+:root[data-style="newyear"] .connection-tabs button,
+:root[data-style="newyear"] .quiz-gender-tabs button,
+:root[data-style="newyear"] .gender-option,
+:root[data-style="newyear"] .quiz-option,
+:root[data-style="newyear"] .theme-tile,
+:root[data-style="newyear"] .profile-settings-card > .profile-setting-row,
+:root[data-style="newyear"] .settings-menu .profile-setting-row,
+:root[data-style="newyear"] .feed-comments-toggle {
+  position: relative;
+  border: 2px solid transparent;
+  background-color: var(--surface);
+  background-image:
+    var(--holiday-pattern),
+    linear-gradient(var(--surface), var(--surface)),
+    var(--holiday-frame);
+  background-size: 68px 68px, auto, auto;
+  background-repeat: repeat, no-repeat, no-repeat;
+  background-origin: padding-box, padding-box, border-box;
+  background-clip: padding-box, padding-box, border-box;
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--rose) 13%, transparent);
+}
+
+:root[data-style="newyear"] .primary-button,
+:root[data-style="newyear"] .search-save-button,
+:root[data-style="newyear"] .quiz-start-button,
+:root[data-style="newyear"] .feed-comments-toggle {
+  color: var(--button-ink);
+  background-image:
+    var(--holiday-pattern),
+    linear-gradient(135deg, var(--rose), var(--rose-dark)),
+    var(--holiday-frame);
+}
+
+:root[data-style="newyear"] .secondary-button,
+:root[data-style="newyear"] .back-button,
+:root[data-style="newyear"] .location-suggest-button,
+:root[data-style="newyear"] .feed-board-tab.active,
+:root[data-style="newyear"] .connection-tabs button.active,
+:root[data-style="newyear"] .quiz-gender-tabs button.selected,
+:root[data-style="newyear"] .gender-option.selected,
+:root[data-style="newyear"] .quiz-option:has(input:checked) {
+  color: var(--ink);
+  background-image:
+    var(--holiday-pattern),
+    linear-gradient(135deg, color-mix(in srgb, var(--green) 28%, var(--surface)), var(--surface)),
+    var(--holiday-frame);
+}
+
+:root[data-style="newyear"] .profile-settings-card > .profile-setting-row {
+  color: var(--ink);
+  background-image: var(--holiday-pattern);
+  background-size: 80px 80px;
+  background-repeat: repeat;
+  box-shadow: none;
+}
+
+:root[data-style="newyear"] .theme-tile {
+  color: var(--ink);
+  background-color: var(--surface);
+}
+
+:root[data-style="newyear"] .theme-tile-newyear .theme-tile-preview {
+  background: linear-gradient(135deg, #fff7e8 0 47%, #2b6042 53%);
+}
+
+:root[data-style="newyear"] .theme-tile-newyear .theme-tile-preview::before {
+  background: repeating-linear-gradient(135deg, #c83d49 0 4px, #fffdf8 4px 8px);
+  box-shadow: 0 2px 8px rgba(70, 40, 35, .2);
+}
+
+:root[data-style="newyear"] .theme-tile-newyear .theme-tile-preview::after {
+  background: linear-gradient(135deg, #78b9d1, #eefaff);
+}
+
+:root[data-style="newyear"] .theme-tile-newyear .theme-preview-card {
+  border-color: #fff;
+  background: rgba(255, 255, 255, .76);
+}
+
+:root[data-style="newyear"] .theme-tile-newyear .theme-preview-card::after {
+  position: absolute;
+  top: 1px;
+  right: 3px;
+  color: #5da8c2;
+  content: "❄";
+  font-size: 13px;
+}
+
+:root[data-style="newyear"] .nav-item.active {
+  color: var(--rose);
+}
+
+:root[data-style="newyear"] .bottom-nav {
+  border-top: 2px solid transparent;
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    var(--holiday-frame) border-box;
+  box-shadow: 0 -4px 18px color-mix(in srgb, var(--rose) 12%, transparent);
+}
+
+:root[data-style="newyear"] .bubble {
+  border-color: var(--line);
+  background:
+    var(--holiday-pattern) 0 0 / 90px 90px repeat,
+    var(--surface);
+}
+
+:root[data-style="newyear"] .bubble.mine {
+  border-color: color-mix(in srgb, var(--rose) 42%, var(--line));
+  color: var(--button-ink);
+  background:
+    var(--holiday-pattern) 0 0 / 90px 90px repeat,
+    linear-gradient(135deg, var(--rose), var(--rose-dark));
+}
+
+:root[data-style="newyear"] .primary-button::after,
+:root[data-style="newyear"] .search-save-button::after,
+:root[data-style="newyear"] .quiz-start-button::after,
+:root[data-style="newyear"] .secondary-button::after,
+:root[data-style="newyear"] .back-button::after,
+:root[data-style="newyear"] .location-suggest-button::after {
+  position: absolute;
+  top: 3px;
+  right: 7px;
+  display: block;
+  color: var(--holiday-snow);
+  content: "❄";
+  font-size: 11px;
+  line-height: 1;
+  opacity: .78;
+  pointer-events: none;
+}
+
+:root[data-style="newyear"] .primary-button::after,
+:root[data-style="newyear"] .search-save-button::after,
+:root[data-style="newyear"] .quiz-start-button::after {
+  color: var(--button-ink);
+}
+
+@media (hover: hover) {
+  :root[data-style="newyear"] .primary-button:hover,
+  :root[data-style="newyear"] .secondary-button:hover,
+  :root[data-style="newyear"] .back-button:hover,
+  :root[data-style="newyear"] .location-suggest-button:hover,
+  :root[data-style="newyear"] .icon-button:hover,
+  :root[data-style="newyear"] .send-button:hover,
+  :root[data-style="newyear"] .attach-button:hover,
+  :root[data-style="newyear"] .theme-tile:hover {
+    filter: brightness(1.05);
+    transform: translateY(-1px);
+  }
+}
