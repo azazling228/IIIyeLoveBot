@@ -5756,6 +5756,26 @@ button.feed-author-name {
   --holiday-primary-bg: linear-gradient(135deg, #d85d6a, #a93449);
   --holiday-secondary-bg: linear-gradient(145deg, #397653, #315f43);
   --holiday-frame: linear-gradient(135deg, #ffffff, #c9efdf 35%, #ffffff 58%, #a9d8e6);
+  --holiday-snow-top-edge: polygon(
+    0 0, 100% 0,
+    100% 23%, 96% 25%, 93% 19%, 90% 28%, 86% 20%, 83% 30%,
+    80% 27%, 78% 36%, 77% 55%, 76% 75%, 75% 82%, 74% 76%, 73% 48%,
+    71% 28%, 68% 22%, 65% 29%, 62% 20%, 59% 27%, 56% 19%, 53% 30%,
+    50% 20%, 47% 26%, 44% 20%, 41% 29%, 38% 22%, 35% 31%, 33% 39%,
+    32% 58%, 31% 76%, 30% 82%, 29% 70%, 28% 45%, 26% 26%, 23% 20%,
+    20% 28%, 17% 19%, 14% 29%, 11% 21%, 8% 31%, 5% 20%, 2% 27%, 0 23%
+  );
+  --holiday-snow-bottom-edge: polygon(
+    0 3px, 6% 4px, 12% 2px, 18% 4px, 24% 3px, 30% 5px, 36% 2px,
+    42% 4px, 48% 3px, 54% 5px, 60% 2px, 66% 4px, 72% 3px, 78% 4px,
+    84% 2px, 90% 4px, 96% 3px, 100% 4px,
+    100% 6px, 96% 7px, 92% 5px, 88% 7px, 84% 6px, 80% 7px,
+    78% 8px, 77% 9px, 76% 10px, 75% 9px, 74% 7px, 72% 6px,
+    68% 7px, 64% 5px, 60% 6px, 56% 7px, 52% 5px, 48% 7px,
+    44% 6px, 40% 8px, 36% 6px, 33% 7px, 32% 8px, 31% 10px,
+    30% 9px, 29% 7px, 27% 6px, 23% 7px, 19% 5px, 15% 7px,
+    11% 6px, 7% 8px, 3% 6px, 0 7px
+  );
   --holiday-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23effbff' stroke-opacity='.17' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M16 5v22m-9-16 18 10m0-10L7 21m41 16v22m-9-16 18 10m0-10L39 53'/%3E%3Cpath d='m12 9 4 3 4-3m-13 9 4-4m9 4-4-4m19 25 4 3 4-3m-13 9 4-4m9 4-4-4'/%3E%3C/g%3E%3C/svg%3E");
 }
 
@@ -6206,18 +6226,88 @@ button.feed-author-name {
   border-radius: inherit;
   content: "";
   background: linear-gradient(180deg, rgba(255, 255, 255, .96), rgba(226, 246, 238, .88));
-  clip-path: polygon(
-    0 0, 100% 0,
-    100% 8px, 97% 8px, 94% 10px, 91% 8px, 88% 9px, 85% 7px,
-    82% 9px, 79% 11px, 78% 15px, 77% 21px, 76% 24px, 75% 25px,
-    74% 23px, 73% 17px, 72% 11px, 69% 9px, 66% 10px, 63% 8px,
-    60% 9px, 57% 7px, 54% 9px, 51% 8px, 48% 10px, 45% 7px,
-    42% 8px, 39% 10px, 36% 8px, 33% 9px, 31% 12px, 30% 17px,
-    29% 22px, 28% 24px, 27% 23px, 26% 18px, 25% 12px, 23% 9px,
-    20% 8px, 17% 10px, 14% 7px, 11% 9px, 8% 8px, 5% 10px,
-    2% 8px, 0 9px
-  );
+  clip-path: var(--holiday-snow-top-edge);
   pointer-events: none;
+}
+
+:root[data-style="newyear"][data-theme="dark"] .profile-panel::after,
+:root[data-style="newyear"][data-theme="dark"] .person-row::after,
+:root[data-style="newyear"][data-theme="dark"] .match-card::after,
+:root[data-style="newyear"][data-theme="dark"] .profile-settings-card::after,
+:root[data-style="newyear"][data-theme="dark"] .discover-profile-frame::after,
+:root[data-style="newyear"][data-theme="dark"] .feed-composer::after,
+:root[data-style="newyear"][data-theme="dark"] .feed-post::after,
+:root[data-style="newyear"][data-theme="dark"] .feed-empty::after,
+:root[data-style="newyear"][data-theme="dark"] .admin-report-card::after,
+:root[data-style="newyear"][data-theme="dark"] .search-settings-sheet::after,
+:root[data-style="newyear"][data-theme="dark"] .profile-settings-sheet::after,
+:root[data-style="newyear"][data-theme="dark"] .quiz-summary-card::after,
+:root[data-style="newyear"][data-theme="dark"] .quiz-rules-card::after,
+:root[data-style="newyear"][data-theme="dark"] .quiz-leaderboard::after,
+:root[data-style="newyear"][data-theme="dark"] .quiz-result-card::after,
+:root[data-style="newyear"][data-theme="dark"] .quiz-question-card::after,
+:root[data-style="newyear"][data-theme="dark"] .feed-board-tabs::after,
+:root[data-style="newyear"][data-theme="dark"] .connection-tabs::after {
+  display: block;
+  position: absolute;
+  z-index: 2;
+  right: -1px;
+  bottom: -2px;
+  left: -1px;
+  height: 10px;
+  border-radius: inherit;
+  content: "";
+  background: linear-gradient(0deg, rgba(255, 255, 255, .62), rgba(226, 246, 238, .42));
+  clip-path: var(--holiday-snow-bottom-edge);
+  pointer-events: none;
+}
+
+:root[data-style="newyear"][data-theme="dark"] .profile-settings-card + .profile-settings-card,
+:root[data-style="newyear"][data-theme="dark"] .person-row + .person-row,
+:root[data-style="newyear"][data-theme="dark"] .admin-report-card + .admin-report-card {
+  --holiday-snow-top-edge: polygon(
+    0 0, 100% 0,
+    100% 20%, 96% 28%, 92% 20%, 88% 27%, 84% 18%, 80% 26%,
+    77% 32%, 75% 52%, 73% 72%, 71% 78%, 69% 69%, 68% 42%, 66% 25%,
+    63% 20%, 60% 29%, 57% 19%, 54% 27%, 51% 21%, 48% 29%, 45% 18%,
+    42% 25%, 39% 21%, 36% 29%, 33% 20%, 30% 27%, 27% 19%, 24% 28%,
+    22% 40%, 21% 62%, 20% 74%, 19% 68%, 18% 38%, 16% 23%, 13% 20%,
+    10% 28%, 7% 18%, 4% 26%, 0 21%
+  );
+  --holiday-snow-bottom-edge: polygon(
+    0 4px, 6% 2px, 12% 5px, 18% 3px, 24% 4px, 30% 2px, 36% 5px,
+    42% 3px, 48% 4px, 54% 2px, 60% 5px, 66% 3px, 72% 4px, 78% 2px,
+    84% 5px, 90% 3px, 96% 4px, 100% 3px,
+    100% 7px, 96% 5px, 92% 8px, 88% 6px, 84% 7px, 80% 5px,
+    76% 7px, 72% 6px, 68% 8px, 66% 10px, 64% 8px, 62% 6px,
+    58% 7px, 54% 5px, 50% 8px, 46% 6px, 42% 7px, 38% 5px,
+    34% 8px, 32% 10px, 30% 8px, 28% 6px, 24% 7px, 20% 5px,
+    16% 8px, 12% 6px, 8% 7px, 4% 5px, 0 7px
+  );
+}
+
+:root[data-style="newyear"][data-theme="dark"] .profile-settings-card + .profile-settings-card + .profile-settings-card,
+:root[data-style="newyear"][data-theme="dark"] .person-row + .person-row + .person-row,
+:root[data-style="newyear"][data-theme="dark"] .admin-report-card + .admin-report-card + .admin-report-card {
+  --holiday-snow-top-edge: polygon(
+    0 0, 100% 0,
+    100% 27%, 96% 18%, 92% 25%, 88% 20%, 84% 29%, 81% 22%,
+    78% 31%, 76% 48%, 75% 69%, 74% 80%, 73% 73%, 72% 45%, 70% 27%,
+    67% 19%, 64% 26%, 61% 21%, 58% 29%, 55% 18%, 52% 27%, 49% 20%,
+    47% 34%, 46% 56%, 45% 77%, 44% 84%, 43% 74%, 42% 48%, 40% 24%,
+    37% 19%, 34% 27%, 31% 20%, 28% 29%, 25% 19%, 22% 25%, 19% 20%,
+    16% 29%, 13% 19%, 10% 27%, 7% 20%, 4% 29%, 0 22%
+  );
+  --holiday-snow-bottom-edge: polygon(
+    0 3px, 6% 5px, 12% 3px, 18% 4px, 24% 2px, 30% 5px, 36% 3px,
+    42% 4px, 48% 2px, 54% 5px, 60% 3px, 66% 4px, 72% 2px, 78% 5px,
+    84% 3px, 90% 4px, 96% 2px, 100% 4px,
+    100% 6px, 96% 8px, 92% 5px, 88% 7px, 84% 5px, 80% 8px,
+    76% 6px, 72% 7px, 68% 5px, 64% 8px, 60% 6px, 56% 10px,
+    54% 10px, 52% 8px, 48% 5px, 44% 7px, 40% 5px, 36% 8px,
+    32% 6px, 28% 7px, 24% 5px, 20% 8px, 16% 6px, 12% 7px,
+    8% 5px, 4% 8px, 0 6px
+  );
 }
 
 :root[data-style="newyear"] .primary-button::after,
