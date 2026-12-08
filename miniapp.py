@@ -1312,6 +1312,11 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             notice += f"\nПричина: {ban['reason']}"
         try:
             await bot.send_message(user_id, notice)
+        except TelegramForbiddenError:
+            logging.info(
+                "Could not notify user %s about admin ban: bot is blocked",
+                user_id,
+            )
         except TelegramAPIError:
             logging.exception(
                 "Could not notify user %s about admin ban",
@@ -1337,6 +1342,11 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             await bot.send_message(
                 user_id,
                 "✅ Блокировка снята. Доступ к боту и приложению восстановлен.",
+            )
+        except TelegramForbiddenError:
+            logging.info(
+                "Could not notify user %s about removed admin ban: bot is blocked",
+                user_id,
             )
         except TelegramAPIError:
             logging.exception(
