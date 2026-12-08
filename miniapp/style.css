@@ -5708,71 +5708,99 @@ button.feed-author-name {
 
 :root[data-style="newyear"] {
   color-scheme: light;
-  --paper: #faf4e8;
+  --paper: #f8f1e4;
   --surface: #fffaf0;
-  --line: #b7d5df;
+  --line: #b8d5dc;
   --ink: #2d4148;
   --muted: #71858b;
   --rose: #c83d49;
   --rose-dark: #a82c3a;
   --green: #70b6cf;
   --button-ink: #fffdf8;
-  --shadow: 0 12px 30px rgba(66, 75, 66, .1);
-  --photo-frame-bg: linear-gradient(145deg, #fffaf0, #c8e3e8);
+  --shadow: 0 18px 40px rgba(74, 47, 38, .12);
+  --photo-frame-bg: linear-gradient(145deg, #fffaf0, #b9dfe8);
   --holiday-display-font: "Izvod", "Yeseva One", Georgia, serif;
-  --holiday-snow: #70afc5;
+  --holiday-candy: #c83d49;
+  --holiday-ice: #70b6cf;
+  --holiday-gold: #d3a64e;
+  --holiday-card-highlight: rgba(255, 255, 255, .76);
+  --holiday-primary-ink: #fffaf3;
+  --holiday-primary-bg: linear-gradient(135deg, #d9575c, #b72f44);
+  --holiday-secondary-bg: linear-gradient(145deg, #f8fdff, #dceff3);
   --holiday-frame: repeating-linear-gradient(
     135deg,
-    #bd3441 0 6px,
-    #fffdf7 6px 12px
+    #bd3441 0 5px,
+    #fffdf7 5px 10px
   );
   --holiday-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%237db7c9' stroke-opacity='.17' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M16 5v22m-9-16 18 10m0-10L7 21m41 16v22m-9-16 18 10m0-10L39 53'/%3E%3Cpath d='m12 9 4 3 4-3m-13 9 4-4m9 4-4-4m19 25 4 3 4-3m-13 9 4-4m9 4-4-4'/%3E%3C/g%3E%3C/svg%3E");
 }
 
 :root[data-style="newyear"][data-theme="dark"] {
   color-scheme: dark;
-  --paper: #285a40;
+  --paper: #204c36;
   --surface: #397653;
-  --line: #a1d1b5;
+  --line: #8fc4a7;
   --ink: #f3fff5;
   --muted: #c3dfcf;
   --rose: #effbff;
   --rose-dark: #c7eaf3;
   --green: #a5d6e0;
   --button-ink: #234a35;
-  --shadow: 0 12px 30px rgba(11, 42, 27, .24);
-  --photo-frame-bg: linear-gradient(145deg, #417858, #244d37);
-  --holiday-snow: #f2fdff;
-  --holiday-frame: linear-gradient(135deg, #ffffff, #d6f2fb 38%, #ffffff 66%, #a9d8e6);
+  --shadow: 0 22px 48px rgba(6, 30, 18, .32);
+  --photo-frame-bg: linear-gradient(145deg, #75a982, #244d37);
+  --holiday-candy: #df6873;
+  --holiday-ice: #b6e5ec;
+  --holiday-gold: #e7c77a;
+  --holiday-card-highlight: rgba(239, 255, 244, .12);
+  --holiday-primary-ink: #fffaf3;
+  --holiday-primary-bg: linear-gradient(135deg, #d85d6a, #a93449);
+  --holiday-secondary-bg: linear-gradient(145deg, #397653, #315f43);
+  --holiday-frame: linear-gradient(135deg, #ffffff, #c9efdf 35%, #ffffff 58%, #a9d8e6);
   --holiday-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23effbff' stroke-opacity='.17' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M16 5v22m-9-16 18 10m0-10L7 21m41 16v22m-9-16 18 10m0-10L39 53'/%3E%3Cpath d='m12 9 4 3 4-3m-13 9 4-4m9 4-4-4m19 25 4 3 4-3m-13 9 4-4m9 4-4-4'/%3E%3C/g%3E%3C/svg%3E");
 }
 
 :root[data-style="newyear"] body {
   color: var(--ink);
   background:
-    radial-gradient(ellipse at 12% 0%, rgba(116, 190, 211, .2), transparent 38%),
-    radial-gradient(ellipse at 90% 85%, rgba(196, 57, 69, .08), transparent 34%),
-    var(--paper);
+    radial-gradient(ellipse at 8% 0%, rgba(255, 255, 255, .82), transparent 34%),
+    radial-gradient(ellipse at 94% 18%, rgba(112, 182, 207, .2), transparent 31%),
+    radial-gradient(ellipse at 14% 92%, rgba(200, 61, 73, .08), transparent 36%),
+    linear-gradient(165deg, #fbf7ee 0%, #f8f1e4 54%, #f2e9d8 100%);
   background-attachment: fixed;
 }
 
 :root[data-style="newyear"][data-theme="dark"] body {
   background:
-    radial-gradient(ellipse at 10% 5%, rgba(160, 221, 193, .13), transparent 40%),
-    radial-gradient(ellipse at 94% 82%, rgba(150, 218, 228, .12), transparent 36%),
-    linear-gradient(155deg, #2d6849, #285a40 60%, #214d38);
+    radial-gradient(ellipse at 8% 0%, rgba(185, 231, 205, .2), transparent 35%),
+    radial-gradient(ellipse at 94% 78%, rgba(177, 225, 233, .14), transparent 34%),
+    radial-gradient(ellipse at 12% 95%, rgba(211, 76, 86, .12), transparent 34%),
+    linear-gradient(155deg, #285a3e, #204c36 58%, #183d2d);
   background-attachment: fixed;
 }
 
 :root[data-style="newyear"] body::before {
-  opacity: .24;
-  background: var(--holiday-pattern) 0 0 / 120px 120px repeat;
+  opacity: .17;
+  background: var(--holiday-pattern) 0 0 / 160px 160px repeat;
+}
+
+@keyframes newyear-snowfall {
+  to { background-position: 0 160px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-style="newyear"] body::before {
+    animation: newyear-snowfall 48s linear infinite;
+  }
 }
 
 :root[data-style="newyear"] body::after {
   background:
-    radial-gradient(ellipse 75% 16% at 15% 105%, rgba(125, 186, 153, .15), transparent 100%),
-    radial-gradient(ellipse 70% 20% at 91% 107%, rgba(95, 169, 190, .12), transparent 100%);
+    radial-gradient(circle at 10% 18%, rgba(255, 255, 255, .66) 0 1px, transparent 4px),
+    radial-gradient(circle at 88% 31%, color-mix(in srgb, var(--holiday-gold) 52%, transparent) 0 2px, transparent 6px),
+    radial-gradient(circle at 7% 76%, color-mix(in srgb, var(--holiday-ice) 34%, transparent) 0 2px, transparent 7px),
+    radial-gradient(circle at 94% 83%, color-mix(in srgb, var(--holiday-candy) 24%, transparent) 0 2px, transparent 7px),
+    radial-gradient(ellipse 76% 18% at 14% 106%, color-mix(in srgb, var(--holiday-ice) 17%, transparent), transparent 100%),
+    radial-gradient(ellipse 70% 20% at 91% 106%, color-mix(in srgb, var(--holiday-candy) 9%, transparent), transparent 100%);
 }
 
 :root[data-style="newyear"] .app-shell {
@@ -5780,26 +5808,30 @@ button.feed-author-name {
 }
 
 :root[data-style="newyear"] .brand-mark {
-  color: var(--rose);
-  text-shadow: 0 2px 8px color-mix(in srgb, var(--rose) 35%, transparent);
+  color: var(--holiday-candy);
+  text-shadow: 0 2px 12px color-mix(in srgb, var(--holiday-candy) 38%, transparent);
 }
 
 :root[data-style="newyear"] .brand::after {
   margin-left: 2px;
-  color: var(--holiday-snow);
-  content: "❄ 🍪";
+  color: var(--holiday-ice);
+  content: "🍪";
   font-size: 13px;
+  filter: drop-shadow(0 2px 5px color-mix(in srgb, var(--holiday-ice) 34%, transparent));
 }
 
 :root[data-style="newyear"] .page-heading::before {
-  color: var(--holiday-snow);
+  color: var(--holiday-ice);
   content: "❄ ";
+}
+
+:root[data-style="newyear"] .page-heading {
+  text-shadow: 0 5px 22px color-mix(in srgb, var(--holiday-gold) 22%, transparent);
 }
 
 :root[data-style="newyear"] .profile-panel,
 :root[data-style="newyear"] .person-row,
 :root[data-style="newyear"] .match-card,
-:root[data-style="newyear"] .profile-stats-card,
 :root[data-style="newyear"] .profile-settings-card,
 :root[data-style="newyear"] .discover-profile-frame,
 :root[data-style="newyear"] .feed-composer,
@@ -5813,21 +5845,47 @@ button.feed-author-name {
 :root[data-style="newyear"] .quiz-leaderboard,
 :root[data-style="newyear"] .quiz-result-card,
 :root[data-style="newyear"] .quiz-question-card,
-:root[data-style="newyear"] .compact-actions,
-:root[data-style="newyear"] .public-profile-actions,
 :root[data-style="newyear"] .feed-board-tabs,
 :root[data-style="newyear"] .connection-tabs {
   position: relative;
-  border: 2px solid transparent;
+  border: 3px solid transparent;
   background-color: var(--surface);
   background-image:
-    linear-gradient(var(--surface), var(--surface)),
+    radial-gradient(ellipse 90% 70% at 4% 0%, color-mix(in srgb, var(--holiday-ice) 13%, transparent), transparent 72%),
+    linear-gradient(145deg, var(--surface), color-mix(in srgb, var(--surface) 88%, var(--paper))),
     var(--holiday-frame);
-  background-size: auto, auto;
-  background-repeat: no-repeat, no-repeat;
-  background-origin: padding-box, border-box;
-  background-clip: padding-box, border-box;
-  box-shadow: var(--shadow);
+  background-size: auto, auto, auto;
+  background-repeat: no-repeat, no-repeat, no-repeat;
+  background-origin: padding-box, padding-box, border-box;
+  background-clip: padding-box, padding-box, border-box;
+  box-shadow:
+    var(--shadow),
+    inset 0 1px 0 var(--holiday-card-highlight),
+    inset 0 0 0 1px color-mix(in srgb, var(--holiday-ice) 20%, transparent);
+}
+
+:root[data-style="newyear"] .profile-panel > .profile-stats-card {
+  border: 1px solid color-mix(in srgb, var(--holiday-ice) 48%, var(--line));
+  background:
+    radial-gradient(ellipse at 8% 0%, color-mix(in srgb, var(--holiday-ice) 11%, transparent), transparent 70%),
+    linear-gradient(145deg, color-mix(in srgb, var(--surface) 92%, var(--paper)), var(--surface));
+  box-shadow:
+    inset 0 1px 0 var(--holiday-card-highlight),
+    0 5px 14px color-mix(in srgb, var(--holiday-ice) 10%, transparent);
+}
+
+:root[data-style="newyear"] .match-card .match-person {
+  border: 1px solid color-mix(in srgb, var(--holiday-ice) 40%, var(--line));
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--surface) 92%, var(--paper)), var(--surface));
+  box-shadow: inset 0 1px 0 var(--holiday-card-highlight);
+}
+
+:root[data-style="newyear"] .compact-actions,
+:root[data-style="newyear"] .public-profile-actions {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 :root[data-style="newyear"] .profile-card::before,
@@ -5883,16 +5941,40 @@ button.feed-author-name {
   border: 1px solid var(--line);
   background-color: var(--surface);
   background-image: none;
-  box-shadow: 0 3px 10px color-mix(in srgb, var(--rose) 13%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--holiday-card-highlight),
+    0 5px 14px color-mix(in srgb, var(--holiday-ice) 14%, transparent);
 }
 
 :root[data-style="newyear"] .primary-button,
 :root[data-style="newyear"] .search-save-button,
 :root[data-style="newyear"] .quiz-start-button,
 :root[data-style="newyear"] .feed-comments-toggle {
-  color: var(--button-ink);
-  border-color: color-mix(in srgb, var(--rose) 48%, var(--line));
-  background: linear-gradient(135deg, var(--rose), var(--rose-dark));
+  color: var(--holiday-primary-ink);
+  border-color: color-mix(in srgb, var(--holiday-candy) 64%, var(--holiday-gold));
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .34), transparent 58%),
+    var(--holiday-primary-bg);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .62),
+    0 7px 16px color-mix(in srgb, var(--holiday-candy) 24%, transparent);
+}
+
+:root[data-style="newyear"] .icon-button,
+:root[data-style="newyear"] .attach-button {
+  border-color: color-mix(in srgb, var(--holiday-ice) 62%, var(--line));
+  color: var(--ink);
+  background:
+    linear-gradient(180deg, var(--holiday-card-highlight), transparent 58%),
+    var(--holiday-secondary-bg);
+}
+
+:root[data-style="newyear"] .send-button {
+  border-color: color-mix(in srgb, var(--holiday-candy) 64%, var(--holiday-gold));
+  color: var(--holiday-primary-ink);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .34), transparent 58%),
+    var(--holiday-primary-bg);
 }
 
 :root[data-style="newyear"] .secondary-button,
@@ -5904,8 +5986,10 @@ button.feed-author-name {
 :root[data-style="newyear"] .gender-option.selected,
 :root[data-style="newyear"] .quiz-option:has(input:checked) {
   color: var(--ink);
-  border-color: color-mix(in srgb, var(--green) 48%, var(--line));
-  background: linear-gradient(135deg, color-mix(in srgb, var(--green) 28%, var(--surface)), var(--surface));
+  border-color: color-mix(in srgb, var(--holiday-ice) 62%, var(--holiday-gold));
+  background:
+    linear-gradient(180deg, var(--holiday-card-highlight), transparent 58%),
+    var(--holiday-secondary-bg);
 }
 
 :root[data-style="newyear"] .profile-settings-card > .profile-setting-row {
@@ -5918,6 +6002,49 @@ button.feed-author-name {
 :root[data-style="newyear"] .theme-tile {
   color: var(--ink);
   background-color: var(--surface);
+}
+
+:root[data-style="newyear"] .profile-settings-card,
+:root[data-style="newyear"] .profile-panel,
+:root[data-style="newyear"] .feed-composer,
+:root[data-style="newyear"] .feed-post,
+:root[data-style="newyear"] .admin-report-card {
+  color: var(--ink);
+}
+
+:root[data-style="newyear"] .feed-composer textarea,
+:root[data-style="newyear"] .feed-comment-form textarea,
+:root[data-style="newyear"] .chat-input,
+:root[data-style="newyear"] .profile-field {
+  border-color: color-mix(in srgb, var(--holiday-ice) 52%, var(--line));
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--surface) 84%, var(--paper)), var(--surface));
+  box-shadow:
+    inset 0 2px 6px color-mix(in srgb, var(--paper) 25%, transparent),
+    inset 0 1px 0 var(--holiday-card-highlight);
+}
+
+:root[data-style="newyear"] .feed-composer textarea:focus,
+:root[data-style="newyear"] .feed-comment-form textarea:focus,
+:root[data-style="newyear"] .chat-input:focus,
+:root[data-style="newyear"] .profile-field:focus {
+  border-color: var(--holiday-candy);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--holiday-candy) 15%, transparent),
+    inset 0 1px 0 var(--holiday-card-highlight);
+}
+
+:root[data-style="newyear"] .feed-composer textarea::placeholder,
+:root[data-style="newyear"] .feed-comment-form textarea::placeholder,
+:root[data-style="newyear"] .chat-input::placeholder,
+:root[data-style="newyear"] .profile-field::placeholder {
+  color: var(--muted);
+}
+
+:root[data-style="newyear"] .feed-delete-button {
+  border-color: color-mix(in srgb, var(--holiday-ice) 56%, var(--line));
+  color: var(--holiday-candy);
+  background: var(--holiday-secondary-bg);
 }
 
 :root[data-style="newyear"] .theme-tile-newyear .theme-tile-preview {
@@ -5948,19 +6075,40 @@ button.feed-author-name {
 }
 
 :root[data-style="newyear"] .nav-item.active {
-  color: var(--rose);
+  color: var(--holiday-candy);
+  text-shadow: 0 0 12px color-mix(in srgb, var(--holiday-candy) 28%, transparent);
 }
 
 :root[data-style="newyear"] .discover-actions .round-action:not(.like):not(.message-like) {
   color: var(--ink);
 }
 
+:root[data-style="newyear"] .discover-actions .round-action {
+  border-color: color-mix(in srgb, var(--holiday-ice) 64%, var(--line));
+  background:
+    radial-gradient(ellipse at 25% 7%, var(--holiday-card-highlight), transparent 48%),
+    linear-gradient(145deg, var(--surface), color-mix(in srgb, var(--surface) 84%, var(--paper)));
+  box-shadow:
+    inset 0 1px 0 var(--holiday-card-highlight),
+    0 8px 18px color-mix(in srgb, var(--holiday-ice) 18%, transparent);
+}
+
+:root[data-style="newyear"] .discover-actions .round-action.like {
+  color: var(--holiday-candy);
+}
+
+:root[data-style="newyear"] .discover-actions .round-action.message-like {
+  color: var(--holiday-ice);
+}
+
 :root[data-style="newyear"] .bottom-nav {
   border-top: 2px solid transparent;
   background:
     linear-gradient(var(--surface), var(--surface)) padding-box,
-    var(--holiday-frame) border-box;
-  box-shadow: 0 -4px 18px color-mix(in srgb, var(--rose) 12%, transparent);
+    linear-gradient(90deg, var(--holiday-candy), var(--holiday-gold), var(--holiday-ice)) border-box;
+  box-shadow: 0 -12px 28px color-mix(in srgb, var(--holiday-ice) 14%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  backdrop-filter: blur(18px) saturate(135%);
 }
 
 :root[data-style="newyear"] .bubble {
