@@ -5719,6 +5719,7 @@ button.feed-author-name {
   --button-ink: #fffdf8;
   --shadow: 0 12px 30px rgba(66, 75, 66, .1);
   --photo-frame-bg: linear-gradient(145deg, #fffaf0, #c8e3e8);
+  --holiday-display-font: "Izvod", "Yeseva One", Georgia, serif;
   --holiday-snow: #70afc5;
   --holiday-frame: repeating-linear-gradient(
     135deg,
@@ -5731,8 +5732,8 @@ button.feed-author-name {
 :root[data-style="newyear"][data-theme="dark"] {
   color-scheme: dark;
   --paper: #285a40;
-  --surface: #326b4d;
-  --line: #87b9a2;
+  --surface: #397653;
+  --line: #a1d1b5;
   --ink: #f3fff5;
   --muted: #c3dfcf;
   --rose: #effbff;
@@ -5812,7 +5813,6 @@ button.feed-author-name {
 :root[data-style="newyear"] .quiz-leaderboard,
 :root[data-style="newyear"] .quiz-result-card,
 :root[data-style="newyear"] .quiz-question-card,
-:root[data-style="newyear"] .discover-actions,
 :root[data-style="newyear"] .compact-actions,
 :root[data-style="newyear"] .public-profile-actions,
 :root[data-style="newyear"] .feed-board-tabs,
@@ -5821,13 +5821,12 @@ button.feed-author-name {
   border: 2px solid transparent;
   background-color: var(--surface);
   background-image:
-    var(--holiday-pattern),
     linear-gradient(var(--surface), var(--surface)),
     var(--holiday-frame);
-  background-size: 112px 112px, auto, auto;
-  background-repeat: repeat, no-repeat, no-repeat;
-  background-origin: padding-box, padding-box, border-box;
-  background-clip: padding-box, padding-box, border-box;
+  background-size: auto, auto;
+  background-repeat: no-repeat, no-repeat;
+  background-origin: padding-box, border-box;
+  background-clip: padding-box, border-box;
   box-shadow: var(--shadow);
 }
 
@@ -5857,27 +5856,8 @@ button.feed-author-name {
 :root[data-style="newyear"] .feed-post::after,
 :root[data-style="newyear"] .feed-empty::after,
 :root[data-style="newyear"] .admin-report-card::after {
-  position: absolute;
-  z-index: 3;
-  top: 8px;
-  right: 10px;
-  bottom: auto;
-  left: auto;
-  width: auto;
-  height: auto;
-  color: var(--holiday-snow);
-  content: "❄";
-  border: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-  clip-path: none;
-  filter: none;
-  font-size: 16px;
-  line-height: 1;
-  opacity: .72;
-  pointer-events: none;
-  transform: none;
+  display: none;
+  content: none;
 }
 
 :root[data-style="newyear"] .primary-button,
@@ -5900,16 +5880,9 @@ button.feed-author-name {
 :root[data-style="newyear"] .settings-menu .profile-setting-row,
 :root[data-style="newyear"] .feed-comments-toggle {
   position: relative;
-  border: 2px solid transparent;
+  border: 1px solid var(--line);
   background-color: var(--surface);
-  background-image:
-    var(--holiday-pattern),
-    linear-gradient(var(--surface), var(--surface)),
-    var(--holiday-frame);
-  background-size: 68px 68px, auto, auto;
-  background-repeat: repeat, no-repeat, no-repeat;
-  background-origin: padding-box, padding-box, border-box;
-  background-clip: padding-box, padding-box, border-box;
+  background-image: none;
   box-shadow: 0 3px 10px color-mix(in srgb, var(--rose) 13%, transparent);
 }
 
@@ -5918,10 +5891,8 @@ button.feed-author-name {
 :root[data-style="newyear"] .quiz-start-button,
 :root[data-style="newyear"] .feed-comments-toggle {
   color: var(--button-ink);
-  background-image:
-    var(--holiday-pattern),
-    linear-gradient(135deg, var(--rose), var(--rose-dark)),
-    var(--holiday-frame);
+  border-color: color-mix(in srgb, var(--rose) 48%, var(--line));
+  background: linear-gradient(135deg, var(--rose), var(--rose-dark));
 }
 
 :root[data-style="newyear"] .secondary-button,
@@ -5933,17 +5904,14 @@ button.feed-author-name {
 :root[data-style="newyear"] .gender-option.selected,
 :root[data-style="newyear"] .quiz-option:has(input:checked) {
   color: var(--ink);
-  background-image:
-    var(--holiday-pattern),
-    linear-gradient(135deg, color-mix(in srgb, var(--green) 28%, var(--surface)), var(--surface)),
-    var(--holiday-frame);
+  border-color: color-mix(in srgb, var(--green) 48%, var(--line));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--green) 28%, var(--surface)), var(--surface));
 }
 
 :root[data-style="newyear"] .profile-settings-card > .profile-setting-row {
   color: var(--ink);
-  background-image: var(--holiday-pattern);
-  background-size: 80px 80px;
-  background-repeat: repeat;
+  border: 0;
+  background: transparent;
   box-shadow: none;
 }
 
@@ -5983,6 +5951,10 @@ button.feed-author-name {
   color: var(--rose);
 }
 
+:root[data-style="newyear"] .discover-actions .round-action:not(.like):not(.message-like) {
+  color: var(--ink);
+}
+
 :root[data-style="newyear"] .bottom-nav {
   border-top: 2px solid transparent;
   background:
@@ -6012,34 +5984,72 @@ button.feed-author-name {
 :root[data-style="newyear"] .secondary-button::after,
 :root[data-style="newyear"] .back-button::after,
 :root[data-style="newyear"] .location-suggest-button::after {
-  position: absolute;
-  top: 3px;
-  right: 7px;
-  display: block;
-  color: var(--holiday-snow);
-  content: "❄";
-  font-size: 11px;
-  line-height: 1;
-  opacity: .78;
-  pointer-events: none;
+  display: none;
+  content: none;
 }
 
-:root[data-style="newyear"] .primary-button::after,
-:root[data-style="newyear"] .search-save-button::after,
-:root[data-style="newyear"] .quiz-start-button::after {
-  color: var(--button-ink);
+:root[data-style="newyear"] .brand,
+:root[data-style="newyear"] .page-heading,
+:root[data-style="newyear"] .profile-title,
+:root[data-style="newyear"] .profile-panel h2,
+:root[data-style="newyear"] .sheet-heading h2,
+:root[data-style="newyear"] .quiz-rules-card h2,
+:root[data-style="newyear"] .quiz-leaderboard-heading h2,
+:root[data-style="newyear"] button.primary-button,
+:root[data-style="newyear"] button.secondary-button,
+:root[data-style="newyear"] button.back-button,
+:root[data-style="newyear"] button.feed-board-tab,
+:root[data-style="newyear"] .connection-tabs button,
+:root[data-style="newyear"] .quiz-gender-tabs button,
+:root[data-style="newyear"] button.feed-comments-toggle,
+:root[data-style="newyear"] .profile-setting-row .setting-copy strong,
+:root[data-style="newyear"] .admin-report-reason strong,
+:root[data-style="newyear"] .admin-report-profile strong {
+  font-family: var(--holiday-display-font);
 }
 
-@media (hover: hover) {
-  :root[data-style="newyear"] .primary-button:hover,
-  :root[data-style="newyear"] .secondary-button:hover,
-  :root[data-style="newyear"] .back-button:hover,
-  :root[data-style="newyear"] .location-suggest-button:hover,
-  :root[data-style="newyear"] .icon-button:hover,
-  :root[data-style="newyear"] .send-button:hover,
-  :root[data-style="newyear"] .attach-button:hover,
-  :root[data-style="newyear"] .theme-tile:hover {
+:root[data-style="newyear"] button:not(.nav-item) {
+  font-family: "Yeseva One", Georgia, serif;
+  font-weight: 400;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :root[data-style="newyear"] button:not(.nav-item),
+  :root[data-style="newyear"] .profile-settings-card > .profile-card-action,
+  :root[data-style="newyear"] .admin-entry-list > .profile-card-action,
+  :root[data-style="newyear"] .feed-delete-button,
+  :root[data-style="newyear"] .admin-report-profile,
+  :root[data-style="newyear"] .profile-setting-row,
+  :root[data-style="newyear"] .theme-tile {
+    transition:
+      transform .18s ease,
+      box-shadow .2s ease,
+      border-color .2s ease,
+      filter .18s ease;
+  }
+
+  :root[data-style="newyear"] button:not(.nav-item):hover,
+  :root[data-style="newyear"] .profile-settings-card > .profile-card-action:hover,
+  :root[data-style="newyear"] .profile-settings-card > .profile-card-action:focus-visible,
+  :root[data-style="newyear"] .admin-entry-list > .profile-card-action:hover,
+  :root[data-style="newyear"] .admin-entry-list > .profile-card-action:focus-visible,
+  :root[data-style="newyear"] .feed-delete-button:hover,
+  :root[data-style="newyear"] .admin-report-profile:hover,
+  :root[data-style="newyear"] .profile-setting-row:hover,
+  :root[data-style="newyear"] .profile-setting-row:focus-visible,
+  :root[data-style="newyear"] .theme-tile:hover,
+  :root[data-style="newyear"] .theme-tile:focus-visible {
+    border-color: color-mix(in srgb, var(--green) 64%, var(--rose));
+    box-shadow:
+      0 0 10px color-mix(in srgb, var(--green) 38%, transparent),
+      0 0 22px color-mix(in srgb, var(--rose) 18%, transparent);
     filter: brightness(1.05);
     transform: translateY(-1px);
+  }
+
+  :root[data-style="newyear"] button:not(.nav-item):active,
+  :root[data-style="newyear"] .profile-settings-card > .profile-card-action:active,
+  :root[data-style="newyear"] .admin-entry-list > .profile-card-action:active {
+    transform: translateY(1px) scale(.99);
   }
 }
