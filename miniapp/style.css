@@ -6166,8 +6166,15 @@ button.feed-author-name {
 
 :root[data-style="newyear"][data-theme="dark"] .bubble:not(.mine) {
   background-image:
-    var(--holiday-pattern),
+    none,
     linear-gradient(145deg, #4b8962, #3f7957),
+    var(--holiday-frame);
+}
+
+:root[data-style="newyear"][data-theme="dark"] .bubble.mine {
+  background-image:
+    none,
+    linear-gradient(135deg, var(--rose), var(--rose-dark)),
     var(--holiday-frame);
 }
 
