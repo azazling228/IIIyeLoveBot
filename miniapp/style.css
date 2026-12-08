@@ -5769,12 +5769,12 @@ button.feed-author-name {
     0 3px, 6% 4px, 12% 2px, 18% 4px, 24% 3px, 30% 5px, 36% 2px,
     42% 4px, 48% 3px, 54% 5px, 60% 2px, 66% 4px, 72% 3px, 78% 4px,
     84% 2px, 90% 4px, 96% 3px, 100% 4px,
-    100% 6px, 96% 7px, 92% 5px, 88% 7px, 84% 6px, 80% 7px,
-    78% 8px, 77% 9px, 76% 10px, 75% 9px, 74% 7px, 72% 6px,
-    68% 7px, 64% 5px, 60% 6px, 56% 7px, 52% 5px, 48% 7px,
-    44% 6px, 40% 8px, 36% 6px, 33% 7px, 32% 8px, 31% 10px,
-    30% 9px, 29% 7px, 27% 6px, 23% 7px, 19% 5px, 15% 7px,
-    11% 6px, 7% 8px, 3% 6px, 0 7px
+    100% 10px, 96% 11px, 92% 10px, 88% 11px, 84% 10px, 80% 11px,
+    78% 11px, 77% 12px, 76% 12px, 75% 12px, 74% 11px, 72% 10px,
+    68% 11px, 64% 10px, 60% 10px, 56% 11px, 52% 10px, 48% 11px,
+    44% 10px, 40% 11px, 36% 10px, 33% 11px, 32% 12px, 31% 12px,
+    30% 12px, 29% 11px, 27% 10px, 23% 11px, 19% 10px, 15% 11px,
+    11% 10px, 7% 11px, 3% 10px, 0 10px
   );
   --holiday-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23effbff' stroke-opacity='.17' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M16 5v22m-9-16 18 10m0-10L7 21m41 16v22m-9-16 18 10m0-10L39 53'/%3E%3Cpath d='m12 9 4 3 4-3m-13 9 4-4m9 4-4-4m19 25 4 3 4-3m-13 9 4-4m9 4-4-4'/%3E%3C/g%3E%3C/svg%3E");
 }
@@ -6252,12 +6252,12 @@ button.feed-author-name {
   position: absolute;
   z-index: 2;
   right: -1px;
-  bottom: -1px;
+  bottom: -2px;
   left: -1px;
-  height: 10px;
+  height: 12px;
   border-radius: inherit;
   content: "";
-  background: linear-gradient(0deg, rgba(255, 255, 255, .96), rgba(226, 246, 238, .88));
+  background: linear-gradient(0deg, rgba(255, 255, 255, 1) 0%, rgba(226, 246, 238, 1) 42%, rgba(226, 246, 238, 0) 65%);
   clip-path: var(--holiday-snow-bottom-edge);
   pointer-events: none;
 }
@@ -6279,11 +6279,11 @@ button.feed-author-name {
     0 4px, 6% 2px, 12% 5px, 18% 3px, 24% 4px, 30% 2px, 36% 5px,
     42% 3px, 48% 4px, 54% 2px, 60% 5px, 66% 3px, 72% 4px, 78% 2px,
     84% 5px, 90% 3px, 96% 4px, 100% 3px,
-    100% 7px, 96% 5px, 92% 8px, 88% 6px, 84% 7px, 80% 5px,
-    76% 7px, 72% 6px, 68% 8px, 66% 10px, 64% 8px, 62% 6px,
-    58% 7px, 54% 5px, 50% 8px, 46% 6px, 42% 7px, 38% 5px,
-    34% 8px, 32% 10px, 30% 8px, 28% 6px, 24% 7px, 20% 5px,
-    16% 8px, 12% 6px, 8% 7px, 4% 5px, 0 7px
+    100% 10px, 96% 10px, 92% 11px, 88% 10px, 84% 11px, 80% 10px,
+    76% 11px, 72% 10px, 68% 11px, 66% 12px, 64% 11px, 62% 10px,
+    58% 10px, 54% 10px, 50% 11px, 46% 10px, 42% 11px, 38% 10px,
+    34% 11px, 32% 12px, 30% 11px, 28% 10px, 24% 11px, 20% 10px,
+    16% 11px, 12% 10px, 8% 11px, 4% 10px, 0 10px
   );
 }
 
@@ -6302,11 +6302,11 @@ button.feed-author-name {
     0 3px, 6% 5px, 12% 3px, 18% 4px, 24% 2px, 30% 5px, 36% 3px,
     42% 4px, 48% 2px, 54% 5px, 60% 3px, 66% 4px, 72% 2px, 78% 5px,
     84% 3px, 90% 4px, 96% 2px, 100% 4px,
-    100% 6px, 96% 8px, 92% 5px, 88% 7px, 84% 5px, 80% 8px,
-    76% 6px, 72% 7px, 68% 5px, 64% 8px, 60% 6px, 56% 10px,
-    54% 10px, 52% 8px, 48% 5px, 44% 7px, 40% 5px, 36% 8px,
-    32% 6px, 28% 7px, 24% 5px, 20% 8px, 16% 6px, 12% 7px,
-    8% 5px, 4% 8px, 0 6px
+    100% 10px, 96% 11px, 92% 10px, 88% 11px, 84% 10px, 80% 11px,
+    76% 10px, 72% 11px, 68% 10px, 64% 11px, 60% 10px, 56% 12px,
+    54% 12px, 52% 11px, 48% 10px, 44% 11px, 40% 10px, 36% 11px,
+    32% 10px, 28% 11px, 24% 10px, 20% 11px, 16% 10px, 12% 11px,
+    8% 10px, 4% 11px, 0 10px
   );
 }
 
