@@ -4434,6 +4434,38 @@ button.feed-author-name {
   overflow-wrap: anywhere;
 }
 
+.admin-history-detail {
+  margin: 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.admin-history-profile {
+  display: inline;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--rose);
+  background: transparent;
+  box-shadow: none;
+  font: inherit;
+  font-weight: 700;
+  line-height: inherit;
+  text-align: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.admin-history-profile:hover,
+.admin-history-profile:focus-visible {
+  color: var(--rose-dark);
+}
+
+.admin-history-pagination:empty { display: none; }
+.admin-history-more { width: 100%; margin-top: 12px; }
+
 .admin-report-status {
   margin: 0;
   color: var(--muted);
@@ -4861,7 +4893,7 @@ button.feed-author-name {
   letter-spacing: .015em;
 }
 
-:root[data-style="classic"] button:not(.nav-item):not(.round-action):not(.icon-button):not(.profile-setting-row) {
+:root[data-style="classic"] button:not(.nav-item):not(.round-action):not(.icon-button):not(.profile-setting-row):not(.admin-history-profile) {
   position: relative;
   overflow: visible;
   border: 0;
@@ -4876,8 +4908,8 @@ button.feed-author-name {
   content: none;
 }
 
-:root[data-style="classic"] button:not(.nav-item):not(.round-action):not(.icon-button):not(.profile-setting-row):hover,
-:root[data-style="classic"] button:not(.nav-item):not(.round-action):not(.icon-button):not(.profile-setting-row):active {
+:root[data-style="classic"] button:not(.nav-item):not(.round-action):not(.icon-button):not(.profile-setting-row):not(.admin-history-profile):hover,
+:root[data-style="classic"] button:not(.nav-item):not(.round-action):not(.icon-button):not(.profile-setting-row):not(.admin-history-profile):active {
   background-image: none;
   filter: none;
 }

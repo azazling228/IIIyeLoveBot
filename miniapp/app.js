@@ -1167,6 +1167,14 @@
           </span>
           <span class="setting-chevron">›</span>
         </button>
+        <button class="profile-setting-row profile-card-action" id="open-admin-history" type="button">
+          <span class="setting-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-refresh"></use></svg></span>
+          <span class="setting-copy">
+            <strong>История действий</strong>
+            <small>Действия администраторов</small>
+          </span>
+          <span class="setting-chevron">›</span>
+        </button>
       </section>`;
     document.getElementById("back-admin-dashboard").addEventListener(
       "click",
@@ -1179,6 +1187,10 @@
     document.getElementById("open-admin-bans").addEventListener(
       "click",
       () => runAction(openAdminBans),
+    );
+    document.getElementById("open-admin-history").addEventListener(
+      "click",
+      () => runAction(openAdminHistory),
     );
   }
 
@@ -1298,6 +1310,139 @@
         removeAdminBan(Number(button.dataset.adminUnban)),
       ));
     });
+  }
+
+  function formatAdminBanDuration(seconds) {
+    if (seconds === null || seconds === undefined) return "навсегда";
+    return ({
+      3600: "1 час",
+      86400: "1 день",
+      259200: "3 дня",
+      604800: "неделю",
+      2592000: "месяц",
+    })[seconds] || `${Math.ceil(seconds / 86400)} дн.`;
+  }
+
+  function renderAdminHistoryProfile(userId, userName) {
+    return `<button class="admin-history-profile" type="button"
+      data-admin-history-profile="${userId}">${escapeHtml(userName || "Удалённый пользователь")}</button>`;
+  }
+
+  function renderAdminHistoryEntry(entry) {
+    const actor = renderAdminHistoryProfile(entry.actor_id, entry.actor_name);
+    const target = renderAdminHistoryProfile(entry.target_id, entry.target_name);
+    let action;
+    switch (entry.action_type) {
+      case "ban":
+        action = `${actor} заблокировал ${target} на ${formatAdminBanDuration(entry.duration_seconds)}.`;
+        break;
+      case "unban":
+        action = `${actor} снял блокировку с ${target}.`;
+        break;
+      case "dismiss_report":
+        action = `${actor} закрыл жалобу без блокировки.`;
+        break;
+      case "delete_post":
+        action = `${actor} удалил публикацию пользователя ${target} (№${entry.item_id}).`;
+        break;
+      case "delete_comment":
+        action = `${actor} удалил комментарий пользователя ${target} (№${entry.item_id}).`;
+        break;
+      default:
+        throw new Error(`Unknown admin action type: ${entry.action_type}`);
+    }
+
+    const reason = entry.reason
+      ? `<p class="admin-history-detail"><strong>${entry.action_type === "unban"
+          ? "Причина блокировки"
+          : "Причина"}:</strong> ${escapeHtml(entry.reason)}</p>`
+      : entry.action_type === "ban"
+        ? `<p class="admin-history-detail"><strong>Причина:</strong> не указана</p>`
+        : "";
+    const report = entry.reporter_id !== null && entry.reporter_id !== undefined
+      ? `<p class="admin-history-detail"><strong>Была жалоба:</strong>
+          истец ${renderAdminHistoryProfile(entry.reporter_id, entry.reporter_name)},
+          ответчик ${target}.${entry.report_reason
+            ? ` Причина жалобы: ${escapeHtml(entry.report_reason)}.`
+            : ""}</p>`
+      : "";
+    return `<article class="admin-report-card admin-history-entry">
+      <time>${formatFeedDate(entry.created_at)}</time>
+      <p class="admin-history-detail">${action}</p>
+      ${reason}
+      ${report}
+    </article>`;
+  }
+
+  function bindAdminHistoryProfiles(container) {
+    container.querySelectorAll("[data-admin-history-profile]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const profileId = Number(button.dataset.adminHistoryProfile);
+        runAction(() => profileId === state.me?.id
+          ? loadTab("profile")
+          : openPublicProfile(profileId, openAdminHistory));
+      });
+    });
+  }
+
+  async function openAdminHistory(beforeId = null) {
+    const query = beforeId ? `?before_id=${encodeURIComponent(beforeId)}` : "";
+    const result = await api(`/api/admin/history${query}`);
+    setNativeBackAction(openAdminDashboard);
+
+    if (beforeId) {
+      const list = main.querySelector(".admin-history-list");
+      if (!list) return openAdminHistory();
+      const previousEntryCount = list.children.length;
+      list.insertAdjacentHTML(
+        "beforeend",
+        result.history.map(renderAdminHistoryEntry).join(""),
+      );
+      Array.from(list.children).slice(previousEntryCount).forEach(
+        bindAdminHistoryProfiles,
+      );
+    } else {
+      main.innerHTML = `
+        <button class="back-button" id="back-admin-history" type="button">
+          <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-back"></use></svg>
+          Назад
+        </button>
+        <h1 class="page-heading">История действий</h1>
+        <section class="admin-report-list admin-history-list" aria-label="История действий администраторов">
+          ${result.history.length
+            ? result.history.map(renderAdminHistoryEntry).join("")
+            : `<div class="empty-state">
+                <h2>Действий пока нет</h2>
+                <p>Новые действия администраторов появятся здесь.</p>
+              </div>`}
+        </section>
+        <div class="admin-history-pagination"></div>`;
+      document.getElementById("back-admin-history").addEventListener(
+        "click",
+        openAdminDashboard,
+      );
+      bindAdminHistoryProfiles(main);
+    }
+
+    const pagination = main.querySelector(".admin-history-pagination");
+    pagination.innerHTML = result.has_more
+      ? `<button class="secondary-button admin-history-more" type="button"
+          data-before-id="${result.next_before_id}">Показать ещё</button>`
+      : "";
+    const moreButton = pagination.querySelector(".admin-history-more");
+    moreButton?.addEventListener("click", () => {
+      const cursor = Number(moreButton.dataset.beforeId);
+      moreButton.disabled = true;
+      runAction(async () => {
+        try {
+          await openAdminHistory(cursor);
+        } catch (error) {
+          moreButton.disabled = false;
+          throw error;
+        }
+      });
+    });
+
   }
 
   async function openAdminBanDialog(userId, userName, returnTo, reportId = null) {

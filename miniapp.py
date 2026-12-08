@@ -48,6 +48,7 @@ from database import (
     get_user,
     get_user_ban,
     get_active_user_bans,
+    get_admin_action_history,
     get_profile_photo_ids,
     get_feed_posts,
     get_reports,
@@ -1206,7 +1207,10 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             report_id = int(request.match_info["report_id"])
         except ValueError:
             return _json_error("Report not found.", 404)
-        if not dismiss_report(report_id):
+        if not dismiss_report(
+            report_id,
+            dismissed_by=request["telegram_id"],
+        ):
             return _json_error("Pending report not found.", 404)
         return web.json_response({"dismissed": True})
 
@@ -1215,6 +1219,32 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             return _json_error("Admin access required.", 403)
         return web.json_response(
             {"bans": [dict(ban) for ban in get_active_user_bans()]}
+        )
+
+    async def admin_history(request):
+        if request["telegram_id"] not in admin_ids:
+            return _json_error("Admin access required.", 403)
+        raw_before_id = request.query.get("before_id")
+        try:
+            before_id = int(raw_before_id) if raw_before_id is not None else None
+        except ValueError:
+            return _json_error("History cursor must be a positive integer.", 400)
+        if before_id is not None and before_id <= 0:
+            return _json_error("History cursor must be a positive integer.", 400)
+
+        page_size = 50
+        history = get_admin_action_history(
+            page_size + 1,
+            before_id=before_id,
+        )
+        has_more = len(history) > page_size
+        history = history[:page_size]
+        return web.json_response(
+            {
+                "history": history,
+                "has_more": has_more,
+                "next_before_id": history[-1]["id"] if has_more else None,
+            }
         )
 
     async def create_admin_ban(request):
@@ -1298,7 +1328,10 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             user_id = int(request.match_info["user_id"])
         except ValueError:
             return _json_error("User not found.", 404)
-        if not remove_user_ban(user_id):
+        if not remove_user_ban(
+            user_id,
+            removed_by=request["telegram_id"],
+        ):
             return _json_error("Active ban not found.", 404)
         try:
             await bot.send_message(
@@ -1846,6 +1879,7 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
         dismiss_admin_report,
     )
     app.router.add_get("/api/admin/bans", admin_bans)
+    app.router.add_get("/api/admin/history", admin_history)
     app.router.add_post("/api/admin/bans/{user_id}", create_admin_ban)
     app.router.add_delete("/api/admin/bans/{user_id}", remove_admin_ban)
     app.router.add_get("/api/feed", feed)

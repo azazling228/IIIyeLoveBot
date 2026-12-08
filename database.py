@@ -359,6 +359,33 @@ def init_database():
                 created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
             )
         """)
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS admin_action_history (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                action_type TEXT NOT NULL CHECK (
+                    action_type IN (
+                        'ban',
+                        'unban',
+                        'dismiss_report',
+                        'delete_post',
+                        'delete_comment'
+                    )
+                ),
+                actor_id INTEGER NOT NULL,
+                actor_name TEXT NOT NULL,
+                target_id INTEGER NOT NULL,
+                target_name TEXT NOT NULL,
+                reason TEXT NOT NULL DEFAULT '',
+                duration_seconds INTEGER,
+                expires_at TEXT,
+                report_id INTEGER,
+                reporter_id INTEGER,
+                reporter_name TEXT,
+                report_reason TEXT NOT NULL DEFAULT '',
+                item_id INTEGER,
+                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
         feed_post_columns = connection.execute(
             "PRAGMA table_info(feed_posts)"
         ).fetchall()
@@ -458,6 +485,65 @@ def init_database():
     finally:
         connection.close()
 
+
+def _record_admin_action(
+    connection,
+    action_type,
+    actor_id,
+    target_id,
+    reason="",
+    duration_seconds=None,
+    expires_at=None,
+    report_id=None,
+    reporter_id=None,
+    report_reason="",
+    item_id=None,
+):
+    def user_name(user_id):
+        user = connection.execute(
+            "SELECT name FROM users WHERE telegram_id = ?",
+            (user_id,),
+        ).fetchone()
+        return user["name"] if user else f"Пользователь #{user_id}"
+
+    reporter_name = user_name(reporter_id) if reporter_id is not None else None
+    connection.execute(
+        """
+        INSERT INTO admin_action_history (
+            action_type,
+            actor_id,
+            actor_name,
+            target_id,
+            target_name,
+            reason,
+            duration_seconds,
+            expires_at,
+            report_id,
+            reporter_id,
+            reporter_name,
+            report_reason,
+            item_id
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            action_type,
+            actor_id,
+            user_name(actor_id),
+            target_id,
+            user_name(target_id),
+            reason or "",
+            duration_seconds,
+            expires_at,
+            report_id,
+            reporter_id,
+            reporter_name,
+            report_reason or "",
+            item_id,
+        ),
+    )
+
+
 # ==========================================
 # ПОЛУЧИТЬ ПОЛЬЗОВАТЕЛЯ
 # ==========================================
@@ -510,20 +596,21 @@ def create_user_ban(
 
     connection = get_connection()
     try:
+        connection.execute("BEGIN IMMEDIATE")
         report = None
         if report_id is not None:
             if not isinstance(report_notification, str) or not report_notification:
                 raise ValueError("A report notification is required.")
-            connection.execute("BEGIN IMMEDIATE")
             report = connection.execute(
                 """
-                SELECT reporter_id
+                SELECT reporter_id, reason
                 FROM reports
                 WHERE id = ? AND reported_id = ? AND status = 'pending'
                 """,
                 (report_id, telegram_id),
             ).fetchone()
             if not report:
+                connection.rollback()
                 return None
 
         connection.execute(
@@ -560,6 +647,18 @@ def create_user_ban(
                     report_notification,
                 ),
             )
+        _record_admin_action(
+            connection,
+            "ban",
+            banned_by,
+            telegram_id,
+            reason=reason,
+            duration_seconds=duration_seconds,
+            expires_at=expires_at,
+            report_id=report_id,
+            reporter_id=report["reporter_id"] if report else None,
+            report_reason=report["reason"] if report else "",
+        )
         connection.commit()
         return get_user_ban(telegram_id)
     finally:
@@ -589,15 +688,72 @@ def get_active_user_bans():
         connection.close()
 
 
-def remove_user_ban(telegram_id):
+def remove_user_ban(telegram_id, removed_by=None):
     connection = get_connection()
     try:
+        connection.execute("BEGIN IMMEDIATE")
+        ban = connection.execute(
+            """
+            SELECT reason, expires_at
+            FROM user_bans
+            WHERE telegram_id = ?
+            """,
+            (telegram_id,),
+        ).fetchone()
+        if not ban:
+            connection.rollback()
+            return False
         cursor = connection.execute(
             "DELETE FROM user_bans WHERE telegram_id = ?",
             (telegram_id,),
         )
+        if cursor.rowcount and removed_by is not None:
+            _record_admin_action(
+                connection,
+                "unban",
+                removed_by,
+                telegram_id,
+                reason=ban["reason"],
+                expires_at=ban["expires_at"],
+            )
         connection.commit()
         return cursor.rowcount > 0
+    finally:
+        connection.close()
+
+
+def get_admin_action_history(limit=50, before_id=None):
+    if not isinstance(limit, int) or not 1 <= limit <= 100:
+        raise ValueError("History limit must be between 1 and 100.")
+    if before_id is not None and (
+        not isinstance(before_id, int) or before_id <= 0
+    ):
+        raise ValueError("History cursor must be a positive integer.")
+
+    connection = get_connection()
+    try:
+        if before_id is None:
+            rows = connection.execute(
+                """
+                SELECT *
+                FROM admin_action_history
+                ORDER BY id DESC
+                LIMIT ?
+                """,
+                (limit,),
+            ).fetchall()
+        else:
+            rows = connection.execute(
+                """
+                SELECT *
+                FROM admin_action_history
+                WHERE id < ?
+                ORDER BY id DESC
+                LIMIT ?
+                """,
+                (before_id, limit),
+            ).fetchall()
+        return [dict(row) for row in rows]
     finally:
         connection.close()
 
@@ -1719,19 +1875,20 @@ def get_reports(limit=100):
     finally:
         connection.close()
 
-def dismiss_report(report_id):
+def dismiss_report(report_id, dismissed_by=None):
     connection = get_connection()
     try:
         connection.execute("BEGIN IMMEDIATE")
         report = connection.execute(
             """
-            SELECT id
+            SELECT id, reporter_id, reported_id, reason
             FROM reports
             WHERE id = ? AND status = 'pending'
             """,
             (report_id,),
         ).fetchone()
         if not report:
+            connection.rollback()
             return None
 
         connection.execute(
@@ -1742,6 +1899,16 @@ def dismiss_report(report_id):
             """,
             (report_id,),
         )
+        if dismissed_by is not None:
+            _record_admin_action(
+                connection,
+                "dismiss_report",
+                dismissed_by,
+                report["reported_id"],
+                report_id=report_id,
+                reporter_id=report["reporter_id"],
+                report_reason=report["reason"],
+            )
         connection.commit()
         return True
     finally:
@@ -2173,17 +2340,30 @@ def create_feed_comment(author_id, post_id, content, is_anonymous=False):
 def delete_feed_post(post_id, author_id, is_admin=False):
     connection = get_connection()
     try:
+        connection.execute("BEGIN IMMEDIATE")
+        post = connection.execute(
+            "SELECT author_id FROM feed_posts WHERE id = ?",
+            (post_id,),
+        ).fetchone()
+        if not post or (post["author_id"] != author_id and not is_admin):
+            connection.rollback()
+            return False
         cursor = connection.execute(
-            """
-            DELETE FROM feed_posts
-            WHERE id = ? AND (author_id = ? OR ? = 1)
-            """,
-            (post_id, author_id, is_admin),
+            "DELETE FROM feed_posts WHERE id = ?",
+            (post_id,),
         )
         if cursor.rowcount:
             connection.execute(
                 "DELETE FROM feed_comments WHERE post_id = ?", (post_id,)
             )
+            if is_admin:
+                _record_admin_action(
+                    connection,
+                    "delete_post",
+                    author_id,
+                    post["author_id"],
+                    item_id=post_id,
+                )
         connection.commit()
         return cursor.rowcount > 0
     finally:
@@ -2193,13 +2373,29 @@ def delete_feed_post(post_id, author_id, is_admin=False):
 def delete_feed_comment(comment_id, author_id, is_admin=False):
     connection = get_connection()
     try:
+        connection.execute("BEGIN IMMEDIATE")
+        comment = connection.execute(
+            "SELECT author_id FROM feed_comments WHERE id = ?",
+            (comment_id,),
+        ).fetchone()
+        if (
+            not comment
+            or (comment["author_id"] != author_id and not is_admin)
+        ):
+            connection.rollback()
+            return False
         cursor = connection.execute(
-            """
-            DELETE FROM feed_comments
-            WHERE id = ? AND (author_id = ? OR ? = 1)
-            """,
-            (comment_id, author_id, is_admin),
+            "DELETE FROM feed_comments WHERE id = ?",
+            (comment_id,),
         )
+        if cursor.rowcount and is_admin:
+            _record_admin_action(
+                connection,
+                "delete_comment",
+                author_id,
+                comment["author_id"],
+                item_id=comment_id,
+            )
         connection.commit()
         return cursor.rowcount > 0
     finally:
