@@ -214,15 +214,11 @@
   }
 
   function normalizeVisualStyle(style) {
-    if (style === "newyear" && state.me?.is_admin !== true) return "aero";
     return ["neon", "classic", "newyear"].includes(style) ? style : "aero";
   }
 
   function applyStyle(style) {
     const selectedStyle = normalizeVisualStyle(style);
-    if (style === "newyear" && selectedStyle !== "newyear") {
-      localStorage.setItem(styleStorageKey, selectedStyle);
-    }
     document.documentElement.dataset.style = selectedStyle;
     syncStyleIcons();
     const color = getThemeColor(selectedStyle, document.documentElement.dataset.theme);
@@ -247,7 +243,6 @@
   }
 
   function selectStyle(style) {
-    if (style === "newyear" && state.me?.is_admin !== true) return;
     const selectedStyle = normalizeVisualStyle(style);
     localStorage.setItem(styleStorageKey, selectedStyle);
     applyStyle(selectedStyle);
@@ -2523,8 +2518,8 @@
         ["aero", "Frutiger Aero de ШУЕ"],
         ["neon", "Здравый неон"],
         ["classic", "Винтаж 357"],
+        ["newyear", "С новым гадом!"],
       ];
-      if (state.me?.is_admin) styles.push(["newyear", "С новым гадом!"]);
       content.insertAdjacentHTML("beforeend", `
         <section class="theme-picker" aria-label="Выбор темы">
           ${styles.map(([style, label]) => `
