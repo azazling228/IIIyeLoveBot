@@ -3831,6 +3831,37 @@ button.feed-author-name {
 .theme-tile-classic .theme-tile-preview::after { background: #b58b51; box-shadow: 0 0 10px rgba(107,67,42,.28); }
 .theme-tile-classic .theme-preview-card { border-color: #785334; background: rgba(255,253,246,.82); box-shadow: 0 0 8px rgba(107,67,42,.24); }
 .theme-tile-classic .theme-preview-orb { background: #e4c98f; box-shadow: 0 0 8px rgba(120,83,52,.35); }
+.theme-tile-newyear .theme-tile-preview {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cg fill='none' stroke='%23e9fff4' stroke-opacity='.62' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M9 4v10m-4-7 8 5m0-5-8 5m17 9v10m-4-7 8 5m0-5-8 5'/%3E%3C/g%3E%3C/svg%3E") right 3px top 2px / 36px 36px,
+    linear-gradient(145deg, #1d583d, #347b53 58%, #17462f);
+}
+.theme-tile-newyear .theme-tile-preview::before {
+  top: 8px;
+  right: 12px;
+  width: 23px;
+  height: 23px;
+  border: 2px solid rgba(255, 231, 173, .9);
+  background: radial-gradient(circle at 35% 30%, #fff2ce, #e95054 36%, #a6283c 78%);
+  box-shadow: 0 2px 8px rgba(10, 31, 20, .4);
+}
+.theme-tile-newyear .theme-tile-preview::after {
+  bottom: -17px;
+  left: -6px;
+  width: 84px;
+  height: 34px;
+  background: linear-gradient(180deg, #fff 0%, #d8f4e5 70%, #b8e4ce);
+  box-shadow: 0 -2px 8px rgba(255, 255, 255, .25);
+}
+.theme-tile-newyear .theme-preview-card {
+  border-color: rgba(255, 255, 255, .95);
+  background: rgba(227, 255, 239, .26);
+  box-shadow: 0 0 8px rgba(221, 255, 237, .4);
+}
+.theme-tile-newyear .theme-preview-orb {
+  background: #fff;
+  box-shadow: 0 0 8px rgba(255, 255, 255, .95);
+}
 
 :root[data-style="neon"] {
   --paper: #0a0916;
@@ -5765,6 +5796,11 @@ button.feed-author-name {
     32% 58%, 31% 76%, 30% 82%, 29% 70%, 28% 45%, 26% 26%, 23% 20%,
     20% 28%, 17% 19%, 14% 29%, 11% 21%, 8% 31%, 5% 20%, 2% 27%, 0 23%
   );
+  --holiday-snow-bottom-edge: polygon(
+    0 38%, 7% 29%, 14% 40%, 21% 31%, 28% 42%, 35% 30%, 42% 39%,
+    49% 31%, 56% 42%, 63% 29%, 70% 40%, 77% 31%, 84% 41%, 91% 30%,
+    100% 38%, 100% 100%, 0 100%
+  );
   --holiday-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23effbff' stroke-opacity='.17' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M16 5v22m-9-16 18 10m0-10L7 21m41 16v22m-9-16 18 10m0-10L39 53'/%3E%3Cpath d='m12 9 4 3 4-3m-13 9 4-4m9 4-4-4m19 25 4 3 4-3m-13 9 4-4m9 4-4-4'/%3E%3C/g%3E%3C/svg%3E");
 }
 
@@ -6237,8 +6273,57 @@ button.feed-author-name {
 :root[data-style="newyear"][data-theme="dark"] .quiz-question-card::after,
 :root[data-style="newyear"][data-theme="dark"] .feed-board-tabs::after,
 :root[data-style="newyear"][data-theme="dark"] .connection-tabs::after {
-  display: none;
-  content: none;
+  display: block;
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 9px;
+  border-radius: 0 0 16px 16px;
+  content: "";
+  background: linear-gradient(0deg, #fff 0%, #e2f6ee 80%);
+  clip-path: var(--holiday-snow-bottom-edge);
+  pointer-events: none;
+}
+
+:root[data-style="newyear"][data-theme="dark"] .feed-composer {
+  --holiday-snow-top-edge: polygon(
+    0 0, 100% 0,
+    100% 23%, 94% 28%, 88% 21%, 82% 27%, 76% 21%, 70% 28%,
+    64% 22%, 58% 27%, 52% 21%, 46% 28%, 40% 22%, 34% 27%,
+    28% 21%, 22% 28%, 16% 22%, 10% 27%, 4% 21%, 0 24%
+  );
+  --holiday-snow-bottom-edge: polygon(
+    0 39%, 8% 29%, 16% 40%, 24% 31%, 32% 41%, 40% 29%, 48% 39%,
+    56% 30%, 64% 41%, 72% 29%, 80% 39%, 88% 31%, 96% 40%, 100% 35%,
+    100% 100%, 0 100%
+  );
+}
+
+:root[data-style="newyear"][data-theme="dark"] .feed-post {
+  --holiday-snow-bottom-edge: polygon(
+    0 33%, 7% 41%, 14% 29%, 21% 40%, 28% 31%, 35% 42%, 42% 30%,
+    49% 39%, 56% 31%, 63% 41%, 70% 29%, 77% 40%, 84% 32%, 91% 42%,
+    100% 34%, 100% 100%, 0 100%
+  );
+}
+
+:root[data-style="newyear"][data-theme="dark"] .feed-post + .feed-post {
+  --holiday-snow-top-edge: polygon(
+    0 0, 100% 0,
+    100% 23%, 96% 26%, 92% 20%, 88% 27%, 84% 21%, 80% 30%,
+    78% 39%, 77% 44%, 76% 41%, 75% 31%, 72% 24%,
+    68% 20%, 64% 27%, 60% 21%, 56% 29%, 52% 20%, 48% 26%,
+    44% 21%, 40% 28%, 36% 20%, 32% 27%, 28% 21%,
+    24% 35%, 23% 42%, 22% 39%, 21% 29%, 18% 22%,
+    14% 27%, 10% 20%, 6% 28%, 0 22%
+  );
+  --holiday-snow-bottom-edge: polygon(
+    0 40%, 8% 30%, 16% 41%, 24% 32%, 32% 40%, 40% 31%, 48% 42%,
+    56% 30%, 64% 39%, 72% 32%, 80% 41%, 88% 29%, 96% 40%, 100% 34%,
+    100% 100%, 0 100%
+  );
 }
 
 :root[data-style="newyear"][data-theme="dark"] .profile-settings-card + .profile-settings-card,
