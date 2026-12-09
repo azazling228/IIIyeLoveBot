@@ -6378,6 +6378,11 @@ button.feed-author-name {
   );
 }
 
+:root[data-style="newyear"][data-theme="dark"] .profile-panel::after {
+  display: none;
+  content: none;
+}
+
 :root[data-style="newyear"] .primary-button::after,
 :root[data-style="newyear"] .search-save-button::after,
 :root[data-style="newyear"] .quiz-start-button::after,
