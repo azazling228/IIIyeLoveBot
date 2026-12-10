@@ -6289,6 +6289,12 @@ button.feed-author-name {
   pointer-events: none;
 }
 
+:root[data-style="newyear"][data-theme="dark"] .match-card .match-person::before,
+:root[data-style="newyear"][data-theme="dark"] .match-card .match-person::after {
+  display: none;
+  content: none;
+}
+
 :root[data-style="newyear"][data-theme="dark"] .feed-composer {
   --holiday-snow-top-edge: polygon(
     0 0, 100% 0,
