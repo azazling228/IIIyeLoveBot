@@ -1675,8 +1675,18 @@
     updateBadges(null, totalUnreadChats(result));
     main.innerHTML = `
       <h1 class="page-heading">Твои чаты</h1>
-      ${renderChatSectionTabs("regular")}
       <section class="content-list">
+        <div class="person-row anonymous-section-entry" data-open-anonymous-section
+          role="button" tabindex="0" aria-label="Открыть анонимный раздел">
+          <span class="avatar anonymous-avatar" aria-hidden="true">?</span>
+          <span class="person-copy">
+            <span class="person-name">Анонимно</span>
+            <span class="person-preview">Поиск собеседника и анонимные чаты</span>
+          </span>
+          ${result.anonymous_unread_count
+            ? `<span class="unread">${result.anonymous_unread_count}</span>`
+            : ""}
+        </div>
         <div class="person-row system-chat-row" data-open-system-chat
           role="button" tabindex="0" aria-label="Открыть системный чат">
           <span class="avatar system-chat-avatar" aria-hidden="true">
@@ -1703,7 +1713,14 @@
             ${chat.unread_count ? `<span class="unread">${chat.unread_count}</span>` : ""}
           </div>`).join("")}
       </section>`;
-    bindChatSectionTabs();
+    const anonymousSection = main.querySelector("[data-open-anonymous-section]");
+    const openAnonymousSection = () => runAction(loadAnonymousChats);
+    anonymousSection.addEventListener("click", openAnonymousSection);
+    anonymousSection.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      openAnonymousSection();
+    });
     const systemChatRow = main.querySelector("[data-open-system-chat]");
     systemChatRow.addEventListener("click", () => runAction(openSystemChat));
     systemChatRow.addEventListener("keydown", (event) => {
@@ -1724,26 +1741,6 @@
     });
   }
 
-  function renderChatSectionTabs(activeSection) {
-    return `<nav class="chat-section-tabs" aria-label="Раздел чатов">
-      <button class="${activeSection === "regular" ? "active" : ""}"
-        type="button" data-chat-section="regular">Чаты</button>
-      <button class="${activeSection === "anonymous" ? "active" : ""}"
-        type="button" data-chat-section="anonymous">Анонимно</button>
-    </nav>`;
-  }
-
-  function bindChatSectionTabs() {
-    main.querySelectorAll("[data-chat-section]").forEach((button) => {
-      button.addEventListener("click", () => {
-        const loader = button.dataset.chatSection === "anonymous"
-          ? loadAnonymousChats
-          : loadChats;
-        runAction(loader);
-      });
-    });
-  }
-
   async function loadAnonymousChats() {
     window.clearInterval(state.poll);
     state.poll = null;
@@ -1754,6 +1751,7 @@
     state.chatSection = "anonymous";
     document.querySelector(".bottom-nav").classList.remove("hidden");
     setActiveTab("chats");
+    setNativeBackAction(() => runAction(loadChats));
     const [status, chats] = await Promise.all([
       api("/api/anonymous/status"),
       api("/api/chats"),
@@ -1829,10 +1827,16 @@
           </section>`
         : renderAnonymousSearchForm();
     main.innerHTML = `
-      <h1 class="page-heading">Твои чаты</h1>
-      ${renderChatSectionTabs("anonymous")}
+      <button class="back-button" id="back-to-chat-list" type="button">
+        <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-back"></use></svg>
+        Чаты
+      </button>
+      <h1 class="page-heading">Анонимно</h1>
       ${searchPanel}`;
-    bindChatSectionTabs();
+    document.getElementById("back-to-chat-list").addEventListener(
+      "click",
+      () => runAction(loadChats),
+    );
 
     if (status.status === "searching") {
       document.getElementById("cancel-anonymous-search").addEventListener(

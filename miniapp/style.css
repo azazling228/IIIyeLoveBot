@@ -5743,28 +5743,9 @@ button.feed-author-name {
   }
 }
 
-.chat-section-tabs {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-  margin-bottom: 16px;
-  padding: 4px;
-  border: 1px solid var(--line);
-  border-radius: 17px;
-  background: var(--surface);
-}
-.chat-section-tabs button {
-  min-height: 42px;
-  border: 1px solid transparent;
-  border-radius: 13px;
-  color: var(--muted);
-  background: transparent;
-  font-size: 15px;
-}
-.chat-section-tabs button.active {
-  border-color: color-mix(in srgb, var(--rose) 48%, var(--line));
-  color: var(--ink);
-  background: color-mix(in srgb, var(--rose) 16%, var(--surface));
+.anonymous-section-entry:focus-visible {
+  outline: 2px solid var(--rose);
+  outline-offset: 3px;
 }
 .anonymous-search-panel,
 .anonymous-searching {
