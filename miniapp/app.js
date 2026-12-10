@@ -19,6 +19,12 @@
     poll: null,
     me: null,
     pendingFile: null,
+    pendingVoiceDuration: null,
+    voiceRecorder: null,
+    voiceTimer: null,
+    voiceStartedAt: 0,
+    voiceRequestId: 0,
+    cancelVoiceRecording: null,
     quiz: null,
     quizGender: "all",
     nativeBackAction: null,
@@ -1101,6 +1107,7 @@
     profileId,
     returnTo = () => loadTab(state.tab),
   ) {
+    cancelActiveVoiceRecording();
     const result = await api(`/api/profiles/${profileId}`);
     const profile = result.profile;
     setNativeBackAction(returnTo);
@@ -1662,6 +1669,7 @@
   }
 
   async function loadChats() {
+    cancelActiveVoiceRecording();
     window.clearInterval(state.poll);
     state.poll = null;
     state.partner = null;
@@ -1742,6 +1750,7 @@
   }
 
   async function loadAnonymousChats() {
+    cancelActiveVoiceRecording();
     window.clearInterval(state.poll);
     state.poll = null;
     state.partner = null;
@@ -2025,8 +2034,10 @@
   }
 
   async function openChat(partnerId) {
+    cancelActiveVoiceRecording();
     window.clearInterval(state.poll);
     state.pendingFile = null;
+    state.pendingVoiceDuration = null;
     state.messages = [];
     state.systemChat = false;
     state.anonymousChatId = null;
@@ -2043,8 +2054,10 @@
   }
 
   async function openAnonymousChat(chatId) {
+    cancelActiveVoiceRecording();
     window.clearInterval(state.poll);
     state.pendingFile = null;
+    state.pendingVoiceDuration = null;
     state.messages = [];
     state.partner = null;
     state.systemChat = false;
@@ -2265,9 +2278,11 @@
   }
 
   async function openSystemChat() {
+    cancelActiveVoiceRecording();
     window.clearInterval(state.poll);
     state.poll = null;
     state.pendingFile = null;
+    state.pendingVoiceDuration = null;
     state.messages = [];
     state.partner = null;
     state.systemChat = true;
@@ -2382,13 +2397,29 @@
             <input id="chat-file" class="chat-file-input" type="file"
               accept="image/*,audio/*" aria-label="Выбрать фото или аудиофайл">
           </label>
+          <button class="attach-button voice-record-button" id="voice-record-button"
+            type="button" aria-label="Записать голосовое" title="Записать голосовое">
+            <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true">
+              <rect x="12" y="4" width="8" height="16" rx="4" fill="none"
+                stroke="currentColor" stroke-width="2"></rect>
+              <path d="M8 16a8 8 0 0 0 16 0M16 24v5m-5 0h10" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+            </svg>
+          </button>
           <input class="chat-input" id="chat-input" maxlength="3900" autocomplete="off" placeholder="Сообщение…">
           <button class="send-button" aria-label="Отправить">
             <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-send"></use></svg>
           </button>
         </form>
+        <div class="voice-recording-status hidden" id="voice-recording-status"
+          aria-live="off">
+          <span class="voice-recording-dot" aria-hidden="true"></span>
+          <span>Запись голосового · <time id="voice-recording-time">0:00</time></span>
+          <button class="voice-record-cancel" id="voice-record-cancel"
+            type="button">Отмена</button>
+        </div>
         <div class="chat-attachment-pending ${state.pendingFile ? "" : "hidden"}" id="chat-attachment-pending">
-          <span id="chat-attachment-name">${escapeHtml(state.pendingFile?.name || "")}</span>
+          <span id="chat-attachment-name"></span>
           <button id="clear-chat-attachment" type="button" aria-label="Убрать файл">×</button>
         </div>
       </section>`;
@@ -2401,23 +2432,36 @@
       runAction(() => openPublicProfile(partner.id));
     });
     document.getElementById("chat-form").addEventListener("submit", sendChatMessage);
+    document.getElementById("voice-record-button").addEventListener(
+      "click",
+      () => runAction(toggleVoiceRecording),
+    );
+    document.getElementById("voice-record-cancel").addEventListener(
+      "click",
+      cancelActiveVoiceRecording,
+    );
     document.getElementById("chat-file").addEventListener("change", (event) => {
       state.pendingFile = event.currentTarget.files[0] || null;
+      state.pendingVoiceDuration = null;
       const pending = document.getElementById("chat-attachment-pending");
       pending.classList.toggle("hidden", !state.pendingFile);
-      document.getElementById("chat-attachment-name").textContent =
-        state.pendingFile?.name || "";
+      renderPendingChatAttachment();
+      updateVoiceRecordingUi();
     });
     document.getElementById("clear-chat-attachment").addEventListener("click", () => {
       state.pendingFile = null;
+      state.pendingVoiceDuration = null;
       document.getElementById("chat-file").value = "";
-      document.getElementById("chat-attachment-pending").classList.add("hidden");
+      renderPendingChatAttachment();
+      updateVoiceRecordingUi();
     });
     main.querySelectorAll("[data-chat-media-id]").forEach((element) => {
       loadChatMedia(partner.id, element.dataset.chatMediaId, element);
     });
     const photo = document.getElementById("chat-photo");
     if (photo) loadPhoto(partner.id, photo);
+    renderPendingChatAttachment();
+    updateVoiceRecordingUi();
     const list = main.querySelector(".chat-messages");
     list.scrollTop = list.scrollHeight;
   }
@@ -2475,6 +2519,223 @@
     if (wasAtBottom) list.scrollTop = list.scrollHeight;
   }
 
+  function formatVoiceDuration(seconds) {
+    const elapsed = Math.max(0, Math.floor(seconds));
+    return `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, "0")}`;
+  }
+
+  function renderPendingChatAttachment() {
+    const pending = document.getElementById("chat-attachment-pending");
+    const name = document.getElementById("chat-attachment-name");
+    if (!pending || !name) return;
+    pending.classList.toggle("hidden", !state.pendingFile);
+    name.textContent = state.pendingVoiceDuration === null
+      ? state.pendingFile?.name || ""
+      : `Голосовое сообщение · ${formatVoiceDuration(state.pendingVoiceDuration)}`;
+  }
+
+  function updateVoiceRecordingUi() {
+    const isRecording = state.voiceRecorder?.state === "recording";
+    const button = document.getElementById("voice-record-button");
+    if (button) {
+      button.classList.toggle("recording", isRecording);
+      button.setAttribute(
+        "aria-label",
+        isRecording ? "Остановить запись голосового" : "Записать голосовое",
+      );
+      button.disabled = Boolean(state.pendingFile) && !isRecording;
+      button.title = isRecording
+        ? "Остановить запись голосового"
+        : "Записать голосовое";
+      button.innerHTML = isRecording
+        ? '<span class="voice-stop-icon" aria-hidden="true"></span>'
+        : `<svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true">
+            <rect x="12" y="4" width="8" height="16" rx="4" fill="none"
+              stroke="currentColor" stroke-width="2"></rect>
+            <path d="M8 16a8 8 0 0 0 16 0M16 24v5m-5 0h10" fill="none"
+              stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+          </svg>`;
+    }
+
+    const status = document.getElementById("voice-recording-status");
+    status?.classList.toggle("hidden", !isRecording);
+    const time = document.getElementById("voice-recording-time");
+    if (time && isRecording) {
+      time.textContent = formatVoiceDuration(
+        (Date.now() - state.voiceStartedAt) / 1000,
+      );
+    }
+  }
+
+  function cancelActiveVoiceRecording() {
+    state.voiceRequestId += 1;
+    state.cancelVoiceRecording?.();
+  }
+
+  function toggleVoiceRecording() {
+    if (state.voiceRecorder) {
+      if (state.voiceRecorder.state === "recording") {
+        state.voiceRecorder.stop();
+        updateVoiceRecordingUi();
+      }
+      return;
+    }
+    return startVoiceRecording();
+  }
+
+  async function startVoiceRecording() {
+    if (!state.partner) {
+      throw new Error("Голосовые можно записывать только в личном чате.");
+    }
+    if (state.pendingFile) {
+      throw new Error("Сначала отправь или убери выбранное вложение.");
+    }
+    if (
+      !navigator.mediaDevices?.getUserMedia
+      || typeof MediaRecorder === "undefined"
+    ) {
+      throw new Error("Запись голосовых не поддерживается этим браузером.");
+    }
+
+    const partnerId = state.partner.id;
+    const requestId = ++state.voiceRequestId;
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (error) {
+      if (requestId !== state.voiceRequestId) return;
+      if (["NotAllowedError", "SecurityError"].includes(error.name)) {
+        throw new Error("Разреши доступ к микрофону, чтобы записать голосовое.");
+      }
+      if (error.name === "NotFoundError") {
+        throw new Error("На устройстве не найден микрофон.");
+      }
+      throw new Error("Не удалось получить доступ к микрофону.");
+    }
+
+    if (
+      requestId !== state.voiceRequestId
+      || state.partner?.id !== partnerId
+      || state.systemChat
+      || !document.getElementById("voice-record-button")
+    ) {
+      stream.getTracks().forEach((track) => track.stop());
+      return;
+    }
+
+    const supportedTypes = [
+      "audio/webm;codecs=opus",
+      "audio/ogg;codecs=opus",
+      "audio/mp4",
+      "audio/webm",
+      "audio/ogg",
+    ];
+    const mimeType = supportedTypes.find(
+      (type) => MediaRecorder.isTypeSupported?.(type),
+    );
+    let recorder;
+    try {
+      recorder = new MediaRecorder(
+        stream,
+        mimeType ? { mimeType } : undefined,
+      );
+    } catch (error) {
+      stream.getTracks().forEach((track) => track.stop());
+      throw new Error("Не удалось запустить запись на этом устройстве.");
+    }
+
+    const chunks = [];
+    const startedAt = Date.now();
+    const maxSize = 20 * 1024 * 1024;
+    let recordedSize = 0;
+    let discarded = false;
+    let tooLarge = false;
+    const stopTracks = () => stream.getTracks().forEach((track) => track.stop());
+    const releaseRecorder = () => {
+      if (state.voiceRecorder !== recorder) return;
+      window.clearInterval(state.voiceTimer);
+      state.voiceRecorder = null;
+      state.voiceTimer = null;
+      state.voiceStartedAt = 0;
+      state.cancelVoiceRecording = null;
+    };
+
+    recorder.addEventListener("dataavailable", (event) => {
+      if (!event.data.size || tooLarge) return;
+      chunks.push(event.data);
+      recordedSize += event.data.size;
+      if (recordedSize > maxSize) {
+        tooLarge = true;
+        recorder.stop();
+      }
+    });
+    recorder.addEventListener("error", () => {
+      discarded = true;
+      stopTracks();
+      showToast("Запись голосового прервалась. Попробуй ещё раз.");
+    });
+    recorder.addEventListener("stop", () => {
+      stopTracks();
+      releaseRecorder();
+      updateVoiceRecordingUi();
+      if (discarded) return;
+      if (tooLarge) {
+        showToast("Голосовое больше 20 МБ. Запиши его короче.");
+        return;
+      }
+
+      const blob = new Blob(chunks, {
+        type: recorder.mimeType || "audio/webm",
+      });
+      if (!blob.size) {
+        showToast("Не удалось записать голосовое. Попробуй ещё раз.");
+        return;
+      }
+
+      const fileType = (blob.type || "audio/webm").split(";")[0].toLowerCase();
+      const extension = {
+        "audio/mp4": "m4a",
+        "audio/ogg": "ogg",
+        "audio/webm": "webm",
+      }[fileType] || "audio";
+      try {
+        state.pendingFile = new File(
+          [blob],
+          `voice-message.${extension}`,
+          { type: fileType },
+        );
+      } catch (error) {
+        showToast("Не удалось подготовить голосовое к отправке.");
+        return;
+      }
+      state.pendingVoiceDuration = Math.max(
+        1,
+        Math.floor((Date.now() - startedAt) / 1000),
+      );
+      renderPendingChatAttachment();
+      updateVoiceRecordingUi();
+      showToast("Голосовое записано. Нажми «Отправить».");
+    });
+
+    state.voiceRecorder = recorder;
+    state.voiceStartedAt = startedAt;
+    state.cancelVoiceRecording = () => {
+      discarded = true;
+      if (recorder.state === "recording") recorder.stop();
+      stopTracks();
+      updateVoiceRecordingUi();
+    };
+    try {
+      recorder.start(1000);
+    } catch (error) {
+      stopTracks();
+      releaseRecorder();
+      throw new Error("Не удалось начать запись голосового.");
+    }
+    state.voiceTimer = window.setInterval(updateVoiceRecordingUi, 1000);
+    updateVoiceRecordingUi();
+  }
+
   async function sendChatMessage(event) {
     event.preventDefault();
     const input = document.getElementById("chat-input");
@@ -2511,6 +2772,10 @@
         return;
       }
       state.pendingFile = null;
+      state.pendingVoiceDuration = null;
+      document.getElementById("chat-file").value = "";
+      renderPendingChatAttachment();
+      updateVoiceRecordingUi();
       input.value = "";
       if (result.notification_warning) showToast(result.notification_warning);
       else if (result.notification_disabled) {
@@ -3527,6 +3792,7 @@
   }
 
   async function loadTab(tab) {
+    cancelActiveVoiceRecording();
     try {
       if (!state.me) {
         state.me = await api("/api/me");

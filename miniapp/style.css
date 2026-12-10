@@ -750,6 +750,43 @@ button { color: inherit; }
   background: var(--surface);
   font-size: 20px;
 }
+.voice-record-button { padding: 0; }
+.voice-record-button:disabled { opacity: .55; cursor: not-allowed; }
+.voice-record-button.recording {
+  color: #e94d67;
+  border-color: color-mix(in srgb, #e94d67 68%, var(--line));
+}
+.voice-stop-icon {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: currentColor;
+}
+.voice-recording-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px 9px;
+  color: var(--ink);
+  font-size: 12px;
+}
+.voice-recording-dot {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  border-radius: 50%;
+  background: #e94d67;
+  box-shadow: 0 0 8px rgba(233, 77, 103, .55);
+}
+.voice-record-cancel {
+  margin-left: auto;
+  padding: 4px 8px;
+  border: 0;
+  color: var(--muted);
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
 .chat-input:focus { border-color: var(--rose); box-shadow: 0 0 12px rgba(255, 79, 200, .16); }
 .send-button {
   width: 48px;
