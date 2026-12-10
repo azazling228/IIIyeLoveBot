@@ -5743,6 +5743,139 @@ button.feed-author-name {
   }
 }
 
+.chat-section-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 16px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: var(--surface);
+}
+.chat-section-tabs button {
+  min-height: 42px;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  color: var(--muted);
+  background: transparent;
+  font-size: 15px;
+}
+.chat-section-tabs button.active {
+  border-color: color-mix(in srgb, var(--rose) 48%, var(--line));
+  color: var(--ink);
+  background: color-mix(in srgb, var(--rose) 16%, var(--surface));
+}
+.anonymous-search-panel,
+.anonymous-searching {
+  display: grid;
+  gap: 12px;
+}
+.anonymous-search-panel h2,
+.anonymous-searching h2 {
+  margin: 0;
+}
+.anonymous-search-panel .profile-hint,
+.anonymous-searching .profile-hint {
+  margin: 0;
+}
+.anonymous-search-form {
+  display: grid;
+  gap: 8px;
+}
+.anonymous-search-form .field-label {
+  margin-top: 6px;
+}
+.anonymous-search-form .primary-button,
+.anonymous-searching .secondary-button {
+  width: 100%;
+  margin-top: 8px;
+}
+.anonymous-searching {
+  justify-items: center;
+  text-align: center;
+}
+.anonymous-search-spinner {
+  width: 38px;
+  height: 38px;
+  margin: 4px auto;
+  border: 3px solid color-mix(in srgb, var(--rose) 22%, var(--line));
+  border-top-color: var(--rose);
+  border-radius: 50%;
+  animation: anonymous-search-spin .85s linear infinite;
+}
+@keyframes anonymous-search-spin {
+  to { transform: rotate(360deg); }
+}
+.anonymous-avatar {
+  display: grid;
+  flex: 0 0 48px;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--rose) 48%, var(--line));
+  color: var(--ink);
+  background: color-mix(in srgb, var(--rose) 22%, var(--surface));
+  font-size: 24px;
+  font-weight: 800;
+}
+.anonymous-chat-screen .chat-messages {
+  min-height: 180px;
+}
+.anonymous-hidden-hint {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
+  font-size: 13px;
+  text-align: center;
+}
+.anonymous-revealed-profile {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--green) 38%, var(--line));
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--green) 9%, var(--surface));
+}
+.anonymous-revealed-profile .person-copy {
+  min-width: 0;
+}
+.anonymous-revealed-profile .profile-description {
+  margin: 7px 0;
+}
+.anonymous-chat-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.anonymous-chat-controls .secondary-button {
+  min-height: 38px;
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+.anonymous-chat-controls .profile-hint {
+  flex: 1 1 100%;
+  margin: 0;
+}
+.anonymous-chat-controls .anonymous-end-button {
+  margin-left: auto;
+}
+.anonymous-chat-screen .chat-form {
+  padding-bottom: max(4px, env(safe-area-inset-bottom));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anonymous-search-spinner {
+    animation: none;
+  }
+}
+
 [data-profile-tag-category="music"] { --profile-tag-color: #3b82f6; }
 [data-profile-tag-category="cinema"] { --profile-tag-color: #8b5cf6; }
 [data-profile-tag-category="shue"] { --profile-tag-color: #ec4899; }

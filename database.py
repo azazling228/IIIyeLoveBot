@@ -215,6 +215,47 @@ def init_database():
                 UNIQUE(recipient_id, notification_key)
             )
         """)
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS anonymous_search_queue (
+                user_id INTEGER PRIMARY KEY,
+                target_gender TEXT NOT NULL,
+                target_age INTEGER,
+                target_city TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS anonymous_chats (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS anonymous_chat_participants (
+                user_id INTEGER PRIMARY KEY,
+                chat_id INTEGER NOT NULL,
+                profile_revealed INTEGER NOT NULL DEFAULT 0
+            )
+        """)
+        connection.execute("""
+            CREATE INDEX IF NOT EXISTS idx_anonymous_chat_participants_chat
+            ON anonymous_chat_participants(chat_id)
+        """)
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS anonymous_messages (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                chat_id INTEGER NOT NULL,
+                sender_id INTEGER NOT NULL,
+                receiver_id INTEGER NOT NULL,
+                text TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                read_at TIMESTAMP
+            )
+        """)
+        connection.execute("""
+            CREATE INDEX IF NOT EXISTS idx_anonymous_messages_chat
+            ON anonymous_messages(chat_id, id)
+        """)
 
         message_columns = connection.execute(
             "PRAGMA table_info(messages)"
@@ -906,6 +947,11 @@ def update_profile_active(telegram_id, is_active):
             "UPDATE users SET is_active = ? WHERE telegram_id = ?",
             (int(is_active), telegram_id),
         )
+        if not is_active:
+            connection.execute(
+                "DELETE FROM anonymous_search_queue WHERE user_id = ?",
+                (telegram_id,),
+            )
         connection.commit()
         return cursor.rowcount > 0
     finally:
@@ -1647,6 +1693,457 @@ def mark_messages_read(match_id, receiver_id):
     finally:
         connection.close()
 
+
+def _anonymous_preferences_match(target_gender, target_age, target_city, profile):
+    if target_gender != "all" and target_gender != profile["gender"]:
+        return False
+    if target_age is not None and target_age != profile["age"]:
+        return False
+    if target_city:
+        normalized_target_city = " ".join(target_city.split()).casefold()
+        normalized_profile_city = " ".join(profile["city"].split()).casefold()
+        if normalized_target_city != normalized_profile_city:
+            return False
+    return True
+
+
+def _delete_anonymous_chat(connection, chat_id):
+    connection.execute(
+        "DELETE FROM anonymous_messages WHERE chat_id = ?",
+        (chat_id,),
+    )
+    connection.execute(
+        "DELETE FROM anonymous_chat_participants WHERE chat_id = ?",
+        (chat_id,),
+    )
+    connection.execute(
+        "DELETE FROM anonymous_chats WHERE id = ?",
+        (chat_id,),
+    )
+
+
+def start_anonymous_search(
+    user_id,
+    target_gender,
+    target_age=None,
+    target_city=None,
+):
+    if target_gender not in {"male", "female", "all"}:
+        raise ValueError("Choose a valid gender preference.")
+    if target_age is not None and (
+        type(target_age) is not int or not 18 <= target_age <= 100
+    ):
+        raise ValueError("Choose an age between 18 and 100.")
+    if target_city is not None:
+        if not isinstance(target_city, str) or len(target_city.strip()) > 100:
+            raise ValueError("City must contain no more than 100 characters.")
+        target_city = target_city.strip() or None
+
+    connection = get_connection()
+    try:
+        connection.execute("BEGIN IMMEDIATE")
+        user = connection.execute(
+            """
+            SELECT telegram_id, gender, age, city, is_active
+            FROM users
+            WHERE telegram_id = ?
+            """,
+            (user_id,),
+        ).fetchone()
+        if not user:
+            raise ValueError("Profile not found.")
+        if not user["is_active"]:
+            raise ValueError("Activate your profile before searching.")
+
+        active_chat = connection.execute(
+            """
+            SELECT mine.chat_id
+            FROM anonymous_chat_participants AS mine
+            WHERE mine.user_id = ?
+            """,
+            (user_id,),
+        ).fetchone()
+        if active_chat:
+            connection.execute(
+                "DELETE FROM anonymous_search_queue WHERE user_id = ?",
+                (user_id,),
+            )
+            connection.commit()
+            return {
+                "status": "matched",
+                "chat_id": active_chat["chat_id"],
+                "newly_matched": False,
+            }
+
+        connection.execute(
+            """
+            INSERT INTO anonymous_search_queue (
+                user_id, target_gender, target_age, target_city
+            )
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT(user_id) DO UPDATE SET
+                target_gender = excluded.target_gender,
+                target_age = excluded.target_age,
+                target_city = excluded.target_city,
+                created_at = CURRENT_TIMESTAMP
+            """,
+            (user_id, target_gender, target_age, target_city),
+        )
+        candidates = connection.execute(
+            """
+            SELECT
+                queue.user_id,
+                queue.target_gender,
+                queue.target_age,
+                queue.target_city,
+                users.gender AS profile_gender,
+                users.age AS profile_age,
+                users.city AS profile_city
+            FROM anonymous_search_queue AS queue
+            JOIN users ON users.telegram_id = queue.user_id
+            WHERE queue.user_id != ?
+              AND users.is_active = 1
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM anonymous_chat_participants
+                  WHERE anonymous_chat_participants.user_id = queue.user_id
+              )
+              AND NOT EXISTS (
+                  SELECT 1 FROM blocks
+                  WHERE (blocks.blocker_id = ? AND blocks.blocked_id = queue.user_id)
+                     OR (blocks.blocker_id = queue.user_id AND blocks.blocked_id = ?)
+              )
+            ORDER BY queue.created_at, queue.user_id
+            """,
+            (user_id, user_id, user_id),
+        ).fetchall()
+        for candidate in candidates:
+            candidate_profile = {
+                "gender": candidate["profile_gender"],
+                "age": candidate["profile_age"],
+                "city": candidate["profile_city"],
+            }
+            own_profile = {
+                "gender": user["gender"],
+                "age": user["age"],
+                "city": user["city"],
+            }
+            if not _anonymous_preferences_match(
+                target_gender,
+                target_age,
+                target_city,
+                candidate_profile,
+            ):
+                continue
+            if not _anonymous_preferences_match(
+                candidate["target_gender"],
+                candidate["target_age"],
+                candidate["target_city"],
+                own_profile,
+            ):
+                continue
+
+            chat_cursor = connection.execute(
+                "INSERT INTO anonymous_chats DEFAULT VALUES"
+            )
+            chat_id = chat_cursor.lastrowid
+            connection.executemany(
+                """
+                INSERT INTO anonymous_chat_participants (user_id, chat_id)
+                VALUES (?, ?)
+                """,
+                ((user_id, chat_id), (candidate["user_id"], chat_id)),
+            )
+            connection.execute(
+                "DELETE FROM anonymous_search_queue WHERE user_id IN (?, ?)",
+                (user_id, candidate["user_id"]),
+            )
+            connection.commit()
+            return {
+                "status": "matched",
+                "chat_id": chat_id,
+                "partner_id": candidate["user_id"],
+                "newly_matched": True,
+            }
+
+        connection.commit()
+        return {"status": "searching"}
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
+def get_anonymous_search_state(user_id):
+    connection = get_connection()
+    try:
+        active_chat = connection.execute(
+            """
+            SELECT
+                mine.chat_id,
+                mine.profile_revealed AS my_profile_revealed,
+                other.profile_revealed AS partner_profile_revealed,
+                (
+                    SELECT text FROM anonymous_messages
+                    WHERE chat_id = mine.chat_id
+                    ORDER BY id DESC LIMIT 1
+                ) AS last_message,
+                (
+                    SELECT COUNT(*) FROM anonymous_messages
+                    WHERE chat_id = mine.chat_id
+                      AND receiver_id = ?
+                      AND read_at IS NULL
+                ) AS unread_count
+            FROM anonymous_chat_participants AS mine
+            JOIN anonymous_chat_participants AS other
+              ON other.chat_id = mine.chat_id AND other.user_id != mine.user_id
+            WHERE mine.user_id = ?
+            """,
+            (user_id, user_id),
+        ).fetchone()
+        if active_chat:
+            return {
+                "status": "matched",
+                "chat_id": active_chat["chat_id"],
+                "last_message": active_chat["last_message"] or "",
+                "unread_count": active_chat["unread_count"],
+                "my_profile_revealed": bool(active_chat["my_profile_revealed"]),
+                "partner_profile_revealed": bool(
+                    active_chat["partner_profile_revealed"]
+                ),
+            }
+        queue = connection.execute(
+            """
+            SELECT target_gender, target_age, target_city, created_at
+            FROM anonymous_search_queue
+            WHERE user_id = ?
+            """,
+            (user_id,),
+        ).fetchone()
+        if queue:
+            return {
+                "status": "searching",
+                "preferences": {
+                    "gender": queue["target_gender"],
+                    "age": queue["target_age"],
+                    "city": queue["target_city"],
+                },
+                "created_at": queue["created_at"],
+            }
+        return {"status": "idle"}
+    finally:
+        connection.close()
+
+
+def get_anonymous_unread_count(user_id):
+    connection = get_connection()
+    try:
+        result = connection.execute(
+            """
+            SELECT COUNT(*)
+            FROM anonymous_messages
+            WHERE receiver_id = ? AND read_at IS NULL
+              AND chat_id IN (
+                  SELECT chat_id
+                  FROM anonymous_chat_participants
+                  WHERE user_id = ?
+              )
+            """,
+            (user_id, user_id),
+        ).fetchone()
+        return result[0]
+    finally:
+        connection.close()
+
+
+def get_anonymous_chat(chat_id, user_id):
+    connection = get_connection()
+    try:
+        return connection.execute(
+            """
+            SELECT
+                mine.chat_id,
+                other.user_id AS partner_id,
+                mine.profile_revealed AS my_profile_revealed,
+                other.profile_revealed AS partner_profile_revealed
+            FROM anonymous_chat_participants AS mine
+            JOIN anonymous_chat_participants AS other
+              ON other.chat_id = mine.chat_id AND other.user_id != mine.user_id
+            WHERE mine.chat_id = ? AND mine.user_id = ?
+            """,
+            (chat_id, user_id),
+        ).fetchone()
+    finally:
+        connection.close()
+
+
+def has_anonymous_profile_reveal(viewer_id, profile_id):
+    connection = get_connection()
+    try:
+        return connection.execute(
+            """
+            SELECT 1
+            FROM anonymous_chat_participants AS viewer
+            JOIN anonymous_chat_participants AS profile
+              ON profile.chat_id = viewer.chat_id
+            WHERE viewer.user_id = ?
+              AND profile.user_id = ?
+              AND profile.profile_revealed = 1
+            LIMIT 1
+            """,
+            (viewer_id, profile_id),
+        ).fetchone() is not None
+    finally:
+        connection.close()
+
+
+def get_anonymous_messages(chat_id, limit=100):
+    connection = get_connection()
+    try:
+        return connection.execute(
+            """
+            SELECT * FROM (
+                SELECT id, sender_id, receiver_id, text, created_at
+                FROM anonymous_messages
+                WHERE chat_id = ?
+                ORDER BY id DESC
+                LIMIT ?
+            )
+            ORDER BY id
+            """,
+            (chat_id, limit),
+        ).fetchall()
+    finally:
+        connection.close()
+
+
+def add_anonymous_message(chat_id, sender_id, text):
+    connection = get_connection()
+    try:
+        connection.execute("BEGIN IMMEDIATE")
+        partner = connection.execute(
+            """
+            SELECT other.user_id AS partner_id
+            FROM anonymous_chat_participants AS mine
+            JOIN anonymous_chat_participants AS other
+              ON other.chat_id = mine.chat_id AND other.user_id != mine.user_id
+            WHERE mine.chat_id = ? AND mine.user_id = ?
+            """,
+            (chat_id, sender_id),
+        ).fetchone()
+        if not partner:
+            connection.rollback()
+            return None
+        cursor = connection.execute(
+            """
+            INSERT INTO anonymous_messages (chat_id, sender_id, receiver_id, text)
+            VALUES (?, ?, ?, ?)
+            """,
+            (chat_id, sender_id, partner["partner_id"], text),
+        )
+        connection.commit()
+        return {
+            "message_id": cursor.lastrowid,
+            "partner_id": partner["partner_id"],
+        }
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
+def mark_anonymous_messages_read(chat_id, receiver_id):
+    connection = get_connection()
+    try:
+        connection.execute(
+            """
+            UPDATE anonymous_messages
+            SET read_at = CURRENT_TIMESTAMP
+            WHERE chat_id = ? AND receiver_id = ? AND read_at IS NULL
+            """,
+            (chat_id, receiver_id),
+        )
+        connection.commit()
+    finally:
+        connection.close()
+
+
+def reveal_anonymous_profile(chat_id, user_id):
+    connection = get_connection()
+    try:
+        connection.execute("BEGIN IMMEDIATE")
+        chat = connection.execute(
+            """
+            SELECT other.user_id AS partner_id
+            FROM anonymous_chat_participants AS mine
+            JOIN anonymous_chat_participants AS other
+              ON other.chat_id = mine.chat_id AND other.user_id != mine.user_id
+            WHERE mine.chat_id = ? AND mine.user_id = ?
+            """,
+            (chat_id, user_id),
+        ).fetchone()
+        if not chat:
+            connection.rollback()
+            return None
+        connection.execute(
+            """
+            UPDATE anonymous_chat_participants
+            SET profile_revealed = 1
+            WHERE chat_id = ? AND user_id = ?
+            """,
+            (chat_id, user_id),
+        )
+        connection.commit()
+        return chat["partner_id"]
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
+def cancel_anonymous_search(user_id):
+    connection = get_connection()
+    try:
+        cursor = connection.execute(
+            "DELETE FROM anonymous_search_queue WHERE user_id = ?",
+            (user_id,),
+        )
+        connection.commit()
+        return cursor.rowcount > 0
+    finally:
+        connection.close()
+
+
+def close_anonymous_chat(chat_id, user_id):
+    connection = get_connection()
+    try:
+        connection.execute("BEGIN IMMEDIATE")
+        chat = connection.execute(
+            """
+            SELECT other.user_id AS partner_id
+            FROM anonymous_chat_participants AS mine
+            JOIN anonymous_chat_participants AS other
+              ON other.chat_id = mine.chat_id AND other.user_id != mine.user_id
+            WHERE mine.chat_id = ? AND mine.user_id = ?
+            """,
+            (chat_id, user_id),
+        ).fetchone()
+        if not chat:
+            connection.rollback()
+            return None
+        _delete_anonymous_chat(connection, chat_id)
+        connection.commit()
+        return chat["partner_id"]
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
 def add_system_message(recipient_id, text, notification_key=None):
     connection = get_connection()
     try:
@@ -1803,6 +2300,18 @@ def add_block(blocker_id, blocked_id):
             """,
             (blocker_id, blocked_id, blocked_id, blocker_id),
         )
+        anonymous_chat = connection.execute(
+            """
+            SELECT mine.chat_id
+            FROM anonymous_chat_participants AS mine
+            JOIN anonymous_chat_participants AS other
+              ON other.chat_id = mine.chat_id
+            WHERE mine.user_id = ? AND other.user_id = ?
+            """,
+            (blocker_id, blocked_id),
+        ).fetchone()
+        if anonymous_chat:
+            _delete_anonymous_chat(connection, anonymous_chat["chat_id"])
         connection.commit()
     finally:
         connection.close()
@@ -2018,6 +2527,20 @@ def delete_user(
             "DELETE FROM system_messages WHERE recipient_id = ?",
             (telegram_id,),
         )
+        connection.execute(
+            "DELETE FROM anonymous_search_queue WHERE user_id = ?",
+            (telegram_id,),
+        )
+        anonymous_chat_ids = connection.execute(
+            """
+            SELECT chat_id
+            FROM anonymous_chat_participants
+            WHERE user_id = ?
+            """,
+            (telegram_id,),
+        ).fetchall()
+        for chat in anonymous_chat_ids:
+            _delete_anonymous_chat(connection, chat["chat_id"])
 
         # --------------------------------------
         # УДАЛЯЕМ ЛАЙКИ

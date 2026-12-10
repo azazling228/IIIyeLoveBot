@@ -62,6 +62,17 @@ from database import (
     delete_feed_comment,
     get_connection,
     create_user,
+    start_anonymous_search,
+    get_anonymous_search_state,
+    get_anonymous_unread_count,
+    get_anonymous_chat,
+    has_anonymous_profile_reveal,
+    get_anonymous_messages,
+    add_anonymous_message,
+    mark_anonymous_messages_read,
+    reveal_anonymous_profile,
+    cancel_anonymous_search,
+    close_anonymous_chat,
     get_quiz_best_result,
     get_quiz_leaderboard,
     get_quiz_rating,
@@ -1254,6 +1265,7 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
                 and not has_like(profile_id, user_id)
                 and not has_like(user_id, profile_id)
                 and not has_public_feed_post(profile_id)
+                and not has_anonymous_profile_reveal(user_id, profile_id)
             )
         ):
             raise web.HTTPNotFound()
@@ -1630,6 +1642,15 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
                 logging.exception("Failed to notify user about Mini App match")
         return web.json_response({"matched": True})
 
+    async def notify_anonymous_user(user_id, text):
+        try:
+            await bot.send_message(user_id, text)
+        except TelegramAPIError:
+            logging.exception(
+                "Could not send anonymous chat notification to user %s",
+                user_id,
+            )
+
     async def chats(request):
         user_id = request["telegram_id"]
         if not get_user(user_id):
@@ -1646,9 +1667,189 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
                 "chats": [
                     _chat_payload(chat, admin_ids)
                     for chat in get_matches(user_id, include_last_message=True)
-                ]
+                ],
+                "anonymous_unread_count": get_anonymous_unread_count(user_id),
             }
         )
+
+    async def anonymous_status(request):
+        user = get_user(request["telegram_id"])
+        if not user:
+            return _json_error("Create a profile in the bot first.", 404)
+        if not user["is_active"]:
+            cancel_anonymous_search(user["telegram_id"])
+            return _json_error("Activate your profile before searching.", 403)
+        return web.json_response(
+            get_anonymous_search_state(request["telegram_id"])
+        )
+
+    async def start_anonymous_search_endpoint(request):
+        user_id = request["telegram_id"]
+        user = get_user(user_id)
+        if not user:
+            return _json_error("Create a profile in the bot first.", 404)
+        if not user["is_active"]:
+            return _json_error("Activate your profile before searching.", 403)
+        try:
+            payload = await request.json()
+        except (TypeError, json.JSONDecodeError):
+            return _json_error("Valid anonymous chat preferences are required.", 400)
+        if not isinstance(payload, dict) or set(payload) != {
+            "gender",
+            "age",
+            "city",
+        }:
+            return _json_error("Gender, age, and city preferences are required.", 400)
+        target_gender = payload["gender"]
+        target_age = payload["age"]
+        target_city = payload["city"]
+        if not isinstance(target_gender, str) or target_gender not in {
+            "male",
+            "female",
+            "all",
+        }:
+            return _json_error("Choose a valid gender preference.", 400)
+        if target_age is not None and (
+            type(target_age) is not int or not 18 <= target_age <= 100
+        ):
+            return _json_error("Choose an age between 18 and 100.", 400)
+        if target_city is not None:
+            if not isinstance(target_city, str) or len(target_city.strip()) > 100:
+                return _json_error(
+                    "City must contain no more than 100 characters.",
+                    400,
+                )
+            target_city = target_city.strip() or None
+        try:
+            result = start_anonymous_search(
+                user_id,
+                target_gender,
+                target_age,
+                target_city,
+            )
+        except ValueError as error:
+            return _json_error(str(error), 400)
+        if result["status"] == "matched" and result.get("newly_matched"):
+            message = (
+                "🎭 Нашёлся собеседник для анонимного чата! "
+                "Открой Mini App → «Чаты» → «Анонимно»."
+            )
+            await asyncio.gather(
+                notify_anonymous_user(user_id, message),
+                notify_anonymous_user(result["partner_id"], message),
+            )
+        return web.json_response(
+            {
+                "status": result["status"],
+                "chat_id": result.get("chat_id"),
+            }
+        )
+
+    async def cancel_anonymous_search_endpoint(request):
+        user_id = request["telegram_id"]
+        if not get_user(user_id):
+            return _json_error("Create a profile in the bot first.", 404)
+        cancel_anonymous_search(user_id)
+        return web.json_response(get_anonymous_search_state(user_id))
+
+    async def anonymous_chat_messages(request):
+        user_id = request["telegram_id"]
+        try:
+            chat_id = int(request.match_info["chat_id"])
+        except ValueError:
+            return _json_error("Anonymous chat not found.", 404)
+        chat = get_anonymous_chat(chat_id, user_id)
+        if not chat:
+            return _json_error("Anonymous chat is no longer available.", 404)
+        partner = get_user(chat["partner_id"])
+        if not partner or is_blocked(user_id, chat["partner_id"]):
+            return _json_error("Anonymous chat is no longer available.", 404)
+        messages = get_anonymous_messages(chat_id)
+        mark_anonymous_messages_read(chat_id, user_id)
+        partner_profile = (
+            _profile_payload(partner, admin_ids)
+            if chat["partner_profile_revealed"]
+            else None
+        )
+        return web.json_response(
+            {
+                "chat_id": chat_id,
+                "my_profile_revealed": bool(chat["my_profile_revealed"]),
+                "partner_profile": partner_profile,
+                "messages": [
+                    {
+                        "id": message["id"],
+                        "is_own": message["sender_id"] == user_id,
+                        "text": message["text"],
+                        "created_at": message["created_at"],
+                    }
+                    for message in messages
+                ],
+            }
+        )
+
+    async def send_anonymous_chat_message(request):
+        user_id = request["telegram_id"]
+        try:
+            chat_id = int(request.match_info["chat_id"])
+            payload = await request.json()
+            text = payload["text"].strip()
+        except (ValueError, KeyError, TypeError, json.JSONDecodeError, AttributeError):
+            return _json_error("A valid anonymous chat message is required.", 400)
+        if not text or len(text) > MAX_CHAT_MESSAGE_LENGTH:
+            return _json_error(
+                f"Message must contain 1 to {MAX_CHAT_MESSAGE_LENGTH} characters.",
+                400,
+            )
+        chat = get_anonymous_chat(chat_id, user_id)
+        if not chat or is_blocked(user_id, chat["partner_id"]):
+            return _json_error("Anonymous chat is no longer available.", 404)
+        if message_matches_banned_words(text, chat["partner_id"]):
+            return web.json_response({"filtered": True})
+        message = add_anonymous_message(chat_id, user_id, text)
+        if not message:
+            return _json_error("Anonymous chat is no longer available.", 404)
+        partner = get_user(message["partner_id"])
+        if partner and partner["notify_messages"]:
+            await notify_anonymous_user(
+                message["partner_id"],
+                "💬 Новое сообщение в анонимном чате. "
+                "Открой Mini App → «Чаты» → «Анонимно».",
+            )
+        return web.json_response(
+            {"message_id": message["message_id"]},
+            status=201,
+        )
+
+    async def reveal_anonymous_chat_profile(request):
+        user_id = request["telegram_id"]
+        try:
+            chat_id = int(request.match_info["chat_id"])
+        except ValueError:
+            return _json_error("Anonymous chat not found.", 404)
+        partner_id = reveal_anonymous_profile(chat_id, user_id)
+        if partner_id is None:
+            return _json_error("Anonymous chat is no longer available.", 404)
+        await notify_anonymous_user(
+            partner_id,
+            "👤 Собеседник открыл тебе свой профиль в анонимном чате.",
+        )
+        return web.json_response({"my_profile_revealed": True})
+
+    async def close_anonymous_chat_endpoint(request):
+        user_id = request["telegram_id"]
+        try:
+            chat_id = int(request.match_info["chat_id"])
+        except ValueError:
+            return _json_error("Anonymous chat not found.", 404)
+        partner_id = close_anonymous_chat(chat_id, user_id)
+        if partner_id is None:
+            return _json_error("Anonymous chat is no longer available.", 404)
+        await notify_anonymous_user(
+            partner_id,
+            "Анонимный собеседник завершил разговор.",
+        )
+        return web.json_response({"closed": True})
 
     async def system_chat_messages(request):
         user_id = request["telegram_id"]
@@ -2015,6 +2216,25 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
     app.router.add_get("/api/admin/history", admin_history)
     app.router.add_post("/api/admin/bans/{user_id}", create_admin_ban)
     app.router.add_delete("/api/admin/bans/{user_id}", remove_admin_ban)
+    app.router.add_get("/api/anonymous/status", anonymous_status)
+    app.router.add_post("/api/anonymous/search", start_anonymous_search_endpoint)
+    app.router.add_delete("/api/anonymous/search", cancel_anonymous_search_endpoint)
+    app.router.add_get(
+        "/api/anonymous/chats/{chat_id}",
+        anonymous_chat_messages,
+    )
+    app.router.add_post(
+        "/api/anonymous/chats/{chat_id}/messages",
+        send_anonymous_chat_message,
+    )
+    app.router.add_post(
+        "/api/anonymous/chats/{chat_id}/reveal",
+        reveal_anonymous_chat_profile,
+    )
+    app.router.add_post(
+        "/api/anonymous/chats/{chat_id}/close",
+        close_anonymous_chat_endpoint,
+    )
     app.router.add_get("/api/feed", feed)
     app.router.add_post("/api/feed/posts", create_feed_post_endpoint)
     app.router.add_get("/api/feed/posts/{post_id}/comments", feed_comments)

@@ -24,6 +24,9 @@
     nativeBackAction: null,
     profileTagCategories: null,
     profileTagsSelection: [],
+    chatSection: "regular",
+    anonymousChatId: null,
+    anonymousRoom: null,
   };
   const themeColors = {
     aero: { light: "#c8f2ff", dark: "#10172b" },
@@ -1663,12 +1666,16 @@
     state.poll = null;
     state.partner = null;
     state.systemChat = false;
+    state.anonymousChatId = null;
+    state.anonymousRoom = null;
+    state.chatSection = "regular";
     document.querySelector(".bottom-nav").classList.remove("hidden");
     setActiveTab("chats");
     const result = await api("/api/chats");
     updateBadges(null, totalUnreadChats(result));
     main.innerHTML = `
       <h1 class="page-heading">Твои чаты</h1>
+      ${renderChatSectionTabs("regular")}
       <section class="content-list">
         <div class="person-row system-chat-row" data-open-system-chat
           role="button" tabindex="0" aria-label="Открыть системный чат">
@@ -1696,6 +1703,7 @@
             ${chat.unread_count ? `<span class="unread">${chat.unread_count}</span>` : ""}
           </div>`).join("")}
       </section>`;
+    bindChatSectionTabs();
     const systemChatRow = main.querySelector("[data-open-system-chat]");
     systemChatRow.addEventListener("click", () => runAction(openSystemChat));
     systemChatRow.addEventListener("keydown", (event) => {
@@ -1714,6 +1722,184 @@
         runAction(() => openChat(Number(button.dataset.openChat)));
       });
     });
+  }
+
+  function renderChatSectionTabs(activeSection) {
+    return `<nav class="chat-section-tabs" aria-label="Раздел чатов">
+      <button class="${activeSection === "regular" ? "active" : ""}"
+        type="button" data-chat-section="regular">Чаты</button>
+      <button class="${activeSection === "anonymous" ? "active" : ""}"
+        type="button" data-chat-section="anonymous">Анонимно</button>
+    </nav>`;
+  }
+
+  function bindChatSectionTabs() {
+    main.querySelectorAll("[data-chat-section]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const loader = button.dataset.chatSection === "anonymous"
+          ? loadAnonymousChats
+          : loadChats;
+        runAction(loader);
+      });
+    });
+  }
+
+  async function loadAnonymousChats() {
+    window.clearInterval(state.poll);
+    state.poll = null;
+    state.partner = null;
+    state.systemChat = false;
+    state.anonymousChatId = null;
+    state.anonymousRoom = null;
+    state.chatSection = "anonymous";
+    document.querySelector(".bottom-nav").classList.remove("hidden");
+    setActiveTab("chats");
+    const [status, chats] = await Promise.all([
+      api("/api/anonymous/status"),
+      api("/api/chats"),
+    ]);
+    updateBadges(null, totalUnreadChats(chats));
+    renderAnonymousChats(status);
+  }
+
+  function formatAnonymousPreferences(preferences) {
+    const genders = {
+      male: "Мужчина",
+      female: "Женщина",
+      all: "Любой пол",
+    };
+    return [
+      genders[preferences.gender] || "Любой пол",
+      preferences.age ? `${preferences.age} лет` : "Любой возраст",
+      preferences.city ? escapeHtml(preferences.city) : "Любой город",
+    ].join(" · ");
+  }
+
+  function renderAnonymousSearchForm() {
+    const ageOptions = Array.from({ length: 83 }, (_, index) => {
+      const age = index + 18;
+      return `<option value="${age}">${age} лет</option>`;
+    }).join("");
+    return `<section class="profile-panel anonymous-search-panel">
+      <h2>Найти собеседника</h2>
+      <p class="profile-hint">Укажи, с кем хочешь пообщаться. Совпадение должно подойти вам обоим.</p>
+      <form class="anonymous-search-form" id="anonymous-search-form">
+        <label class="field-label" for="anonymous-gender">Пол собеседника</label>
+        <select class="chat-input profile-field" id="anonymous-gender" name="gender">
+          <option value="all">Не важно</option>
+          <option value="male">Мужской</option>
+          <option value="female">Женский</option>
+        </select>
+        <label class="field-label" for="anonymous-age">Возраст собеседника</label>
+        <select class="chat-input profile-field" id="anonymous-age" name="age">
+          <option value="">Не важно</option>
+          ${ageOptions}
+        </select>
+        <label class="field-label" for="anonymous-city">Город собеседника</label>
+        <input class="chat-input profile-field" id="anonymous-city" name="city"
+          maxlength="100" placeholder="Не важно">
+        <button class="primary-button" type="submit">Начать поиск</button>
+      </form>
+      <p class="profile-hint">Пока вы не откроете профиль, имена и анкеты скрыты.</p>
+    </section>`;
+  }
+
+  function renderAnonymousChats(status) {
+    const searchPanel = status.status === "searching"
+      ? `<section class="profile-panel anonymous-searching" aria-live="polite">
+          <span class="anonymous-search-spinner" aria-hidden="true"></span>
+          <h2>Ищем собеседника…</h2>
+          <p>Параметры: ${formatAnonymousPreferences(status.preferences)}.</p>
+          <p class="profile-hint">Поиск продолжится, даже если ты закроешь приложение. Мы сообщим, когда найдём совпадение.</p>
+          <button class="secondary-button" id="cancel-anonymous-search" type="button">Отменить поиск</button>
+        </section>`
+      : status.status === "matched"
+        ? `<section class="content-list">
+            <div class="person-row anonymous-chat-row" data-open-anonymous-chat="${status.chat_id}"
+              role="button" tabindex="0">
+              <span class="avatar anonymous-avatar" aria-hidden="true">?</span>
+              <span class="person-copy">
+                <span class="person-name">Анонимный собеседник</span>
+                <span class="person-preview">${escapeHtml(status.last_message || "Профили скрыты — начни разговор")}</span>
+              </span>
+              ${status.unread_count
+                ? `<span class="unread">${status.unread_count}</span>`
+                : ""}
+            </div>
+          </section>`
+        : renderAnonymousSearchForm();
+    main.innerHTML = `
+      <h1 class="page-heading">Твои чаты</h1>
+      ${renderChatSectionTabs("anonymous")}
+      ${searchPanel}`;
+    bindChatSectionTabs();
+
+    if (status.status === "searching") {
+      document.getElementById("cancel-anonymous-search").addEventListener(
+        "click",
+        () => runAction(cancelAnonymousSearchFromUi),
+      );
+      state.poll = window.setInterval(
+        () => pollAnonymousSearch().catch((error) => showToast(error.message)),
+        5000,
+      );
+    } else if (status.status === "matched") {
+      const chatRow = main.querySelector("[data-open-anonymous-chat]");
+      const open = () => runAction(
+        () => openAnonymousChat(Number(chatRow.dataset.openAnonymousChat)),
+      );
+      chatRow.addEventListener("click", open);
+      chatRow.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        open();
+      });
+    } else {
+      document.getElementById("anonymous-search-form").addEventListener(
+        "submit",
+        (event) => runAction(() => startAnonymousSearchFromForm(event)),
+      );
+    }
+  }
+
+  async function startAnonymousSearchFromForm(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const submit = form.querySelector('button[type="submit"]');
+    const values = Object.fromEntries(new FormData(form));
+    const preferences = {
+      gender: values.gender,
+      age: values.age ? Number(values.age) : null,
+      city: values.city.trim() || null,
+    };
+    submit.disabled = true;
+    try {
+      await api("/api/anonymous/search", {
+        method: "POST",
+        body: JSON.stringify(preferences),
+      });
+      await loadAnonymousChats();
+    } catch (error) {
+      submit.disabled = false;
+      showToast(error.message);
+    }
+  }
+
+  async function cancelAnonymousSearchFromUi() {
+    await api("/api/anonymous/search", { method: "DELETE" });
+    window.clearInterval(state.poll);
+    state.poll = null;
+    await loadAnonymousChats();
+  }
+
+  async function pollAnonymousSearch() {
+    if (state.tab !== "chats" || state.chatSection !== "anonymous") return;
+    const status = await api("/api/anonymous/status");
+    if (status.status === "searching") return;
+    window.clearInterval(state.poll);
+    state.poll = null;
+    if (status.status === "matched") showToast("Нашёлся анонимный собеседник!");
+    renderAnonymousChats(status);
   }
 
   async function loadMatches() {
@@ -1819,6 +2005,8 @@
     state.pendingFile = null;
     state.messages = [];
     state.systemChat = false;
+    state.anonymousChatId = null;
+    state.anonymousRoom = null;
     state.partner = { id: partnerId };
     document.querySelector(".bottom-nav").classList.add("hidden");
     await refreshChat(true);
@@ -1828,6 +2016,228 @@
         5000,
       );
     }
+  }
+
+  async function openAnonymousChat(chatId) {
+    window.clearInterval(state.poll);
+    state.pendingFile = null;
+    state.messages = [];
+    state.partner = null;
+    state.systemChat = false;
+    state.anonymousChatId = chatId;
+    state.anonymousRoom = null;
+    document.querySelector(".bottom-nav").classList.add("hidden");
+    await refreshAnonymousChat(true);
+    if (state.anonymousChatId !== null) {
+      state.poll = window.setInterval(
+        () => refreshAnonymousChat(false).catch((error) => showToast(error.message)),
+        5000,
+      );
+    }
+  }
+
+  async function refreshAnonymousChat(initial) {
+    if (state.anonymousChatId === null) return;
+    const oldInput = document.getElementById("anonymous-chat-input");
+    const draft = oldInput?.value || "";
+    const wasFocused = document.activeElement === oldInput;
+    const oldList = main.querySelector(".chat-messages");
+    const wasAtBottom = !oldList
+      || oldList.scrollHeight - oldList.scrollTop - oldList.clientHeight < 48;
+    let result;
+    try {
+      result = await api(`/api/anonymous/chats/${state.anonymousChatId}`);
+    } catch (error) {
+      if (error.status === 404) {
+        window.clearInterval(state.poll);
+        state.poll = null;
+        state.anonymousChatId = null;
+        state.anonymousRoom = null;
+        showToast("Анонимный чат завершён");
+        document.querySelector(".bottom-nav").classList.remove("hidden");
+        await loadAnonymousChats();
+        return;
+      }
+      throw error;
+    }
+
+    const previousMessages = state.messages;
+    const previousPartnerProfileId = state.anonymousRoom?.partner_profile?.id || null;
+    const previousOwnReveal = state.anonymousRoom?.my_profile_revealed || false;
+    state.anonymousRoom = result;
+    state.messages = result.messages;
+    const profileChanged = previousPartnerProfileId
+      !== (result.partner_profile?.id || null)
+      || previousOwnReveal !== result.my_profile_revealed;
+    const isAppend = !initial
+      && !profileChanged
+      && previousMessages.length <= result.messages.length
+      && previousMessages.every(
+        (message, index) => message.id === result.messages[index]?.id,
+      );
+
+    if (initial || profileChanged || !isAppend) {
+      renderAnonymousChat();
+      const input = document.getElementById("anonymous-chat-input");
+      input.value = draft;
+      if (wasFocused) input.focus();
+    } else {
+      const addedMessages = result.messages.slice(previousMessages.length);
+      if (addedMessages.length) appendAnonymousMessages(addedMessages, wasAtBottom);
+    }
+  }
+
+  function renderAnonymousRevealedProfile(profile) {
+    return `<section class="anonymous-revealed-profile">
+      ${profile.has_photo
+        ? `<img class="avatar" data-anonymous-photo-id="${profile.id}" alt="">`
+        : `<span class="avatar"></span>`}
+      <div class="person-copy">
+        <span class="person-name">${displayName(profile)}, ${profile.age}</span>
+        <span class="person-preview">${escapeHtml(profile.city)}</span>
+        ${profile.description
+          ? `<p class="profile-description">${escapeHtml(profile.description)}</p>`
+          : ""}
+        ${renderProfileTags(profile.profile_tags)}
+      </div>
+    </section>`;
+  }
+
+  function renderAnonymousChat() {
+    const room = state.anonymousRoom;
+    const messages = state.messages.map(renderAnonymousMessage).join("");
+    setNativeBackAction(loadAnonymousChats);
+    main.innerHTML = `
+      <section class="chat-screen anonymous-chat-screen">
+        <header class="chat-header">
+          <button id="back-anonymous-chats" class="chat-back" aria-label="Назад">
+            <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-back"></use></svg>
+          </button>
+          <span class="avatar anonymous-avatar" aria-hidden="true">?</span>
+          <div class="person-copy">
+            <span class="person-name">Анонимный собеседник</span>
+            <span class="person-preview">${room.partner_profile
+              ? "Профиль собеседника открыт"
+              : "Профили скрыты"}</span>
+          </div>
+        </header>
+        ${room.partner_profile
+          ? renderAnonymousRevealedProfile(room.partner_profile)
+          : `<p class="anonymous-hidden-hint">Вы анонимны друг для друга, пока каждый сам не решит открыть свой профиль.</p>`}
+        <div class="anonymous-chat-controls">
+          ${room.my_profile_revealed
+            ? `<span class="profile-hint">Ты уже открыл свой профиль собеседнику.</span>`
+            : `<button class="secondary-button" id="reveal-anonymous-profile" type="button">Открыть мой профиль</button>`}
+          <button class="secondary-button anonymous-end-button"
+            id="end-anonymous-chat" type="button">Завершить чат</button>
+        </div>
+        <div class="chat-messages">${messages || `<p class="person-preview">Напиши первое сообщение анонимно.</p>`}</div>
+        <form class="chat-form" id="anonymous-chat-form">
+          <input class="chat-input" id="anonymous-chat-input" maxlength="3900"
+            autocomplete="off" placeholder="Сообщение анонимно…">
+          <button class="send-button" aria-label="Отправить">
+            <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-send"></use></svg>
+          </button>
+        </form>
+      </section>`;
+    document.getElementById("back-anonymous-chats").addEventListener(
+      "click",
+      loadAnonymousChats,
+    );
+    document.getElementById("anonymous-chat-form").addEventListener(
+      "submit",
+      sendAnonymousChatMessage,
+    );
+    document.getElementById("end-anonymous-chat").addEventListener(
+      "click",
+      () => runAction(endAnonymousChat),
+    );
+    document.getElementById("reveal-anonymous-profile")?.addEventListener(
+      "click",
+      () => runAction(revealMyAnonymousProfile),
+    );
+    const photo = main.querySelector("[data-anonymous-photo-id]");
+    if (photo) loadPhoto(Number(photo.dataset.anonymousPhotoId), photo);
+    const list = main.querySelector(".chat-messages");
+    list.scrollTop = list.scrollHeight;
+  }
+
+  function renderAnonymousMessage(message) {
+    return `<div class="bubble ${message.is_own ? "mine" : "theirs"}">
+      <div class="chat-caption">${escapeHtml(message.text)}</div>
+    </div>`;
+  }
+
+  function appendAnonymousMessages(messages, wasAtBottom) {
+    const list = main.querySelector(".chat-messages");
+    if (!list) return;
+    if (!state.messages.length) return;
+    list.querySelector(".person-preview")?.remove();
+    list.insertAdjacentHTML(
+      "beforeend",
+      messages.map(renderAnonymousMessage).join(""),
+    );
+    if (wasAtBottom) list.scrollTop = list.scrollHeight;
+  }
+
+  async function sendAnonymousChatMessage(event) {
+    event.preventDefault();
+    const input = document.getElementById("anonymous-chat-input");
+    const text = input.value.trim();
+    if (!text) return;
+    input.disabled = true;
+    try {
+      const result = await api(
+        `/api/anonymous/chats/${state.anonymousChatId}/messages`,
+        {
+          method: "POST",
+          body: JSON.stringify({ text }),
+        },
+      );
+      if (result.filtered) {
+        showToast("Сообщение скрыто фильтром собеседника");
+        return;
+      }
+      input.value = "";
+      await refreshAnonymousChat(false);
+    } catch (error) {
+      showToast(error.message);
+    } finally {
+      const currentInput = document.getElementById("anonymous-chat-input");
+      if (currentInput) {
+        currentInput.disabled = false;
+        currentInput.focus();
+      }
+    }
+  }
+
+  async function revealMyAnonymousProfile() {
+    const confirmed = await confirmAction(
+      "Собеседник увидит твоё имя и данные анкеты. После отправки их нельзя будет скрыть у него. Продолжить?",
+    );
+    if (!confirmed) return;
+    await api(`/api/anonymous/chats/${state.anonymousChatId}/reveal`, {
+      method: "POST",
+    });
+    await refreshAnonymousChat(false);
+  }
+
+  async function endAnonymousChat() {
+    const confirmed = await confirmAction(
+      "Завершить разговор? Переписка будет удалена для обоих.",
+    );
+    if (!confirmed) return;
+    await api(`/api/anonymous/chats/${state.anonymousChatId}/close`, {
+      method: "POST",
+    });
+    window.clearInterval(state.poll);
+    state.poll = null;
+    state.anonymousChatId = null;
+    state.anonymousRoom = null;
+    state.messages = [];
+    document.querySelector(".bottom-nav").classList.remove("hidden");
+    showToast("Анонимный чат завершён");
+    await loadAnonymousChats();
   }
 
   async function openSystemChat() {
@@ -3088,7 +3498,8 @@
 
   function totalUnreadChats(result) {
     return (result.system_chat?.unread_count || 0)
-      + result.chats.reduce((total, chat) => total + chat.unread_count, 0);
+      + result.chats.reduce((total, chat) => total + chat.unread_count, 0)
+      + (result.anonymous_unread_count || 0);
   }
 
   async function loadTab(tab) {
