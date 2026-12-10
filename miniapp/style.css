@@ -6832,3 +6832,8 @@ button.feed-author-name {
     transform: translateY(1px) scale(.99);
   }
 }
+
+:root[data-style="newyear"][data-theme="dark"] .profile-tags-sheet::after {
+  display: none;
+  content: none;
+}
