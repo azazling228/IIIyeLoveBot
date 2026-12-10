@@ -1774,10 +1774,6 @@
   }
 
   function renderAnonymousSearchForm() {
-    const ageOptions = Array.from({ length: 83 }, (_, index) => {
-      const age = index + 18;
-      return `<option value="${age}">${age} лет</option>`;
-    }).join("");
     return `<section class="profile-panel anonymous-search-panel">
       <h2>Найти собеседника</h2>
       <p class="profile-hint">Укажи, с кем хочешь пообщаться. Совпадение должно подойти вам обоим.</p>
@@ -1788,11 +1784,23 @@
           <option value="male">Мужской</option>
           <option value="female">Женский</option>
         </select>
-        <label class="field-label" for="anonymous-age">Возраст собеседника</label>
-        <select class="chat-input profile-field" id="anonymous-age" name="age">
-          <option value="">Не важно</option>
-          ${ageOptions}
-        </select>
+        <div class="anonymous-age-control">
+          <div class="anonymous-age-heading">
+            <label class="field-label" id="anonymous-age-label" for="anonymous-age">Возраст собеседника</label>
+            <output id="anonymous-age-value" for="anonymous-age">Не важно</output>
+          </div>
+          <label class="preference-toggle anonymous-age-toggle">
+            <span>Не важно</span>
+            <input id="anonymous-age-any" type="checkbox" checked>
+            <span class="toggle-track" aria-hidden="true"></span>
+          </label>
+          <input class="anonymous-age-slider" id="anonymous-age" name="age"
+            type="range" min="18" max="100" step="1" value="25"
+            aria-labelledby="anonymous-age-label" disabled>
+          <div class="anonymous-age-limits" aria-hidden="true">
+            <span>18 лет</span><span>100 лет</span>
+          </div>
+        </div>
         <label class="field-label" for="anonymous-city">Город собеседника</label>
         <input class="chat-input profile-field" id="anonymous-city" name="city"
           maxlength="100" placeholder="Не важно">
@@ -1859,7 +1867,19 @@
         open();
       });
     } else {
-      document.getElementById("anonymous-search-form").addEventListener(
+      const form = document.getElementById("anonymous-search-form");
+      const ageAny = document.getElementById("anonymous-age-any");
+      const ageSlider = document.getElementById("anonymous-age");
+      const ageValue = document.getElementById("anonymous-age-value");
+      const updateAgePreference = () => {
+        ageSlider.disabled = ageAny.checked;
+        ageValue.value = ageAny.checked ? "Не важно" : `${ageSlider.value} лет`;
+        ageValue.textContent = ageValue.value;
+      };
+      ageAny.addEventListener("change", updateAgePreference);
+      ageSlider.addEventListener("input", updateAgePreference);
+      updateAgePreference();
+      form.addEventListener(
         "submit",
         (event) => runAction(() => startAnonymousSearchFromForm(event)),
       );

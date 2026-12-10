@@ -5767,6 +5767,85 @@ button.feed-author-name {
 .anonymous-search-form .field-label {
   margin-top: 6px;
 }
+.anonymous-age-control {
+  display: grid;
+  gap: 4px;
+}
+.anonymous-age-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.anonymous-age-heading .field-label {
+  margin: 6px 0 0;
+}
+.anonymous-age-heading output {
+  color: var(--rose-dark);
+  font-size: 14px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.anonymous-age-toggle {
+  min-height: 38px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.anonymous-age-toggle .toggle-track {
+  margin-left: auto;
+}
+.anonymous-age-slider {
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--rose);
+  cursor: pointer;
+  appearance: none;
+  background: transparent;
+}
+.anonymous-age-slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--rose) 30%, var(--line));
+}
+.anonymous-age-slider::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--rose) 30%, var(--line));
+}
+.anonymous-age-slider::-webkit-slider-thumb {
+  width: 20px;
+  height: 20px;
+  margin-top: -7px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--rose);
+  box-shadow: 0 1px 5px color-mix(in srgb, var(--ink) 35%, transparent);
+  appearance: none;
+}
+.anonymous-age-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--rose);
+  box-shadow: 0 1px 5px color-mix(in srgb, var(--ink) 35%, transparent);
+}
+.anonymous-age-slider:focus-visible {
+  outline: 2px solid var(--rose);
+  outline-offset: 3px;
+}
+.anonymous-age-slider:disabled {
+  cursor: not-allowed;
+  opacity: .48;
+}
+.anonymous-age-limits {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 12px;
+}
 .anonymous-search-form .primary-button,
 .anonymous-searching .secondary-button {
   width: 100%;
