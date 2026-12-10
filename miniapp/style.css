@@ -4064,13 +4064,6 @@ button.feed-author-name {
 :root[data-style="neon"] .profile-setting-row .setting-icon { color: var(--rose); background: color-mix(in srgb, var(--rose) 12%, var(--surface)); }
 :root[data-style="neon"] .theme-tile-aero .theme-tile-preview { box-shadow: 0 0 10px rgba(62, 217, 255, .28); }
 :root[data-style="neon"] .theme-tile-neon .theme-tile-preview { box-shadow: 0 0 12px rgba(255, 47, 200, .3); }
-:root[data-style="neon"] .profile-tag-chip,
-:root[data-style="neon"] .profile-tag-option.selected,
-:root[data-style="neon"] .profile-tag-category.active {
-  border-color: color-mix(in srgb, var(--rose) 60%, var(--green));
-  background: color-mix(in srgb, var(--rose) 17%, var(--surface));
-  box-shadow: 0 0 10px color-mix(in srgb, var(--rose) 20%, transparent);
-}
 :root[data-style="neon"] .feed-board-tab.active,
 :root[data-style="neon"] .connection-tabs button.active { box-shadow: 0 0 12px color-mix(in srgb, var(--rose) 28%, transparent); }
 :root[data-style="neon"] .profile-settings-card > .profile-setting-row:last-of-type { border-bottom: 0; }
@@ -5168,14 +5161,6 @@ button.feed-author-name {
 
 :root[data-style="classic"] .nav-item.active { color: var(--rose); }
 :root[data-style="classic"] .theme-tile-classic .theme-tile-preview { outline: 1px solid var(--line); }
-:root[data-style="classic"] .profile-tag-chip,
-:root[data-style="classic"] .profile-tag-option.selected,
-:root[data-style="classic"] .profile-tag-category.active {
-  border-color: color-mix(in srgb, #9d713f 62%, var(--line));
-  color: var(--ink);
-  background: color-mix(in srgb, #d6bd91 32%, var(--surface));
-}
-
 :root[data-style="classic"] .profile-settings-card {
   background: transparent;
 }
@@ -5758,6 +5743,40 @@ button.feed-author-name {
   }
 }
 
+[data-profile-tag-category="music"] { --profile-tag-color: #3b82f6; }
+[data-profile-tag-category="cinema"] { --profile-tag-color: #8b5cf6; }
+[data-profile-tag-category="shue"] { --profile-tag-color: #ec4899; }
+[data-profile-tag-category="art"] { --profile-tag-color: #f97316; }
+[data-profile-tag-category="literature"] { --profile-tag-color: #14b8a6; }
+[data-profile-tag-category="gaming"] { --profile-tag-color: #22c55e; }
+[data-profile-tag-category="sports"] { --profile-tag-color: #84cc16; }
+[data-profile-tag-category="food"] { --profile-tag-color: #ef4444; }
+[data-profile-tag-category="travel"] { --profile-tag-color: #06b6d4; }
+[data-profile-tag-category="lifestyle"] { --profile-tag-color: #65a30d; }
+[data-profile-tag-category="humor"] { --profile-tag-color: #eab308; }
+[data-profile-tag-category="animals"] { --profile-tag-color: #a16207; }
+[data-profile-tag-category="dancing"] { --profile-tag-color: #d946ef; }
+[data-profile-tag-category="fashion"] { --profile-tag-color: #f43f5e; }
+[data-profile-tag-category="mindset"] { --profile-tag-color: #6366f1; }
+
+.profile-tag-chip[data-profile-tag-category],
+.profile-tag-category[data-profile-tag-category],
+.profile-tag-option[data-profile-tag-category] {
+  border-color: color-mix(in srgb, var(--profile-tag-color) 54%, var(--line));
+  background: color-mix(in srgb, var(--profile-tag-color) 14%, var(--surface));
+}
+
+.profile-tag-category.active[data-profile-tag-category],
+.profile-tag-option.selected[data-profile-tag-category] {
+  border-color: var(--profile-tag-color);
+  background: color-mix(in srgb, var(--profile-tag-color) 27%, var(--surface));
+  box-shadow: 0 0 10px color-mix(in srgb, var(--profile-tag-color) 14%, transparent);
+}
+
+.profile-tag-search-category[data-profile-tag-category] {
+  color: var(--profile-tag-color);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   :root[data-style="aero"] button:not(:disabled):active,
   :root[data-style="aero"] .attach-button:active {
@@ -6240,22 +6259,6 @@ button.feed-author-name {
 
 :root[data-style="newyear"] .theme-tile-newyear .theme-tile-preview {
   background: linear-gradient(135deg, #fff7e8 0 47%, #2b6042 53%);
-}
-
-:root[data-style="newyear"] .profile-tag-chip,
-:root[data-style="newyear"] .profile-tag-option.selected,
-:root[data-style="newyear"] .profile-tag-category.active {
-  border-color: color-mix(in srgb, var(--holiday-gold) 58%, var(--holiday-ice));
-  color: var(--ink);
-  background: color-mix(in srgb, var(--holiday-ice) 20%, var(--surface));
-}
-
-:root[data-style="newyear"][data-theme="dark"] .profile-tag-chip,
-:root[data-style="newyear"][data-theme="dark"] .profile-tag-option.selected,
-:root[data-style="newyear"][data-theme="dark"] .profile-tag-category.active {
-  border-color: color-mix(in srgb, #f3fff5 50%, #8fc4a7);
-  color: #f3fff5;
-  background: linear-gradient(145deg, #4b8962, #315f43);
 }
 
 :root[data-style="newyear"] .theme-tile-newyear .theme-tile-preview::before {

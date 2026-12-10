@@ -185,7 +185,7 @@
   function renderProfileTags(tags = []) {
     if (!tags.length) return "";
     return `<div class="profile-tag-list" aria-label="Интересы">
-      ${tags.map((tag) => `<span class="profile-tag-chip">${escapeHtml(tag.label)}</span>`).join("")}
+      ${tags.map((tag) => `<span class="profile-tag-chip" data-profile-tag-category="${escapeHtml(tag.category_id)}">${escapeHtml(tag.label)}</span>`).join("")}
     </div>`;
   }
 
@@ -197,12 +197,12 @@
     return state.profileTagCategories;
   }
 
-  function profileTagLabel(tagId) {
+  function profileTagInfo(tagId) {
     for (const category of state.profileTagCategories || []) {
       const tag = category.tags.find((item) => item.id === tagId);
-      if (tag) return tag.label;
+      if (tag) return { ...tag, category_id: category.id };
     }
-    return "";
+    return state.me?.profile_tags?.find((tag) => tag.id === tagId) || null;
   }
 
   function showToast(message) {
@@ -2753,6 +2753,7 @@
       <div class="profile-tag-selection" id="profile-tag-selection">
         ${tags.map((tag) => `
           <button class="profile-tag-chip profile-tag-remove" type="button"
+            data-profile-tag-category="${escapeHtml(tag.category_id)}"
             data-remove-profile-tag="${escapeHtml(tag.id)}"
             aria-label="Убрать тег ${escapeHtml(tag.label)}">${escapeHtml(tag.label)} <span aria-hidden="true">×</span>
           </button>`).join("")}
@@ -2765,13 +2766,13 @@
   }
 
   function renderProfileTagFieldFromSelection() {
-    const tags = state.profileTagsSelection.map((id) => ({
-      id,
-      label: profileTagLabel(id),
-    })).filter((tag) => tag.label);
+    const tags = state.profileTagsSelection
+      .map(profileTagInfo)
+      .filter(Boolean);
     document.getElementById("profile-tag-selection").innerHTML = `
       ${tags.map((tag) => `
         <button class="profile-tag-chip profile-tag-remove" type="button"
+          data-profile-tag-category="${escapeHtml(tag.category_id)}"
           data-remove-profile-tag="${escapeHtml(tag.id)}"
           aria-label="Убрать тег ${escapeHtml(tag.label)}">${escapeHtml(tag.label)} <span aria-hidden="true">×</span>
         </button>`).join("")}
@@ -2846,12 +2847,13 @@
         : categories.filter((category) => category.id === activeCategoryId);
       options.innerHTML = matchingCategories.length
         ? matchingCategories.map((category) => `
-            ${normalizedQuery ? `<h3 class="profile-tag-search-category">${escapeHtml(category.name)}</h3>` : ""}
+            ${normalizedQuery ? `<h3 class="profile-tag-search-category" data-profile-tag-category="${escapeHtml(category.id)}">${escapeHtml(category.name)}</h3>` : ""}
             <div class="profile-tag-options-group">
               ${category.tags.map((tag) => {
                 const selected = state.profileTagsSelection.includes(tag.id);
                 return `<button class="profile-tag-option ${selected ? "selected" : ""}"
                   type="button" data-profile-tag="${escapeHtml(tag.id)}"
+                  data-profile-tag-category="${escapeHtml(category.id)}"
                   aria-pressed="${selected}">
                   <span>${escapeHtml(tag.label)}</span><span class="profile-tag-check" aria-hidden="true">${selected ? "✓" : "+"}</span>
                 </button>`;
