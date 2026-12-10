@@ -55,6 +55,7 @@ from database import (
     is_report_notified,
     mark_report_notified,
 )
+from profile_tags import PROFILE_TAG_CATEGORIES
 
 # ==========================================
 # НАСТРОЙКИ
@@ -143,6 +144,7 @@ class Registration(StatesGroup):
     search_age_min = State()
     search_age_max = State()
     description = State()
+    profile_tags = State()
     photo = State()
     edit_name = State()
     edit_description = State()
@@ -751,11 +753,155 @@ async def registration_description(
         await message.answer("Описание слишком длинное. Максимум — 1000 символов.")
         return
     await state.update_data(description=description)
-    await state.set_state(Registration.photo)
+    await state.update_data(profile_tags=[])
+    await state.set_state(Registration.profile_tags)
     await message.answer(
+        "🏷 Выбери интересы для анкеты — не больше 7.\n"
+        "Открой категорию, отметь подходящие теги и нажми «Готово».\n"
+        "Этот шаг можно пропустить.",
+        reply_markup=registration_tag_categories_keyboard(),
+    )
+
+
+def registration_tag_categories_keyboard():
+    rows = []
+    for index in range(0, len(PROFILE_TAG_CATEGORIES), 2):
+        row = [
+            InlineKeyboardButton(
+                text=PROFILE_TAG_CATEGORIES[index]["name"],
+                callback_data=f"reg_tag_category:{index}",
+            )
+        ]
+        if index + 1 < len(PROFILE_TAG_CATEGORIES):
+            row.append(
+                InlineKeyboardButton(
+                    text=PROFILE_TAG_CATEGORIES[index + 1]["name"],
+                    callback_data=f"reg_tag_category:{index + 1}",
+                )
+            )
+        rows.append(row)
+    rows.append([
+        InlineKeyboardButton(
+            text="Пропустить и продолжить →",
+            callback_data="reg_tag_done",
+        )
+    ])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def registration_tag_category_keyboard(category_index, selected_tags):
+    category = PROFILE_TAG_CATEGORIES[category_index]
+    rows = []
+    for index in range(0, len(category["tags"]), 2):
+        row = []
+        for tag_index in range(index, min(index + 2, len(category["tags"]))):
+            tag_id = f"{category['id']}:{tag_index}"
+            selected = tag_id in selected_tags
+            row.append(
+                InlineKeyboardButton(
+                    text=f"{'✓ ' if selected else ''}{category['tags'][tag_index]}",
+                    callback_data=f"reg_tag:{category_index}:{tag_index}",
+                )
+            )
+        rows.append(row)
+    rows.append([
+        InlineKeyboardButton(
+            text="‹ Категории",
+            callback_data="reg_tag_categories",
+        ),
+        InlineKeyboardButton(
+            text=f"Готово ({len(selected_tags)}/7)",
+            callback_data="reg_tag_done",
+        ),
+    ])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+@dp.callback_query(lambda callback: callback.data.startswith("reg_tag_category:"))
+async def registration_tag_category(callback: CallbackQuery, state: FSMContext):
+    if await state.get_state() != Registration.profile_tags.state:
+        await callback.answer("Этот шаг регистрации уже завершён.")
+        return
+    try:
+        category_index = int(callback.data.split(":", 1)[1])
+        if not 0 <= category_index < len(PROFILE_TAG_CATEGORIES):
+            raise ValueError
+        category = PROFILE_TAG_CATEGORIES[category_index]
+    except (ValueError, IndexError):
+        await callback.answer("Категория не найдена.")
+        return
+    data = await state.get_data()
+    await callback.message.edit_text(
+        f"🏷 {category['name']}\nВыбрано: {len(data.get('profile_tags', []))}/7",
+        reply_markup=registration_tag_category_keyboard(
+            category_index,
+            data.get("profile_tags", []),
+        ),
+    )
+    await callback.answer()
+
+
+@dp.callback_query(lambda callback: callback.data.startswith("reg_tag:"))
+async def registration_tag_toggle(callback: CallbackQuery, state: FSMContext):
+    if await state.get_state() != Registration.profile_tags.state:
+        await callback.answer("Этот шаг регистрации уже завершён.")
+        return
+    try:
+        _, category_text, tag_text = callback.data.split(":")
+        category_index = int(category_text)
+        tag_index = int(tag_text)
+        if not 0 <= category_index < len(PROFILE_TAG_CATEGORIES):
+            raise ValueError
+        category = PROFILE_TAG_CATEGORIES[category_index]
+        if not 0 <= tag_index < len(category["tags"]):
+            raise ValueError
+    except (ValueError, IndexError):
+        await callback.answer("Тег не найден.")
+        return
+    tag_id = f"{category['id']}:{tag_index}"
+    data = await state.get_data()
+    selected_tags = list(data.get("profile_tags", []))
+    if tag_id in selected_tags:
+        selected_tags.remove(tag_id)
+    elif len(selected_tags) >= 7:
+        await callback.answer("Можно выбрать не больше 7 тегов.", show_alert=True)
+        return
+    else:
+        selected_tags.append(tag_id)
+    await state.update_data(profile_tags=selected_tags)
+    await callback.message.edit_reply_markup(
+        reply_markup=registration_tag_category_keyboard(
+            category_index,
+            selected_tags,
+        )
+    )
+    await callback.answer()
+
+
+@dp.callback_query(lambda callback: callback.data == "reg_tag_categories")
+async def registration_tag_categories(callback: CallbackQuery, state: FSMContext):
+    if await state.get_state() != Registration.profile_tags.state:
+        await callback.answer("Этот шаг регистрации уже завершён.")
+        return
+    await callback.message.edit_text(
+        "🏷 Выбери категорию интересов.\n"
+        "Можно выбрать до 7 тегов всего.",
+        reply_markup=registration_tag_categories_keyboard(),
+    )
+    await callback.answer()
+
+
+@dp.callback_query(lambda callback: callback.data == "reg_tag_done")
+async def registration_tag_done(callback: CallbackQuery, state: FSMContext):
+    if await state.get_state() != Registration.profile_tags.state:
+        await callback.answer("Этот шаг регистрации уже завершён.")
+        return
+    await state.set_state(Registration.photo)
+    await callback.message.edit_text(
         "📸 Теперь отправь от 1 до 3 фотографий.\n\n"
         "После этого напиши «Готово». Лучше отправлять обычные фотографии через Telegram, а не файлы."
     )
+    await callback.answer()
 
 # ==========================================
 # РЕГИСТРАЦИЯ — ФОТО
@@ -816,6 +962,7 @@ async def registration_photo(
         photo_file_id=photo_file_id,
         description=data["description"],
         photo_file_ids=photo_file_ids,
+        profile_tags=data.get("profile_tags", []),
     )
     await state.clear()
     await message.answer(

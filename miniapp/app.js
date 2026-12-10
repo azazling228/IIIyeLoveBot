@@ -22,6 +22,8 @@
     quiz: null,
     quizGender: "all",
     nativeBackAction: null,
+    profileTagCategories: null,
+    profileTagsSelection: [],
   };
   const themeColors = {
     aero: { light: "#c8f2ff", dark: "#10172b" },
@@ -171,11 +173,36 @@
       }
     }
     if (!response.ok) {
-      throw new Error(
+      const error = new Error(
         result?.error || `Не удалось выполнить запрос (${response.status}).`,
       );
+      error.status = response.status;
+      throw error;
     }
     return result;
+  }
+
+  function renderProfileTags(tags = []) {
+    if (!tags.length) return "";
+    return `<div class="profile-tag-list" aria-label="Интересы">
+      ${tags.map((tag) => `<span class="profile-tag-chip">${escapeHtml(tag.label)}</span>`).join("")}
+    </div>`;
+  }
+
+  async function loadProfileTagCategories() {
+    if (!state.profileTagCategories) {
+      const result = await api("/api/profile-tags");
+      state.profileTagCategories = result.categories;
+    }
+    return state.profileTagCategories;
+  }
+
+  function profileTagLabel(tagId) {
+    for (const category of state.profileTagCategories || []) {
+      const tag = category.tags.find((item) => item.id === tagId);
+      if (tag) return tag.label;
+    }
+    return "";
   }
 
   function showToast(message) {
@@ -864,6 +891,7 @@
               ${profile.description
                 ? `<p class="profile-description"><strong>О себе:</strong> ${escapeHtml(profile.description)}</p>`
                 : ""}
+              ${renderProfileTags(profile.profile_tags)}
               ${profile.quiz_percent !== null && profile.quiz_percent !== undefined
                 ? `<p class="profile-quiz-rating">♛ Рейтинг теста: ${profile.quiz_percent}%</p>`
                 : ""}
@@ -1085,6 +1113,7 @@
         ${profile.description
           ? `<p class="public-profile-description">${escapeHtml(profile.description)}</p>`
           : "<p class=\"profile-hint\">Пользователь не добавил описание.</p>"}
+        ${renderProfileTags(profile.profile_tags)}
         ${profile.quiz_percent !== null && profile.quiz_percent !== undefined
           ? `<p class="profile-quiz-rating">♛ Рейтинг теста: ${profile.quiz_percent}%</p>`
           : ""}
@@ -2344,6 +2373,7 @@
           </div>
         </div>
         ${profile.description ? `<p>${escapeHtml(profile.description)}</p>` : ""}
+        ${renderProfileTags(profile.profile_tags)}
         <button class="primary-button" id="edit-profile">Редактировать анкету</button>
         <p class="profile-hint">Фотографии можно изменить в чате с ботом.</p>
       </section>`;
@@ -2675,6 +2705,7 @@
 
   function renderProfileEditor() {
     const profile = state.me;
+    state.profileTagsSelection = (profile.profile_tags || []).map((tag) => tag.id);
     setNativeBackAction(() => renderProfile(state.me));
     main.innerHTML = `
       <h1 class="page-heading">Редактирование</h1>
@@ -2694,6 +2725,7 @@
         <label class="field-label" for="profile-description">Описание</label>
         <textarea class="chat-input profile-field profile-description-input"
           id="profile-description" name="description" maxlength="1000">${escapeHtml(profile.description)}</textarea>
+        ${renderProfileTagField(profile.profile_tags)}
         <div class="profile-form-actions">
           <button class="secondary-button" type="button" id="cancel-profile-edit">Отмена</button>
           <button class="primary-button" type="submit">Сохранить</button>
@@ -2708,10 +2740,262 @@
       "submit",
       saveProfile,
     );
+    bindProfileTagField();
     document.getElementById("detect-profile-city").addEventListener(
       "click",
       () => runAction(suggestProfileCity),
     );
+  }
+
+  function renderProfileTagField(tags = []) {
+    return `<section class="profile-tag-field" aria-labelledby="profile-tags-label">
+      <label class="field-label" id="profile-tags-label">Интересы · до 7</label>
+      <div class="profile-tag-selection" id="profile-tag-selection">
+        ${tags.map((tag) => `
+          <button class="profile-tag-chip profile-tag-remove" type="button"
+            data-remove-profile-tag="${escapeHtml(tag.id)}"
+            aria-label="Убрать тег ${escapeHtml(tag.label)}">${escapeHtml(tag.label)} <span aria-hidden="true">×</span>
+          </button>`).join("")}
+        ${tags.length ? "" : '<span class="profile-tag-empty">Пока ничего не выбрано</span>'}
+      </div>
+      <button class="secondary-button profile-tag-open" type="button" id="open-profile-tags">
+        Выбрать интересы (${tags.length}/7)
+      </button>
+    </section>`;
+  }
+
+  function renderProfileTagFieldFromSelection() {
+    const tags = state.profileTagsSelection.map((id) => ({
+      id,
+      label: profileTagLabel(id),
+    })).filter((tag) => tag.label);
+    document.getElementById("profile-tag-selection").innerHTML = `
+      ${tags.map((tag) => `
+        <button class="profile-tag-chip profile-tag-remove" type="button"
+          data-remove-profile-tag="${escapeHtml(tag.id)}"
+          aria-label="Убрать тег ${escapeHtml(tag.label)}">${escapeHtml(tag.label)} <span aria-hidden="true">×</span>
+        </button>`).join("")}
+      ${tags.length ? "" : '<span class="profile-tag-empty">Пока ничего не выбрано</span>'}`;
+    document.getElementById("open-profile-tags").textContent =
+      `Выбрать интересы (${tags.length}/7)`;
+  }
+
+  function bindProfileTagField() {
+    document.getElementById("open-profile-tags").addEventListener(
+      "click",
+      () => runAction(openProfileTagPicker),
+    );
+    document.getElementById("profile-tag-selection").addEventListener(
+      "click",
+      (event) => {
+        const button = event.target.closest("[data-remove-profile-tag]");
+        if (!button) return;
+        state.profileTagsSelection = state.profileTagsSelection.filter(
+          (id) => id !== button.dataset.removeProfileTag,
+        );
+        renderProfileTagFieldFromSelection();
+      },
+    );
+  }
+
+  async function openProfileTagPicker() {
+    const categories = await loadProfileTagCategories();
+    let activeCategoryId = categories[0]?.id;
+    const previousBackAction = state.nativeBackAction;
+    const backdrop = document.createElement("div");
+    backdrop.className = "settings-backdrop profile-tags-backdrop";
+    backdrop.innerHTML = `
+      <section class="search-settings-sheet profile-tags-sheet" role="dialog"
+        aria-modal="true" aria-labelledby="profile-tags-title">
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <div class="sheet-heading">
+          <h2 id="profile-tags-title">Твои интересы</h2>
+          <button class="icon-button close-settings" type="button"
+            aria-label="Закрыть выбор интересов">×</button>
+        </div>
+        <p class="profile-tags-count">${state.profileTagsSelection.length}/7 выбрано</p>
+        <nav class="profile-tag-categories" aria-label="Категории интересов">
+          ${categories.map((category) => `
+            <button class="profile-tag-category ${category.id === activeCategoryId ? "active" : ""}"
+              type="button" data-profile-tag-category="${category.id}">
+              ${escapeHtml(category.name)}
+            </button>`).join("")}
+        </nav>
+        <label class="sr-only" for="profile-tags-search">Поиск интересов</label>
+        <input class="chat-input profile-tags-search" id="profile-tags-search"
+          type="search" placeholder="Поиск по интересам">
+        <div class="profile-tags-options" id="profile-tags-options"></div>
+        <p class="profile-tags-limit">Можно выбрать не больше 7 интересов.</p>
+        <button class="primary-button profile-tags-done" type="button">Готово</button>
+      </section>`;
+    document.body.append(backdrop);
+
+    const categoryNav = backdrop.querySelector(".profile-tag-categories");
+    const searchInput = backdrop.querySelector("#profile-tags-search");
+    const options = backdrop.querySelector("#profile-tags-options");
+    let query = "";
+
+    const renderOptions = () => {
+      const normalizedQuery = query.trim().toLocaleLowerCase("ru");
+      const matchingCategories = normalizedQuery
+        ? categories.map((category) => ({
+            ...category,
+            tags: category.tags.filter((tag) =>
+              tag.label.toLocaleLowerCase("ru").includes(normalizedQuery)),
+          })).filter((category) => category.tags.length)
+        : categories.filter((category) => category.id === activeCategoryId);
+      options.innerHTML = matchingCategories.length
+        ? matchingCategories.map((category) => `
+            ${normalizedQuery ? `<h3 class="profile-tag-search-category">${escapeHtml(category.name)}</h3>` : ""}
+            <div class="profile-tag-options-group">
+              ${category.tags.map((tag) => {
+                const selected = state.profileTagsSelection.includes(tag.id);
+                return `<button class="profile-tag-option ${selected ? "selected" : ""}"
+                  type="button" data-profile-tag="${escapeHtml(tag.id)}"
+                  aria-pressed="${selected}">
+                  <span>${escapeHtml(tag.label)}</span><span class="profile-tag-check" aria-hidden="true">${selected ? "✓" : "+"}</span>
+                </button>`;
+              }).join("")}
+            </div>`).join("")
+        : '<p class="profile-tag-no-results">Ничего не найдено.</p>';
+      backdrop.querySelector(".profile-tags-count").textContent =
+        `${state.profileTagsSelection.length}/7 выбрано`;
+    };
+
+    const close = () => {
+      backdrop.remove();
+      setNativeBackAction(previousBackAction);
+    };
+
+    categoryNav.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-profile-tag-category]");
+      if (!button) return;
+      activeCategoryId = button.dataset.profileTagCategory;
+      categoryNav.querySelectorAll(".profile-tag-category").forEach((item) => {
+        item.classList.toggle("active", item === button);
+      });
+      renderOptions();
+    });
+    searchInput.addEventListener("input", () => {
+      query = searchInput.value;
+      renderOptions();
+    });
+    options.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-profile-tag]");
+      if (!button) return;
+      const tagId = button.dataset.profileTag;
+      if (state.profileTagsSelection.includes(tagId)) {
+        state.profileTagsSelection = state.profileTagsSelection.filter(
+          (id) => id !== tagId,
+        );
+      } else if (state.profileTagsSelection.length >= 7) {
+        showToast("Можно выбрать не больше 7 интересов.");
+        return;
+      } else {
+        state.profileTagsSelection.push(tagId);
+      }
+      renderProfileTagFieldFromSelection();
+      renderOptions();
+    });
+    backdrop.addEventListener("click", (event) => {
+      if (event.target === backdrop
+        || event.target.closest(".close-settings, .profile-tags-done")) {
+        close();
+      }
+    });
+    renderOptions();
+    setNativeBackAction(close);
+  }
+
+  function renderProfileCreator() {
+    setNativeBackAction(null);
+    state.profileTagsSelection = [];
+    main.innerHTML = `
+      <h1 class="page-heading">Создание анкеты</h1>
+      <form class="profile-panel profile-form" id="profile-create-form">
+        <label class="field-label" for="create-profile-name">Имя</label>
+        <input class="chat-input profile-field" id="create-profile-name" name="name"
+          minlength="2" maxlength="100" required autocomplete="name">
+        <label class="field-label" for="create-profile-age">Возраст</label>
+        <input class="chat-input profile-field" id="create-profile-age" name="age"
+          type="number" min="18" max="100" required>
+        <label class="field-label" for="create-profile-gender">Пол</label>
+        <select class="chat-input profile-field" id="create-profile-gender" name="gender" required>
+          <option value="">Выбери</option>
+          <option value="male">Парень</option>
+          <option value="female">Девушка</option>
+        </select>
+        <label class="field-label" for="create-profile-city">Город</label>
+        <input class="chat-input profile-field" id="create-profile-city" name="city"
+          minlength="2" maxlength="100" required autocomplete="address-level2">
+        <label class="field-label" for="create-search-gender">Кого ищешь</label>
+        <select class="chat-input profile-field" id="create-search-gender" name="search_gender" required>
+          <option value="all">Всех</option>
+          <option value="male">Парней</option>
+          <option value="female">Девушек</option>
+        </select>
+        <div class="profile-age-range">
+          <label class="profile-age-field">
+            <span class="field-label">Возраст от</span>
+            <input class="chat-input profile-field" name="search_age_min"
+              type="number" min="18" max="100" value="18" required>
+          </label>
+          <label class="profile-age-field">
+            <span class="field-label">Возраст до</span>
+            <input class="chat-input profile-field" name="search_age_max"
+              type="number" min="18" max="100" value="100" required>
+          </label>
+        </div>
+        <label class="field-label" for="create-profile-description">О себе</label>
+        <textarea class="chat-input profile-field profile-description-input"
+          id="create-profile-description" name="description" maxlength="1000"></textarea>
+        ${renderProfileTagField()}
+        <p class="profile-hint">Фото можно добавить после создания анкеты в чате с ботом.</p>
+        <div class="profile-form-actions">
+          <button class="primary-button" type="submit">Создать анкету</button>
+        </div>
+      </form>`;
+    bindProfileTagField();
+    document.getElementById("profile-create-form").addEventListener(
+      "submit",
+      createProfile,
+    );
+  }
+
+  async function createProfile(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const submitButton = form.querySelector('button[type="submit"]');
+    const values = Object.fromEntries(new FormData(form));
+    const payload = {
+      ...values,
+      age: Number(values.age),
+      search_age_min: Number(values.search_age_min),
+      search_age_max: Number(values.search_age_max),
+      profile_tags: [...state.profileTagsSelection],
+    };
+    if (
+      !Number.isInteger(payload.age)
+      || !Number.isInteger(payload.search_age_min)
+      || !Number.isInteger(payload.search_age_max)
+      || payload.search_age_max < payload.search_age_min
+    ) {
+      showToast("Проверь возраст и диапазон поиска.");
+      return;
+    }
+    submitButton.disabled = true;
+    try {
+      await api("/api/me", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      state.me = await api("/api/me");
+      renderProfile(state.me);
+      showToast("Анкета создана ❤️");
+    } catch (error) {
+      submitButton.disabled = false;
+      showToast(error.message);
+    }
   }
 
   async function suggestProfileCity() {
@@ -2768,13 +3052,17 @@
     event.preventDefault();
     const form = event.currentTarget;
     const submitButton = form.querySelector('button[type="submit"]');
-    const payload = Object.fromEntries(new FormData(form));
+    const payload = {
+      ...Object.fromEntries(new FormData(form)),
+      profile_tags: [...state.profileTagsSelection],
+    };
     submitButton.disabled = true;
     try {
-      state.me = await api("/api/me", {
+      await api("/api/me", {
         method: "PATCH",
         body: JSON.stringify(payload),
       });
+      state.me = await api("/api/me");
       renderProfile(state.me);
       showToast("Анкета обновлена ❤️");
     } catch (error) {
@@ -2824,6 +3112,12 @@
       else if (tab === "chats") await loadChats();
       else await loadProfile();
     } catch (error) {
+      if (error.status === 404 && !state.me) {
+        applyStyle(localStorage.getItem(styleStorageKey) || "aero");
+        setActiveTab("profile");
+        renderProfileCreator();
+        return;
+      }
       showError(error);
     }
   }

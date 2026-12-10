@@ -2,6 +2,7 @@ import os
 import json
 import sqlite3
 from datetime import datetime, timedelta, timezone
+from profile_tags import normalize_profile_tags
 
 os.makedirs("/app/data", exist_ok=True)
 DATABASE_NAME = "/app/data/dating.db"
@@ -58,7 +59,8 @@ def init_database():
                 banned_words TEXT NOT NULL DEFAULT '',
                 quiz_attempts_remaining INTEGER NOT NULL DEFAULT 2,
                 quiz_last_refill_month TEXT NOT NULL DEFAULT '',
-                quiz_show_title INTEGER NOT NULL DEFAULT 1
+                quiz_show_title INTEGER NOT NULL DEFAULT 1,
+                profile_tags TEXT NOT NULL DEFAULT '[]'
             )
         """)
 
@@ -99,6 +101,7 @@ def init_database():
             ("quiz_attempts_remaining", "INTEGER NOT NULL DEFAULT 2"),
             ("quiz_last_refill_month", "TEXT NOT NULL DEFAULT ''"),
             ("quiz_show_title", "INTEGER NOT NULL DEFAULT 1"),
+            ("profile_tags", "TEXT NOT NULL DEFAULT '[]'"),
         ):
             if column_name not in column_names:
                 connection.execute(
@@ -774,7 +777,12 @@ def create_user(
     photo_file_id,
     description="",
     photo_file_ids=None,
+    profile_tags=None,
 ):
+    profile_tags_json = json.dumps(
+        normalize_profile_tags(profile_tags or []),
+        ensure_ascii=False,
+    )
     connection = get_connection()
     try:
         connection.execute(
@@ -790,9 +798,10 @@ def create_user(
                 search_age_max,
                 photo_file_id,
                 photo_file_ids,
-                description
+                description,
+                profile_tags
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 telegram_id,
@@ -804,8 +813,14 @@ def create_user(
                 search_age_min,
                 search_age_max,
                 photo_file_id,
-                json.dumps(photo_file_ids or [photo_file_id], ensure_ascii=False),
+                json.dumps(
+                    photo_file_ids
+                    if photo_file_ids is not None
+                    else ([photo_file_id] if photo_file_id else []),
+                    ensure_ascii=False,
+                ),
                 description,
+                profile_tags_json,
             )
         )
         connection.execute(
@@ -925,16 +940,22 @@ def update_profile_city(telegram_id, city):
     finally:
         connection.close()
 
-def update_profile_fields(telegram_id, name, city, description):
+def update_profile_fields(telegram_id, name, city, description, profile_tags=None):
+    profile_tags_json = (
+        json.dumps(normalize_profile_tags(profile_tags), ensure_ascii=False)
+        if profile_tags is not None
+        else None
+    )
     connection = get_connection()
     try:
         cursor = connection.execute(
             """
             UPDATE users
-            SET name = ?, city = ?, description = ?
+            SET name = ?, city = ?, description = ?,
+                profile_tags = COALESCE(?, profile_tags)
             WHERE telegram_id = ?
             """,
-            (name, city, description, telegram_id),
+            (name, city, description, profile_tags_json, telegram_id),
         )
         connection.commit()
         return cursor.rowcount > 0

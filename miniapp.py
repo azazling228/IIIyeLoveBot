@@ -8,6 +8,7 @@ import os
 import random
 import re
 import secrets
+import sqlite3
 import tempfile
 import time
 from io import BytesIO
@@ -60,6 +61,7 @@ from database import (
     delete_feed_post,
     delete_feed_comment,
     get_connection,
+    create_user,
     get_quiz_best_result,
     get_quiz_leaderboard,
     get_quiz_rating,
@@ -86,6 +88,11 @@ from database import (
     update_message_media_file_id,
 )
 from quiz_data import QUESTIONS, quiz_title
+from profile_tags import (
+    PROFILE_TAG_CATEGORIES,
+    normalize_profile_tags,
+    profile_tag_details,
+)
 
 
 MINIAPP_DIR = Path(__file__).resolve().parent / "miniapp"
@@ -196,6 +203,7 @@ def _quiz_title_for_user(user_id, rating, admin_ids, show_title=None):
 def _profile_payload(profile, admin_ids=None):
     rating = get_quiz_rating(profile["telegram_id"])
     photo_ids = get_profile_photo_ids(profile)
+    profile_tags = json.loads(profile["profile_tags"] or "[]")
     return {
         "id": profile["telegram_id"],
         "name": profile["name"],
@@ -203,6 +211,7 @@ def _profile_payload(profile, admin_ids=None):
         "gender": profile["gender"],
         "city": profile["city"],
         "description": profile["description"] or "",
+        "profile_tags": profile_tag_details(profile_tags),
         "has_photo": bool(photo_ids),
         "photos": [
             f"/api/profiles/{profile['telegram_id']}/photos/{index}"
@@ -525,6 +534,87 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
                     best_result["total_questions"] if best_result else None
                 ),
             }
+        )
+
+    async def create_me(request):
+        user_id = request["telegram_id"]
+        if get_user(user_id):
+            return _json_error("Profile already exists.", 409)
+        try:
+            payload = await request.json()
+        except (TypeError, json.JSONDecodeError):
+            return _json_error("A valid profile is required.", 400)
+        expected_fields = {
+            "name",
+            "age",
+            "gender",
+            "city",
+            "search_gender",
+            "search_age_min",
+            "search_age_max",
+            "description",
+            "profile_tags",
+        }
+        if not isinstance(payload, dict) or set(payload) != expected_fields:
+            return _json_error("All profile fields are required.", 400)
+        name = payload["name"]
+        age = payload["age"]
+        gender = payload["gender"]
+        city = payload["city"]
+        search_gender = payload["search_gender"]
+        age_min = payload["search_age_min"]
+        age_max = payload["search_age_max"]
+        description = payload["description"]
+        if not isinstance(name, str) or not 2 <= len(name.strip()) <= 100:
+            return _json_error("Name must contain 2 to 100 characters.", 400)
+        if type(age) is not int or not 18 <= age <= 100:
+            return _json_error("Age must be between 18 and 100.", 400)
+        if not isinstance(gender, str) or gender not in {"male", "female"}:
+            return _json_error("Gender must be male or female.", 400)
+        if not isinstance(city, str) or not 2 <= len(city.strip()) <= 100:
+            return _json_error("City must contain 2 to 100 characters.", 400)
+        if not isinstance(search_gender, str) or search_gender not in {
+            "male",
+            "female",
+            "all",
+        }:
+            return _json_error("Search gender must be male, female, or all.", 400)
+        if type(age_min) is not int or type(age_max) is not int:
+            return _json_error("Search ages must be whole numbers.", 400)
+        if (
+            not 18 <= age_min <= 100
+            or not 18 <= age_max <= 100
+            or age_max < age_min
+        ):
+            return _json_error("Search ages must be between 18 and 100.", 400)
+        if not isinstance(description, str) or len(description.strip()) > 1000:
+            return _json_error("Description can contain up to 1000 characters.", 400)
+        try:
+            profile_tags = normalize_profile_tags(payload["profile_tags"])
+        except ValueError as error:
+            return _json_error(str(error), 400)
+        try:
+            create_user(
+                telegram_id=user_id,
+                name=name.strip(),
+                age=age,
+                gender=gender,
+                city=city.strip(),
+                search_gender=search_gender,
+                search_age_min=age_min,
+                search_age_max=age_max,
+                photo_file_id=None,
+                description=description.strip(),
+                photo_file_ids=[],
+                profile_tags=profile_tags,
+            )
+        except sqlite3.IntegrityError:
+            if get_user(user_id):
+                return _json_error("Profile already exists.", 409)
+            raise
+        return web.json_response(
+            _profile_payload(get_user(user_id), admin_ids),
+            status=201,
         )
 
     async def feed(request):
@@ -934,11 +1024,12 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             payload = await request.json()
         except (TypeError, json.JSONDecodeError):
             return _json_error("A valid profile is required.", 400)
-        if not isinstance(payload, dict) or set(payload) != {
-            "name",
-            "city",
-            "description",
-        }:
+        required_fields = {"name", "city", "description"}
+        if (
+            not isinstance(payload, dict)
+            or not required_fields.issubset(payload)
+            or set(payload) - required_fields - {"profile_tags"}
+        ):
             return _json_error(
                 "Name, city, and description are required.", 400
             )
@@ -951,14 +1042,44 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             return _json_error("City must contain 2 to 100 characters.", 400)
         if not isinstance(description, str) or len(description.strip()) > 1000:
             return _json_error("Description can contain up to 1000 characters.", 400)
+        try:
+            profile_tags = normalize_profile_tags(
+                payload.get(
+                    "profile_tags",
+                    json.loads(user["profile_tags"] or "[]"),
+                )
+            )
+        except ValueError as error:
+            return _json_error(str(error), 400)
         if not update_profile_fields(
             user_id,
             name.strip(),
             city.strip(),
             description.strip(),
+            profile_tags,
         ):
             return _json_error("Profile not found.", 404)
         return web.json_response(_profile_payload(get_user(user_id), admin_ids))
+
+    async def profile_tag_catalog(_request):
+        return web.json_response(
+            {
+                "categories": [
+                    {
+                        "id": category["id"],
+                        "name": category["name"],
+                        "tags": [
+                            {
+                                "id": f"{category['id']}:{index}",
+                                "label": label,
+                            }
+                            for index, label in enumerate(category["tags"])
+                        ],
+                    }
+                    for category in PROFILE_TAG_CATEGORIES
+                ]
+            }
+        )
 
     async def update_search(request):
         user_id = request["telegram_id"]
@@ -1883,6 +2004,8 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
     app.router.add_get("/legal", legal)
     app.router.add_get("/healthz", health)
     app.router.add_get("/api/me", me)
+    app.router.add_post("/api/me", create_me)
+    app.router.add_get("/api/profile-tags", profile_tag_catalog)
     app.router.add_get("/api/admin/reports", admin_reports)
     app.router.add_post(
         "/api/admin/reports/{report_id}/dismiss",
