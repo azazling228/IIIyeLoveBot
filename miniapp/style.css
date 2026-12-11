@@ -3815,25 +3815,38 @@ button.feed-author-name {
   font-size: 13px;
 }
 .profile-tag-open { width: 100%; }
-.profile-tags-sheet { display: flex; flex-direction: column; gap: 12px; }
+.profile-tags-sheet {
+  display: flex;
+  min-height: 0;
+  max-height: min(84dvh, 720px);
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 .profile-tags-sheet .sheet-heading { margin-bottom: 0; }
+:root[data-style] .profile-tags-sheet .sheet-heading h2 { font-size: 28px; }
 .profile-tags-count,
 .profile-tags-limit { margin: 0; }
 .profile-tag-categories {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
-  overflow-x: auto;
+  overflow-x: hidden;
   padding: 2px 0 8px;
-  scrollbar-width: thin;
 }
 .profile-tag-category {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  max-width: 100%;
   padding: 8px 12px;
   border: 1px solid var(--line);
   border-radius: 999px;
   color: var(--ink);
   background: var(--surface);
   font-size: 13px;
+  overflow-wrap: anywhere;
+  text-align: center;
+  white-space: normal;
 }
 .profile-tag-category.active {
   border-color: var(--green);
@@ -5793,6 +5806,7 @@ button.feed-author-name {
 .anonymous-searching h2 {
   margin: 0;
 }
+.anonymous-search-panel h2 { font-size: 29px; }
 .anonymous-search-panel .profile-hint,
 .anonymous-searching .profile-hint {
   margin: 0;
@@ -5822,15 +5836,6 @@ button.feed-author-name {
   font-size: 14px;
   font-weight: 750;
   white-space: nowrap;
-}
-.anonymous-age-toggle {
-  min-height: 38px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.anonymous-age-toggle .toggle-track {
-  margin-left: auto;
 }
 .anonymous-age-slider {
   width: 100%;
@@ -5872,10 +5877,6 @@ button.feed-author-name {
 .anonymous-age-slider:focus-visible {
   outline: 2px solid var(--rose);
   outline-offset: 3px;
-}
-.anonymous-age-slider:disabled {
-  cursor: not-allowed;
-  opacity: .48;
 }
 .anonymous-age-limits {
   display: flex;

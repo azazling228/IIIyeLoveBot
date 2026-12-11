@@ -1798,16 +1798,11 @@
             <label class="field-label" id="anonymous-age-label" for="anonymous-age">Возраст собеседника</label>
             <output id="anonymous-age-value" for="anonymous-age">Не важно</output>
           </div>
-          <label class="preference-toggle anonymous-age-toggle">
-            <span>Не важно</span>
-            <input id="anonymous-age-any" type="checkbox" checked>
-            <span class="toggle-track" aria-hidden="true"></span>
-          </label>
           <input class="anonymous-age-slider" id="anonymous-age" name="age"
-            type="range" min="18" max="100" step="1" value="25"
-            aria-labelledby="anonymous-age-label" disabled>
+            type="range" min="18" max="100" step="1" value="100"
+            aria-labelledby="anonymous-age-label" aria-valuetext="Не важно">
           <div class="anonymous-age-limits" aria-hidden="true">
-            <span>18 лет</span><span>100 лет</span>
+            <span>18 лет</span><span>Не важно</span>
           </div>
         </div>
         <label class="field-label" for="anonymous-city">Город собеседника</label>
@@ -1877,15 +1872,15 @@
       });
     } else {
       const form = document.getElementById("anonymous-search-form");
-      const ageAny = document.getElementById("anonymous-age-any");
       const ageSlider = document.getElementById("anonymous-age");
       const ageValue = document.getElementById("anonymous-age-value");
       const updateAgePreference = () => {
-        ageSlider.disabled = ageAny.checked;
-        ageValue.value = ageAny.checked ? "Не важно" : `${ageSlider.value} лет`;
+        ageValue.value = Number(ageSlider.value) === Number(ageSlider.max)
+          ? "Не важно"
+          : `${ageSlider.value} лет`;
         ageValue.textContent = ageValue.value;
+        ageSlider.setAttribute("aria-valuetext", ageValue.value);
       };
-      ageAny.addEventListener("change", updateAgePreference);
       ageSlider.addEventListener("input", updateAgePreference);
       updateAgePreference();
       form.addEventListener(
@@ -1900,9 +1895,10 @@
     const form = event.currentTarget;
     const submit = form.querySelector('button[type="submit"]');
     const values = Object.fromEntries(new FormData(form));
+    const selectedAge = Number(values.age);
     const preferences = {
       gender: values.gender,
-      age: values.age ? Number(values.age) : null,
+      age: selectedAge < 100 ? selectedAge : null,
       city: values.city.trim() || null,
     };
     submit.disabled = true;
