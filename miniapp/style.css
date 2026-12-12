@@ -6880,3 +6880,93 @@ button.feed-author-name {
   display: none;
   content: none;
 }
+
+:root[data-style="newyear"] .admin-entry-list {
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+:root[data-style="newyear"] .admin-entry-list::before,
+:root[data-style="newyear"] .admin-entry-list::after {
+  display: none;
+  content: none;
+}
+
+:root[data-style="newyear"][data-theme="dark"] .admin-entry-list::before,
+:root[data-style="newyear"][data-theme="dark"] .admin-entry-list::after {
+  display: none;
+  content: none;
+}
+
+:root[data-style="newyear"] .admin-entry-list > .profile-card-action {
+  --admin-entry-accent: var(--holiday-candy);
+  min-height: 72px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--admin-entry-accent) 70%, var(--holiday-gold));
+  border-radius: 18px;
+  color: var(--ink);
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--admin-entry-accent) 22%, var(--surface)), var(--surface));
+  box-shadow:
+    inset 0 1px 0 var(--holiday-card-highlight),
+    0 5px 16px color-mix(in srgb, var(--admin-entry-accent) 18%, transparent);
+}
+
+:root[data-style="newyear"] .admin-entry-list > .profile-card-action:nth-of-type(2) {
+  --admin-entry-accent: var(--holiday-ice);
+}
+
+:root[data-style="newyear"] .admin-entry-list > .profile-card-action:nth-of-type(3) {
+  --admin-entry-accent: var(--holiday-gold);
+}
+
+:root[data-style="newyear"] .admin-entry-list > .profile-card-action .setting-icon {
+  border-color: color-mix(in srgb, var(--admin-entry-accent) 62%, var(--line));
+  color: var(--admin-entry-accent);
+  background: color-mix(in srgb, var(--admin-entry-accent) 16%, var(--surface));
+}
+
+:root[data-style="newyear"] .admin-entry-list > .profile-card-action .setting-chevron {
+  color: var(--admin-entry-accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-style="newyear"] .admin-entry-list > .profile-card-action {
+    transition:
+      transform .2s ease,
+      border-color .2s ease,
+      box-shadow .2s ease,
+      filter .2s ease;
+  }
+
+  :root[data-style="newyear"] .admin-entry-list > .profile-card-action .setting-icon {
+    transition: transform .2s ease, box-shadow .2s ease;
+  }
+
+  :root[data-style="newyear"] .admin-entry-list > .profile-card-action:active {
+    transform: translateY(1px) scale(.985);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :root[data-style="newyear"] .admin-entry-list > .profile-card-action:hover,
+  :root[data-style="newyear"] .admin-entry-list > .profile-card-action:focus-visible {
+    transform: translateY(-2px);
+    border-color: var(--admin-entry-accent);
+    box-shadow:
+      inset 0 1px 0 var(--holiday-card-highlight),
+      0 7px 18px color-mix(in srgb, var(--admin-entry-accent) 30%, transparent),
+      0 0 14px color-mix(in srgb, var(--admin-entry-accent) 18%, transparent);
+    filter: brightness(1.06);
+  }
+
+  :root[data-style="newyear"] .admin-entry-list > .profile-card-action:hover .setting-icon,
+  :root[data-style="newyear"] .admin-entry-list > .profile-card-action:focus-visible .setting-icon {
+    transform: scale(1.08);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--admin-entry-accent) 36%, transparent);
+  }
+}
