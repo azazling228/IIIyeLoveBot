@@ -6912,7 +6912,7 @@ button.feed-author-name {
 }
 
 :root[data-style="newyear"] .admin-entry-list > .profile-card-action {
-  --admin-entry-accent: var(--holiday-candy);
+  --admin-entry-accent: var(--holiday-ice);
   --admin-snow-top: polygon(
     0 0, 100% 0, 100% 36%, 91% 23%, 81% 38%, 72% 21%,
     60% 34%, 49% 20%, 38% 36%, 27% 22%, 16% 34%, 7% 21%, 0 35%
@@ -6923,19 +6923,25 @@ button.feed-author-name {
   );
   min-height: 72px;
   padding: 12px 14px;
-  border: 1px solid color-mix(in srgb, var(--admin-entry-accent) 70%, var(--holiday-gold));
-  border-radius: 18px;
+  border: 3px solid transparent;
+  border-radius: 22px;
   color: var(--ink);
   isolation: isolate;
-  background:
-    linear-gradient(145deg, color-mix(in srgb, var(--admin-entry-accent) 22%, var(--surface)), var(--surface));
+  background-color: var(--surface);
+  background-image:
+    radial-gradient(ellipse 90% 70% at 4% 0%, color-mix(in srgb, var(--holiday-ice) 13%, transparent), transparent 72%),
+    linear-gradient(145deg, var(--surface), color-mix(in srgb, var(--surface) 88%, var(--paper))),
+    var(--holiday-frame);
+  background-repeat: no-repeat, no-repeat, no-repeat;
+  background-origin: padding-box, padding-box, border-box;
+  background-clip: padding-box, padding-box, border-box;
   box-shadow:
     inset 0 1px 0 var(--holiday-card-highlight),
-    0 5px 16px color-mix(in srgb, var(--admin-entry-accent) 18%, transparent);
+    inset 0 0 0 1px color-mix(in srgb, var(--holiday-ice) 20%, transparent),
+    var(--shadow);
 }
 
 :root[data-style="newyear"] .admin-entry-list > .profile-card-action:nth-of-type(2) {
-  --admin-entry-accent: var(--holiday-ice);
   --admin-snow-top: polygon(
     0 0, 100% 0, 100% 30%, 94% 19%, 85% 33%, 76% 21%,
     67% 36%, 58% 20%, 48% 32%, 39% 19%, 29% 35%, 19% 22%,
@@ -6948,7 +6954,6 @@ button.feed-author-name {
 }
 
 :root[data-style="newyear"] .admin-entry-list > .profile-card-action:nth-of-type(3) {
-  --admin-entry-accent: var(--holiday-gold);
   --admin-snow-top: polygon(
     0 0, 100% 0, 100% 34%, 90% 20%, 80% 31%, 70% 18%,
     60% 34%, 50% 22%, 40% 36%, 30% 19%, 20% 33%, 10% 21%, 0 32%
@@ -6964,24 +6969,27 @@ button.feed-author-name {
   display: block;
   position: absolute;
   z-index: 0;
-  right: 0;
-  left: 0;
+  right: -1px;
+  left: -1px;
   content: "";
-  background: linear-gradient(180deg, #fff 0%, #e2f6ee 90%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .96), rgba(226, 246, 238, .88));
   pointer-events: none;
 }
 
 :root[data-style="newyear"][data-theme="dark"] .admin-entry-list > .profile-card-action::before {
-  top: 0;
-  height: 12px;
+  top: -1px;
+  height: 30px;
   border-radius: inherit;
   clip-path: var(--admin-snow-top);
 }
 
 :root[data-style="newyear"][data-theme="dark"] .admin-entry-list > .profile-card-action::after {
-  bottom: 0;
-  height: 10px;
-  border-radius: 0 0 16px 16px;
+  right: 3px;
+  bottom: -1px;
+  left: 3px;
+  height: 8px;
+  border-radius: 0 0 12px 12px;
+  background: linear-gradient(0deg, #fff 0%, #e2f6ee 80%);
   clip-path: var(--admin-snow-bottom);
 }
 
@@ -7022,7 +7030,7 @@ button.feed-author-name {
   :root[data-style="newyear"] .admin-entry-list > .profile-card-action:hover,
   :root[data-style="newyear"] .admin-entry-list > .profile-card-action:focus-visible {
     transform: translateY(-2px);
-    border-color: var(--admin-entry-accent);
+    border-color: transparent;
     box-shadow:
       inset 0 1px 0 var(--holiday-card-highlight),
       0 7px 18px color-mix(in srgb, var(--admin-entry-accent) 30%, transparent),
