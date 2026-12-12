@@ -6902,13 +6902,31 @@ button.feed-author-name {
   content: none;
 }
 
+:root[data-style="newyear"] .profile-settings-card.admin-entry-list:hover,
+:root[data-style="newyear"] .profile-settings-card.admin-entry-list:focus-within {
+  border: 0;
+  border-color: transparent;
+  box-shadow: none;
+  filter: none;
+  transform: none;
+}
+
 :root[data-style="newyear"] .admin-entry-list > .profile-card-action {
   --admin-entry-accent: var(--holiday-candy);
+  --admin-snow-top: polygon(
+    0 0, 100% 0, 100% 36%, 91% 23%, 81% 38%, 72% 21%,
+    60% 34%, 49% 20%, 38% 36%, 27% 22%, 16% 34%, 7% 21%, 0 35%
+  );
+  --admin-snow-bottom: polygon(
+    0 100%, 0 67%, 12% 54%, 24% 70%, 37% 52%, 50% 68%,
+    63% 53%, 76% 69%, 89% 51%, 100% 68%, 100% 100%
+  );
   min-height: 72px;
   padding: 12px 14px;
   border: 1px solid color-mix(in srgb, var(--admin-entry-accent) 70%, var(--holiday-gold));
   border-radius: 18px;
   color: var(--ink);
+  isolation: isolate;
   background:
     linear-gradient(145deg, color-mix(in srgb, var(--admin-entry-accent) 22%, var(--surface)), var(--surface));
   box-shadow:
@@ -6918,10 +6936,58 @@ button.feed-author-name {
 
 :root[data-style="newyear"] .admin-entry-list > .profile-card-action:nth-of-type(2) {
   --admin-entry-accent: var(--holiday-ice);
+  --admin-snow-top: polygon(
+    0 0, 100% 0, 100% 30%, 94% 19%, 85% 33%, 76% 21%,
+    67% 36%, 58% 20%, 48% 32%, 39% 19%, 29% 35%, 19% 22%,
+    9% 34%, 0 21%
+  );
+  --admin-snow-bottom: polygon(
+    0 100%, 0 58%, 10% 70%, 22% 52%, 34% 68%, 47% 50%,
+    60% 69%, 73% 53%, 86% 67%, 96% 54%, 100% 63%, 100% 100%
+  );
 }
 
 :root[data-style="newyear"] .admin-entry-list > .profile-card-action:nth-of-type(3) {
   --admin-entry-accent: var(--holiday-gold);
+  --admin-snow-top: polygon(
+    0 0, 100% 0, 100% 34%, 90% 20%, 80% 31%, 70% 18%,
+    60% 34%, 50% 22%, 40% 36%, 30% 19%, 20% 33%, 10% 21%, 0 32%
+  );
+  --admin-snow-bottom: polygon(
+    0 100%, 0 65%, 14% 51%, 28% 66%, 42% 54%, 56% 70%,
+    70% 52%, 84% 67%, 94% 53%, 100% 64%, 100% 100%
+  );
+}
+
+:root[data-style="newyear"][data-theme="dark"] .admin-entry-list > .profile-card-action::before,
+:root[data-style="newyear"][data-theme="dark"] .admin-entry-list > .profile-card-action::after {
+  display: block;
+  position: absolute;
+  z-index: 0;
+  right: 0;
+  left: 0;
+  content: "";
+  background: linear-gradient(180deg, #fff 0%, #e2f6ee 90%);
+  pointer-events: none;
+}
+
+:root[data-style="newyear"][data-theme="dark"] .admin-entry-list > .profile-card-action::before {
+  top: 0;
+  height: 12px;
+  border-radius: inherit;
+  clip-path: var(--admin-snow-top);
+}
+
+:root[data-style="newyear"][data-theme="dark"] .admin-entry-list > .profile-card-action::after {
+  bottom: 0;
+  height: 10px;
+  border-radius: 0 0 16px 16px;
+  clip-path: var(--admin-snow-bottom);
+}
+
+:root[data-style="newyear"] .admin-entry-list > .profile-card-action > * {
+  position: relative;
+  z-index: 1;
 }
 
 :root[data-style="newyear"] .admin-entry-list > .profile-card-action .setting-icon {
