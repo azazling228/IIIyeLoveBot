@@ -5925,6 +5925,11 @@ button.feed-author-name {
   font-size: 24px;
   font-weight: 800;
 }
+
+.avatar.anonymous-avatar {
+  flex-basis: 58px;
+}
+
 .anonymous-chat-screen .chat-messages {
   min-height: 180px;
 }
