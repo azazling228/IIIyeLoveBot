@@ -92,6 +92,7 @@ from database import (
     remove_user_ban,
     remove_like,
     reset_views,
+    undo_last_skip,
     update_profile_active,
     update_profile_preferences,
     update_search_settings,
@@ -1918,6 +1919,22 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
         reset_views(request["telegram_id"])
         return await discover(request)
 
+    async def undo_discovery_skip(request):
+        user_id = request["telegram_id"]
+        user = get_user(user_id)
+        if not user:
+            return _json_error("Create a profile in the bot first.", 404)
+        if not user["is_active"]:
+            return _json_error("Activate your profile before searching.", 403)
+
+        profile_id = undo_last_skip(user_id)
+        if not profile_id or profile_id == user_id:
+            return web.json_response({"profile": None})
+        profile = get_user(profile_id)
+        if not profile or not profile["is_active"] or is_blocked(user_id, profile_id):
+            return web.json_response({"profile": None, "unavailable": True})
+        return web.json_response({"profile": _profile_payload(profile, admin_ids)})
+
     async def chat_messages(request):
         user_id = request["telegram_id"]
         try:
@@ -2265,6 +2282,7 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
     app.router.add_delete("/api/account", delete_account)
     app.router.add_get("/api/discover", discover)
     app.router.add_post("/api/discover/reset", reset_discovery)
+    app.router.add_post("/api/discover/undo", undo_discovery_skip)
     app.router.add_post("/api/discover/decision", discover_decision)
     app.router.add_get("/api/profiles/{profile_id}/photo", profile_photo)
     app.router.add_get("/api/profiles/{profile_id}/photos/{photo_index}", profile_photo)

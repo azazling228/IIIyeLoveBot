@@ -417,6 +417,16 @@ button { color: inherit; }
   overflow-wrap: anywhere;
 }
 .discover-actions { display: flex; justify-content: center; gap: 25px; padding: 19px 0 8px; }
+.discover-actions-with-undo { gap: clamp(8px, 3vw, 14px); }
+.round-action.undo-profile { color: var(--muted); }
+.undo-discovery-empty {
+  gap: 8px;
+  margin-top: 16px;
+}
+.undo-discovery-empty .ui-icon {
+  width: 20px;
+  height: 20px;
+}
 .compact-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

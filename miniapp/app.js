@@ -12,6 +12,7 @@
     feedOpenComments: new Set(),
     connectionsView: "likes",
     profile: null,
+    discoveryReturnStack: [],
     likes: [],
     partner: null,
     systemChat: false,
@@ -717,6 +718,7 @@
 
   async function discover(force = false) {
     setActiveTab("discover");
+    if (force) state.discoveryReturnStack = [];
     if (state.profile && !force) {
       renderProfileCard(state.profile);
       return;
@@ -730,9 +732,22 @@
           <div class="empty-icon">♡</div>
           <h2>Анкеты закончились</h2>
           <p>Пока больше некого показать. Загляни сюда позже или начни поиск заново.</p>
+          <button class="secondary-button undo-discovery-empty" id="undo-skip-profile"
+            type="button">
+            <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true">
+              <path d="M12 5 5 12l7 7M5 12h10a6 6 0 0 1 0 12h-2"
+                fill="none" stroke="currentColor" stroke-width="2.4"
+                stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+            Вернуть анкету
+          </button>
           <button class="primary-button" id="empty-action">Показать сначала</button>
         </section>`;
       bindSearchSettings();
+      document.getElementById("undo-skip-profile").addEventListener(
+        "click",
+        () => runAction(undoSkippedProfile),
+      );
       document.getElementById("empty-action").addEventListener(
         "click",
         () => runAction(async () => {
@@ -907,7 +922,16 @@
             </div>
           </article>
         </div>
-        <div class="discover-actions">
+        <div class="discover-actions discover-actions-with-undo">
+          <button class="round-action undo-profile" id="undo-skip-profile"
+            type="button" aria-label="Вернуть предыдущую анкету"
+            title="Вернуть предыдущую анкету">
+            <svg class="round-icon" viewBox="0 0 32 32" aria-hidden="true">
+              <path d="M12 5 5 12l7 7M5 12h10a6 6 0 0 1 0 12h-2"
+                fill="none" stroke="currentColor" stroke-width="2.4"
+                stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+          </button>
           <button class="round-action" id="skip-profile" aria-label="Пропустить">
             <svg class="round-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-skip"></use></svg>
           </button>
@@ -927,6 +951,10 @@
     });
     document.getElementById("skip-profile").addEventListener("click", () => runAction(() => decide("skip")));
     document.getElementById("like-profile").addEventListener("click", () => runAction(() => decide("like")));
+    document.getElementById("undo-skip-profile").addEventListener(
+      "click",
+      () => runAction(undoSkippedProfile),
+    );
     document.getElementById("message-like-profile").addEventListener(
       "click",
       () => openLikeMessageComposer(),
@@ -1002,8 +1030,38 @@
       showToast(`У вас мэтч с ${viewed.name}! 💘`);
     }
     else if (action === "like") showToast("Симпатия отправлена ❤️");
+    const nextProfile = state.discoveryReturnStack.pop();
+    if (nextProfile) {
+      state.profile = nextProfile;
+      renderProfileCard(nextProfile);
+      return;
+    }
     state.profile = null;
     await discover(true);
+  }
+
+  async function undoSkippedProfile() {
+    const button = document.getElementById("undo-skip-profile");
+    if (button) button.disabled = true;
+    try {
+      const result = await api("/api/discover/undo", { method: "POST" });
+      if (!result.profile) {
+        showToast(
+          result.unavailable
+            ? "Последнюю пропущенную анкету уже нельзя вернуть."
+            : "Пока нечего возвращать — ты ещё не пропускал анкеты.",
+        );
+        return;
+      }
+
+      if (state.profile) state.discoveryReturnStack.push(state.profile);
+      state.profile = result.profile;
+      renderProfileCard(result.profile);
+      showToast("Анкета возвращена");
+    } finally {
+      const currentButton = document.getElementById("undo-skip-profile");
+      if (currentButton) currentButton.disabled = false;
+    }
   }
 
   async function loadLikes() {
