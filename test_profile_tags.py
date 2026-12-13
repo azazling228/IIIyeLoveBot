@@ -12,10 +12,11 @@ class ProfileTagsTests(unittest.TestCase):
     def test_shue_is_third_and_furry_follows_with_all_tags(self):
         category = PROFILE_TAG_CATEGORIES[2]
         self.assertEqual(category["id"], "shue")
+        self.assertEqual(category["name"], "🧬 ШУЕ")
         self.assertEqual(len(category["tags"]), 23)
         furry_category = PROFILE_TAG_CATEGORIES[3]
         self.assertEqual(furry_category["id"], "furry")
-        self.assertEqual(furry_category["name"], "Фурри")
+        self.assertEqual(furry_category["name"], "✨ Фурри")
         self.assertEqual(
             furry_category["tags"],
             (
