@@ -16,6 +16,7 @@
     likes: [],
     partner: null,
     systemChat: false,
+    supportChat: null,
     messages: [],
     poll: null,
     me: null,
@@ -1262,6 +1263,14 @@
           </span>
           <span class="setting-chevron">›</span>
         </button>
+        <button class="profile-setting-row profile-card-action" id="open-admin-support" type="button">
+          <span class="setting-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-chat"></use></svg></span>
+          <span class="setting-copy">
+            <strong>Обращения</strong>
+            <small>Сообщения пользователей администрации</small>
+          </span>
+          <span class="setting-chevron">›</span>
+        </button>
         <button class="profile-setting-row profile-card-action" id="open-admin-bans" type="button">
           <span class="setting-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-shield"></use></svg></span>
           <span class="setting-copy">
@@ -1286,6 +1295,10 @@
     document.getElementById("open-admin-reports").addEventListener(
       "click",
       () => runAction(openAdminReports),
+    );
+    document.getElementById("open-admin-support").addEventListener(
+      "click",
+      () => runAction(openAdminSupportRequests),
     );
     document.getElementById("open-admin-bans").addEventListener(
       "click",
@@ -1376,6 +1389,52 @@
     await openAdminReports();
   }
 
+  async function openAdminSupportRequests() {
+    const result = await api("/api/admin/support");
+    setNativeBackAction(openAdminDashboard);
+    main.innerHTML = `
+      <button class="back-button" id="back-admin-support" type="button">
+        <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-back"></use></svg>
+        Назад
+      </button>
+      <h1 class="page-heading">Обращения</h1>
+      <section class="admin-report-list" aria-label="Обращения пользователей">
+        ${result.requests.length ? result.requests.map((supportRequest) => `
+          <button class="admin-report-card admin-support-request-card"
+            type="button" data-admin-support-request="${supportRequest.id}">
+            <time>${formatFeedDate(
+              supportRequest.last_message_at || supportRequest.created_at,
+            )}</time>
+            <strong>Обращение ${supportRequest.id} ·
+              ${escapeHtml(supportRequest.user_name)}</strong>
+            <span class="person-preview">${escapeHtml(
+              supportRequest.last_message || "Пользователь пока не написал сообщение",
+            )}</span>
+            <span class="admin-support-status ${supportRequest.status === "open"
+              ? "is-open"
+              : "is-closed"}">
+              ${supportRequest.status === "open" ? "Открыто" : "Закрыто"}
+            </span>
+            ${supportRequest.unread_count
+              ? `<span class="unread">${supportRequest.unread_count}</span>`
+              : ""}
+          </button>`).join("") : `
+          <div class="empty-state">
+            <h2>Обращений пока нет</h2>
+            <p>Сообщения пользователей появятся здесь.</p>
+          </div>`}
+      </section>`;
+    document.getElementById("back-admin-support").addEventListener(
+      "click",
+      openAdminDashboard,
+    );
+    main.querySelectorAll("[data-admin-support-request]").forEach((button) => {
+      button.addEventListener("click", () => runAction(() =>
+        openSupportChat(Number(button.dataset.adminSupportRequest), true),
+      ));
+    });
+  }
+
   async function openAdminBans() {
     const result = await api("/api/admin/bans");
     setNativeBackAction(openAdminDashboard);
@@ -1450,6 +1509,9 @@
         break;
       case "delete_comment":
         action = `${actor} удалил комментарий пользователя ${target} (№${entry.item_id}).`;
+        break;
+      case "close_support_request":
+        action = `${actor} закрыл Обращение ${entry.item_id} пользователя ${target}.`;
         break;
       default:
         throw new Error(`Unknown admin action type: ${entry.action_type}`);
@@ -1651,7 +1713,9 @@
       showToast("Ты уже отправляла жалобу на эту анкету");
       return;
     }
-    showToast("Жалоба отправлена модератору");
+    showToast(result.notification_warning
+      ? "Жалоба сохранена, но администрацию не удалось уведомить"
+      : "Жалоба отправлена модератору");
   }
 
   function openReportComposer() {
@@ -1733,6 +1797,7 @@
     state.poll = null;
     state.partner = null;
     state.systemChat = false;
+    state.supportChat = null;
     state.anonymousChatId = null;
     state.anonymousRoom = null;
     state.chatSection = "regular";
@@ -1767,6 +1832,19 @@
             ? `<span class="unread">${result.system_chat.unread_count}</span>`
             : ""}
         </div>
+        ${result.support_request ? `
+          <div class="person-row support-request-row"
+            data-open-support="${result.support_request.id}"
+            role="button" tabindex="0" aria-label="Открыть обращение к администрации">
+            <span class="avatar support-avatar" aria-hidden="true">✉</span>
+            <span class="person-copy">
+              <span class="person-name">Обращение №${result.support_request.id} к администрации</span>
+              <span class="person-preview">${escapeHtml(result.support_request.last_message)}</span>
+            </span>
+            ${result.support_request.unread_count
+              ? `<span class="unread">${result.support_request.unread_count}</span>`
+              : ""}
+          </div>` : ""}
         ${result.chats.map((chat) => `
           <div class="person-row" data-open-chat="${chat.id}" role="button" tabindex="0">
             ${chat.has_photo ? `<img class="avatar" data-photo-id="${chat.id}" alt="">` : `<span class="avatar"></span>`}
@@ -1795,6 +1873,18 @@
       event.preventDefault();
       runAction(openSystemChat);
     });
+    const supportRow = main.querySelector("[data-open-support]");
+    if (supportRow) {
+      const openSupport = () => runAction(() =>
+        openSupportChat(Number(supportRow.dataset.openSupport), false),
+      );
+      supportRow.addEventListener("click", openSupport);
+      supportRow.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        openSupport();
+      });
+    }
     main.querySelectorAll("[data-photo-id]").forEach((image) => {
       loadPhoto(Number(image.dataset.photoId), image);
     });
@@ -1814,6 +1904,7 @@
     state.poll = null;
     state.partner = null;
     state.systemChat = false;
+    state.supportChat = null;
     state.anonymousChatId = null;
     state.anonymousRoom = null;
     state.chatSection = "anonymous";
@@ -2095,6 +2186,7 @@
     state.pendingVoiceDuration = null;
     state.messages = [];
     state.systemChat = false;
+    state.supportChat = null;
     state.anonymousChatId = null;
     state.anonymousRoom = null;
     state.partner = { id: partnerId };
@@ -2116,6 +2208,7 @@
     state.messages = [];
     state.partner = null;
     state.systemChat = false;
+    state.supportChat = null;
     state.anonymousChatId = chatId;
     state.anonymousRoom = null;
     document.querySelector(".bottom-nav").classList.add("hidden");
@@ -2340,6 +2433,7 @@
     state.pendingVoiceDuration = null;
     state.messages = [];
     state.partner = null;
+    state.supportChat = null;
     state.systemChat = true;
     document.querySelector(".bottom-nav").classList.add("hidden");
     await refreshSystemChat(true);
@@ -2351,7 +2445,217 @@
     }
   }
 
+  async function startSupportRequest() {
+    const result = await api("/api/support/requests", {
+      method: "POST",
+      body: JSON.stringify({}),
+    });
+    await openSupportChat(result.request_id, false);
+  }
+
+  async function openSupportChat(requestId, isAdmin) {
+    cancelActiveVoiceRecording();
+    window.clearInterval(state.poll);
+    state.poll = null;
+    state.pendingFile = null;
+    state.pendingVoiceDuration = null;
+    state.messages = [];
+    state.partner = null;
+    state.systemChat = false;
+    state.anonymousChatId = null;
+    state.anonymousRoom = null;
+    state.supportChat = { id: requestId, isAdmin, request: null };
+    document.querySelector(".bottom-nav").classList.add("hidden");
+    await refreshSupportChat(true);
+    if (state.supportChat?.request.status === "open") {
+      state.poll = window.setInterval(
+        () => refreshSupportChat(false).catch((error) => showToast(error.message)),
+        5000,
+      );
+    }
+  }
+
+  async function refreshSupportChat(initial) {
+    if (!state.supportChat) return;
+    const supportChat = state.supportChat;
+    const oldInput = document.getElementById("support-chat-input");
+    const draft = oldInput?.value || "";
+    const wasFocused = document.activeElement === oldInput;
+    const oldList = main.querySelector(".chat-messages");
+    const wasAtBottom = !oldList
+      || oldList.scrollHeight - oldList.scrollTop - oldList.clientHeight < 48;
+    let result;
+    try {
+      result = await api(
+        `/api/support/requests/${supportChat.id}/messages`,
+      );
+    } catch (error) {
+      if (!supportChat.isAdmin && error.status === 404) {
+        window.clearInterval(state.poll);
+        state.poll = null;
+        state.supportChat = null;
+        state.messages = [];
+        document.querySelector(".bottom-nav").classList.remove("hidden");
+        showToast("Обращение закрыто администрацией");
+        await loadChats();
+        return;
+      }
+      throw error;
+    }
+    if (state.supportChat !== supportChat) return;
+    const previousMessages = state.messages;
+    const statusChanged = supportChat.request?.status !== result.request.status;
+    supportChat.request = result.request;
+    state.messages = result.messages;
+    const isAppend = !initial
+      && !statusChanged
+      && previousMessages.length <= result.messages.length
+      && previousMessages.every(
+        (message, index) => message.id === result.messages[index]?.id,
+      );
+    if (isAppend) {
+      const addedMessages = result.messages.slice(previousMessages.length);
+      if (addedMessages.length) appendSupportMessages(addedMessages);
+    } else {
+      renderSupportChat();
+    }
+    const newInput = document.getElementById("support-chat-input");
+    if (newInput) {
+      newInput.value = draft;
+      if (wasFocused) newInput.focus();
+    }
+    const newList = main.querySelector(".chat-messages");
+    if (newList && (initial || wasAtBottom)) {
+      newList.scrollTop = newList.scrollHeight;
+    }
+    if (result.request.status !== "open") {
+      window.clearInterval(state.poll);
+      state.poll = null;
+    }
+  }
+
+  function renderSupportChat() {
+    const supportChat = state.supportChat;
+    const supportRequest = supportChat.request;
+    const messages = state.messages.map(renderChatMessage).join("");
+    const isOpen = supportRequest.status === "open";
+    const title = supportChat.isAdmin
+      ? `Обращение ${supportRequest.id} · ${escapeHtml(supportRequest.user_name)}`
+      : `Обращение №${supportRequest.id} · Администрация`;
+    const backAction = leaveSupportChat;
+    setNativeBackAction(backAction);
+    main.innerHTML = `
+      <section class="chat-screen support-chat-screen">
+        <header class="chat-header">
+          <button id="back-support-chat" class="chat-back" aria-label="Назад">
+            <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-back"></use></svg>
+          </button>
+          <span class="avatar support-avatar" aria-hidden="true">✉</span>
+          <div class="person-copy">
+            <span class="person-name">${title}</span>
+            <span class="person-preview">${isOpen ? "Обращение открыто" : "Обращение закрыто"}</span>
+          </div>
+        </header>
+        ${supportChat.isAdmin && isOpen
+          ? `<div class="support-chat-controls">
+               <button class="secondary-button" id="close-support-request"
+                 type="button">Закрыть обращение</button>
+             </div>`
+          : ""}
+        <div class="chat-messages">${messages || `<p class="person-preview">${
+          supportChat.isAdmin
+            ? "Пользователь пока не написал сообщение."
+            : "Напиши сообщение администрации."
+        }</p>`}</div>
+        ${isOpen
+          ? `<form class="chat-form support-chat-form" id="support-chat-form">
+               <input class="chat-input" id="support-chat-input" maxlength="3900"
+                 autocomplete="off" placeholder="${supportChat.isAdmin
+                   ? "Ответить пользователю…"
+                   : "Сообщение…"}">
+               <button class="send-button" aria-label="Отправить">
+                 <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-send"></use></svg>
+               </button>
+             </form>`
+          : `<p class="system-chat-note">Это обращение закрыто. Диалог больше недоступен.</p>`}
+      </section>`;
+    document.getElementById("back-support-chat").addEventListener(
+      "click",
+      backAction,
+    );
+    document.getElementById("support-chat-form")?.addEventListener(
+      "submit",
+      sendSupportMessage,
+    );
+    document.getElementById("close-support-request")?.addEventListener(
+      "click",
+      () => runAction(closeSupportChat),
+    );
+    const list = main.querySelector(".chat-messages");
+    list.scrollTop = list.scrollHeight;
+  }
+
+  function appendSupportMessages(messages) {
+    const list = main.querySelector(".chat-messages");
+    if (!list || !state.messages.length) return;
+    const wasAtBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 48;
+    list.querySelector(".person-preview")?.remove();
+    list.insertAdjacentHTML(
+      "beforeend",
+      messages.map(renderChatMessage).join(""),
+    );
+    if (wasAtBottom) list.scrollTop = list.scrollHeight;
+  }
+
+  async function sendSupportMessage(event) {
+    event.preventDefault();
+    const input = document.getElementById("support-chat-input");
+    const text = input.value.trim();
+    if (!text || !state.supportChat) return;
+    const result = await api(`/api/support/requests/${state.supportChat.id}/messages`, {
+      method: "POST",
+      body: JSON.stringify({ text }),
+    });
+    input.value = "";
+    if (result.notification_warning) {
+      showToast("Сообщение сохранено, но администрацию не удалось уведомить");
+    }
+    await refreshSupportChat(false);
+  }
+
+  async function closeSupportChat() {
+    const supportChat = state.supportChat;
+    if (!supportChat?.isAdmin || !supportChat.request
+      || supportChat.request.status !== "open") return;
+    if (!window.confirm("Закрыть обращение? Пользователь больше не сможет писать в этот диалог.")) {
+      return;
+    }
+    await api(`/api/admin/support/${supportChat.id}/close`, {
+      method: "POST",
+      body: JSON.stringify({}),
+    });
+    window.clearInterval(state.poll);
+    state.poll = null;
+    state.supportChat = null;
+    state.messages = [];
+    document.querySelector(".bottom-nav").classList.remove("hidden");
+    showToast("Обращение закрыто");
+    await openAdminSupportRequests();
+  }
+
+  function leaveSupportChat() {
+    const isAdmin = state.supportChat?.isAdmin;
+    window.clearInterval(state.poll);
+    state.poll = null;
+    state.supportChat = null;
+    state.messages = [];
+    document.querySelector(".bottom-nav").classList.remove("hidden");
+    if (isAdmin) openAdminSupportRequests();
+    else loadChats();
+  }
+
   async function refreshChat(initial) {
+    if (state.supportChat) return refreshSupportChat(initial);
     if (state.systemChat) return refreshSystemChat(initial);
     if (!state.partner) return;
     const oldInput = document.getElementById("chat-input");
@@ -2540,8 +2844,16 @@
         </header>
         <div class="chat-messages">${messages}</div>
         <p class="system-chat-note">Это служебный чат. Ответить на сообщения здесь нельзя.</p>
+        <div class="system-chat-actions">
+          <button class="primary-button" id="start-support-request"
+            type="button">Обратиться к администрации</button>
+        </div>
       </section>`;
     document.getElementById("back-chats").addEventListener("click", loadChats);
+    document.getElementById("start-support-request").addEventListener(
+      "click",
+      () => runAction(startSupportRequest),
+    );
     const list = main.querySelector(".chat-messages");
     list.scrollTop = list.scrollHeight;
   }
@@ -3182,7 +3494,7 @@
             <span class="setting-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-shield"></use></svg></span>
             <span class="setting-copy">
               <strong>Администрирование</strong>
-              <small>Жалобы и блокировки пользователей</small>
+              <small>Жалобы, обращения и блокировки пользователей</small>
             </span>
             <span class="setting-chevron">›</span>
           </button>
@@ -3843,7 +4155,8 @@
   function totalUnreadChats(result) {
     return (result.system_chat?.unread_count || 0)
       + result.chats.reduce((total, chat) => total + chat.unread_count, 0)
-      + (result.anonymous_unread_count || 0);
+      + (result.anonymous_unread_count || 0)
+      + (result.support_unread_count || 0);
   }
 
   async function loadTab(tab) {

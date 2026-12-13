@@ -6111,6 +6111,60 @@ button.feed-author-name {
   text-align: center;
 }
 
+.system-chat-actions {
+  margin-top: auto;
+  padding-top: 12px;
+}
+
+.system-chat-actions .primary-button {
+  width: 100%;
+}
+
+.support-avatar {
+  display: grid;
+  flex: 0 0 48px;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--rose) 48%, var(--line));
+  color: var(--rose-dark);
+  background: color-mix(in srgb, var(--rose) 12%, var(--surface));
+  font-size: 22px;
+}
+
+.support-chat-screen .chat-messages {
+  min-height: 180px;
+}
+
+.support-chat-controls {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 10px;
+}
+
+.support-chat-controls .secondary-button {
+  margin: 0;
+}
+
+.admin-support-request-card {
+  width: 100%;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.admin-support-status {
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.admin-support-status.is-open {
+  color: var(--green);
+}
+
+.admin-support-status.is-closed {
+  color: var(--muted);
+}
+
 :root[data-style="newyear"] {
   color-scheme: light;
   --paper: #f8f1e4;

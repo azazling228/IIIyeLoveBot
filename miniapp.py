@@ -45,6 +45,15 @@ from database import (
     get_system_messages,
     get_system_chat_summary,
     mark_system_messages_read,
+    create_support_request,
+    get_open_support_request,
+    get_support_requests,
+    get_support_request,
+    get_support_messages,
+    add_support_message,
+    mark_support_messages_read,
+    get_support_unread_count,
+    close_support_request,
     get_next_profile,
     get_user,
     get_user_ban,
@@ -1381,6 +1390,143 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             }
         )
 
+    async def admin_support_requests(request):
+        if request["telegram_id"] not in admin_ids:
+            return _json_error("Admin access required.", 403)
+        requests = [
+            {
+                **dict(support_request),
+                "user_name": (
+                    support_request["user_name"]
+                    or f"Пользователь #{support_request['user_id']}"
+                ),
+            }
+            for support_request in get_support_requests()
+        ]
+        return web.json_response({"requests": requests})
+
+    async def create_support_request_endpoint(request):
+        user_id = request["telegram_id"]
+        if not get_user(user_id):
+            return _json_error("Create a profile in the bot first.", 404)
+        request_id = create_support_request(user_id)
+        return web.json_response({"request_id": request_id}, status=201)
+
+    async def support_request_messages(request):
+        user_id = request["telegram_id"]
+        try:
+            request_id = int(request.match_info["request_id"])
+        except ValueError:
+            return _json_error("Support request not found.", 404)
+        support_request = get_support_request(request_id)
+        if not support_request:
+            return _json_error("Support request not found.", 404)
+        is_admin = user_id in admin_ids
+        if not is_admin and (
+            support_request["user_id"] != user_id
+            or support_request["status"] != "open"
+        ):
+            return _json_error("Support request is no longer available.", 404)
+
+        mark_support_messages_read(request_id, user_id, is_admin)
+        return web.json_response(
+            {
+                "request": {
+                    "id": request_id,
+                    "user_id": support_request["user_id"],
+                    "user_name": (
+                        support_request["user_name"]
+                        or f"Пользователь #{support_request['user_id']}"
+                    ),
+                    "status": support_request["status"],
+                },
+                "messages": [
+                    {
+                        "id": message["id"],
+                        "sender_id": message["sender_id"],
+                        "text": message["text"],
+                        "created_at": message["created_at"],
+                    }
+                    for message in get_support_messages(request_id)
+                ],
+            }
+        )
+
+    async def send_support_message(request):
+        user_id = request["telegram_id"]
+        try:
+            request_id = int(request.match_info["request_id"])
+            payload = await request.json()
+            text = payload["text"].strip()
+        except (
+            ValueError,
+            KeyError,
+            TypeError,
+            json.JSONDecodeError,
+            AttributeError,
+        ):
+            return _json_error("A valid support message is required.", 400)
+        if not text or len(text) > MAX_CHAT_MESSAGE_LENGTH:
+            return _json_error(
+                f"Message must contain 1 to {MAX_CHAT_MESSAGE_LENGTH} characters.",
+                400,
+            )
+        support_request = get_support_request(request_id)
+        if not support_request or support_request["status"] != "open":
+            return _json_error("Support request is no longer available.", 404)
+        if user_id not in admin_ids and support_request["user_id"] != user_id:
+            return _json_error("Support request is no longer available.", 404)
+        message = add_support_message(request_id, user_id, text)
+        if not message:
+            return _json_error("Support request is no longer available.", 404)
+        failed_admin_ids = []
+        if user_id == message["user_id"]:
+            sender = get_user(user_id)
+            sender_name = (
+                sender["name"] if sender else f"Пользователь #{user_id}"
+            )
+            if not admin_ids or bot is None:
+                logging.error(
+                    "Could not notify administrators about support request %s: "
+                    "no administrators or Telegram bot configured",
+                    request_id,
+                )
+                failed_admin_ids.extend(admin_ids or [None])
+            else:
+                notification = (
+                    f"💬 Новое сообщение в Обращении {request_id}\n\n"
+                    f"Пользователь: {sender_name[:100]} (ID {user_id})\n\n"
+                    f"{text[:3500]}"
+                )
+                for admin_id in sorted(admin_ids):
+                    try:
+                        await bot.send_message(admin_id, notification)
+                    except TelegramAPIError:
+                        logging.exception(
+                            "Failed to notify admin %s about support request %s",
+                            admin_id,
+                            request_id,
+                        )
+                        failed_admin_ids.append(admin_id)
+        response = {"message_id": message["message_id"]}
+        if failed_admin_ids:
+            response["notification_warning"] = (
+                "Message saved, but administrators could not all be notified."
+            )
+        return web.json_response(response, status=201)
+
+    async def close_admin_support_request(request):
+        user_id = request["telegram_id"]
+        if user_id not in admin_ids:
+            return _json_error("Admin access required.", 403)
+        try:
+            request_id = int(request.match_info["request_id"])
+        except ValueError:
+            return _json_error("Support request not found.", 404)
+        if not close_support_request(request_id, user_id):
+            return _json_error("Open support request not found.", 404)
+        return web.json_response({"closed": True})
+
     async def create_admin_ban(request):
         admin_id = request["telegram_id"]
         if admin_id not in admin_ids:
@@ -1524,13 +1670,21 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             if reason_details:
                 reason = f"{reason}: {reason_details}"
 
-            report_created = add_report(user_id, profile_id, reason)
-            if not report_created or is_report_notified(user_id, profile_id):
+            add_report(user_id, profile_id, reason)
+            if is_report_notified(user_id, profile_id):
                 return web.json_response({"reported": True, "already_reported": True})
-            if admin_ids:
-                reporter = get_user(user_id)
-                reported = get_user(profile_id)
-                notification_sent = True
+            reporter = get_user(user_id)
+            reported = get_user(profile_id)
+            notification_sent = bool(admin_ids) and bot is not None
+            if not admin_ids:
+                logging.error(
+                    "Cannot notify administrators about report: no admins configured"
+                )
+            elif bot is None:
+                logging.error(
+                    "Cannot notify administrators about report: Telegram bot unavailable"
+                )
+            else:
                 for admin_id in sorted(admin_ids):
                     try:
                         await bot.send_message(
@@ -1548,7 +1702,12 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
                         notification_sent = False
                 if notification_sent:
                     mark_report_notified(user_id, profile_id)
-            return web.json_response({"reported": True})
+            result = {"reported": True}
+            if not notification_sent:
+                result["notification_warning"] = (
+                    "Report saved, but administrators could not all be notified."
+                )
+            return web.json_response(result)
         return _json_error("Unknown profile action.", 404)
 
     async def discover_decision(request):
@@ -1658,6 +1817,7 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             return _json_error("Create a profile in the bot first.", 404)
         ensure_system_welcome(user_id)
         system_chat = get_system_chat_summary(user_id)
+        support_request = get_open_support_request(user_id)
         return web.json_response(
             {
                 "system_chat": {
@@ -1665,6 +1825,21 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
                     "last_message": system_chat["last_message"],
                     "unread_count": system_chat["unread_count"],
                 },
+                "support_request": (
+                    {
+                        "id": support_request["id"],
+                        "last_message": support_request["last_message"] or (
+                            "Обращение создано"
+                        ),
+                        "unread_count": support_request["unread_count"],
+                    }
+                    if support_request
+                    else None
+                ),
+                "support_unread_count": get_support_unread_count(
+                    user_id,
+                    is_admin=user_id in admin_ids,
+                ),
                 "chats": [
                     _chat_payload(chat, admin_ids)
                     for chat in get_matches(user_id, include_last_message=True)
@@ -1859,9 +2034,14 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
         ensure_system_welcome(user_id)
         messages = get_system_messages(user_id, limit=100)
         mark_system_messages_read(user_id)
-        unread_count = sum(
-            chat["unread_count"] for chat in get_matches(user_id)
-        ) + get_system_chat_summary(user_id)["unread_count"]
+        unread_count = (
+            sum(chat["unread_count"] for chat in get_matches(user_id))
+            + get_system_chat_summary(user_id)["unread_count"]
+            + get_support_unread_count(
+                user_id,
+                is_admin=user_id in admin_ids,
+            )
+        )
         return web.json_response(
             {
                 "messages": [
@@ -2231,6 +2411,20 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
     )
     app.router.add_get("/api/admin/bans", admin_bans)
     app.router.add_get("/api/admin/history", admin_history)
+    app.router.add_get("/api/admin/support", admin_support_requests)
+    app.router.add_post("/api/support/requests", create_support_request_endpoint)
+    app.router.add_get(
+        "/api/support/requests/{request_id}/messages",
+        support_request_messages,
+    )
+    app.router.add_post(
+        "/api/support/requests/{request_id}/messages",
+        send_support_message,
+    )
+    app.router.add_post(
+        "/api/admin/support/{request_id}/close",
+        close_admin_support_request,
+    )
     app.router.add_post("/api/admin/bans/{user_id}", create_admin_ban)
     app.router.add_delete("/api/admin/bans/{user_id}", remove_admin_ban)
     app.router.add_get("/api/anonymous/status", anonymous_status)

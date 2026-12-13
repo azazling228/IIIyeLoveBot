@@ -220,6 +220,36 @@ def init_database():
             )
         """)
         connection.execute("""
+            CREATE TABLE IF NOT EXISTS support_requests (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                status TEXT NOT NULL DEFAULT 'open'
+                    CHECK (status IN ('open', 'closed')),
+                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                closed_at TIMESTAMP,
+                closed_by INTEGER
+            )
+        """)
+        connection.execute("""
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_support_requests_open_user
+            ON support_requests(user_id)
+            WHERE status = 'open'
+        """)
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS support_messages (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                request_id INTEGER NOT NULL,
+                sender_id INTEGER NOT NULL,
+                text TEXT NOT NULL,
+                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                read_at TIMESTAMP
+            )
+        """)
+        connection.execute("""
+            CREATE INDEX IF NOT EXISTS idx_support_messages_request
+            ON support_messages(request_id, id)
+        """)
+        connection.execute("""
             CREATE TABLE IF NOT EXISTS anonymous_search_queue (
                 user_id INTEGER PRIMARY KEY,
                 target_gender TEXT NOT NULL,
@@ -416,7 +446,8 @@ def init_database():
                         'unban',
                         'dismiss_report',
                         'delete_post',
-                        'delete_comment'
+                        'delete_comment',
+                        'close_support_request'
                     )
                 ),
                 actor_id INTEGER NOT NULL,
@@ -434,6 +465,50 @@ def init_database():
                 created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
             )
         """)
+        history_schema = connection.execute(
+            """
+            SELECT sql
+            FROM sqlite_master
+            WHERE type = 'table' AND name = 'admin_action_history'
+            """
+        ).fetchone()["sql"]
+        if "'close_support_request'" not in history_schema:
+            connection.execute(
+                "ALTER TABLE admin_action_history RENAME TO admin_action_history_old"
+            )
+            connection.execute("""
+                CREATE TABLE admin_action_history (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    action_type TEXT NOT NULL CHECK (
+                        action_type IN (
+                            'ban',
+                            'unban',
+                            'dismiss_report',
+                            'delete_post',
+                            'delete_comment',
+                            'close_support_request'
+                        )
+                    ),
+                    actor_id INTEGER NOT NULL,
+                    actor_name TEXT NOT NULL,
+                    target_id INTEGER NOT NULL,
+                    target_name TEXT NOT NULL,
+                    reason TEXT NOT NULL DEFAULT '',
+                    duration_seconds INTEGER,
+                    expires_at TEXT,
+                    report_id INTEGER,
+                    reporter_id INTEGER,
+                    reporter_name TEXT,
+                    report_reason TEXT NOT NULL DEFAULT '',
+                    item_id INTEGER,
+                    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+                )
+            """)
+            connection.execute("""
+                INSERT INTO admin_action_history
+                SELECT * FROM admin_action_history_old
+            """)
+            connection.execute("DROP TABLE admin_action_history_old")
         feed_post_columns = connection.execute(
             "PRAGMA table_info(feed_posts)"
         ).fetchall()
@@ -2257,6 +2332,272 @@ def mark_system_messages_read(recipient_id):
         connection.commit()
     finally:
         connection.close()
+
+
+def create_support_request(user_id):
+    connection = get_connection()
+    try:
+        connection.execute("BEGIN IMMEDIATE")
+        existing = connection.execute(
+            """
+            SELECT id
+            FROM support_requests
+            WHERE user_id = ? AND status = 'open'
+            """,
+            (user_id,),
+        ).fetchone()
+        if existing:
+            connection.commit()
+            return existing["id"]
+        cursor = connection.execute(
+            "INSERT INTO support_requests (user_id) VALUES (?)",
+            (user_id,),
+        )
+        connection.commit()
+        return cursor.lastrowid
+    finally:
+        connection.close()
+
+
+def get_open_support_request(user_id):
+    connection = get_connection()
+    try:
+        return connection.execute(
+            """
+            SELECT
+                support_requests.*,
+                (
+                    SELECT text
+                    FROM support_messages
+                    WHERE request_id = support_requests.id
+                    ORDER BY id DESC
+                    LIMIT 1
+                ) AS last_message,
+                (
+                    SELECT COUNT(*)
+                    FROM support_messages
+                    WHERE request_id = support_requests.id
+                      AND sender_id != support_requests.user_id
+                      AND read_at IS NULL
+                ) AS unread_count
+            FROM support_requests
+            WHERE user_id = ? AND status = 'open'
+            """,
+            (user_id,),
+        ).fetchone()
+    finally:
+        connection.close()
+
+
+def get_support_requests():
+    connection = get_connection()
+    try:
+        rows = connection.execute(
+            """
+            SELECT
+                support_requests.*,
+                users.name AS user_name,
+                (
+                    SELECT text
+                    FROM support_messages
+                    WHERE request_id = support_requests.id
+                    ORDER BY id DESC
+                    LIMIT 1
+                ) AS last_message,
+                (
+                    SELECT created_at
+                    FROM support_messages
+                    WHERE request_id = support_requests.id
+                    ORDER BY id DESC
+                    LIMIT 1
+                ) AS last_message_at,
+                (
+                    SELECT COUNT(*)
+                    FROM support_messages
+                    WHERE request_id = support_requests.id
+                      AND sender_id = support_requests.user_id
+                      AND read_at IS NULL
+                ) AS unread_count
+            FROM support_requests
+            LEFT JOIN users ON users.telegram_id = support_requests.user_id
+            ORDER BY
+                CASE WHEN support_requests.status = 'open' THEN 0 ELSE 1 END,
+                COALESCE(last_message_at, support_requests.created_at) DESC
+            """
+        ).fetchall()
+        return rows
+    finally:
+        connection.close()
+
+
+def get_support_request(request_id):
+    connection = get_connection()
+    try:
+        return connection.execute(
+            """
+            SELECT support_requests.*, users.name AS user_name
+            FROM support_requests
+            LEFT JOIN users ON users.telegram_id = support_requests.user_id
+            WHERE support_requests.id = ?
+            """,
+            (request_id,),
+        ).fetchone()
+    finally:
+        connection.close()
+
+
+def get_support_messages(request_id, limit=100):
+    connection = get_connection()
+    try:
+        return connection.execute(
+            """
+            SELECT id, request_id, sender_id, text, created_at, read_at
+            FROM support_messages
+            WHERE request_id = ?
+            ORDER BY id DESC
+            LIMIT ?
+            """,
+            (request_id, limit),
+        ).fetchall()[::-1]
+    finally:
+        connection.close()
+
+
+def add_support_message(request_id, sender_id, text):
+    connection = get_connection()
+    try:
+        connection.execute("BEGIN IMMEDIATE")
+        request = connection.execute(
+            """
+            SELECT user_id
+            FROM support_requests
+            WHERE id = ? AND status = 'open'
+            """,
+            (request_id,),
+        ).fetchone()
+        if not request:
+            connection.rollback()
+            return None
+        cursor = connection.execute(
+            """
+            INSERT INTO support_messages (request_id, sender_id, text)
+            VALUES (?, ?, ?)
+            """,
+            (request_id, sender_id, text),
+        )
+        connection.commit()
+        return {
+            "message_id": cursor.lastrowid,
+            "user_id": request["user_id"],
+        }
+    finally:
+        connection.close()
+
+
+def mark_support_messages_read(request_id, reader_id, is_admin):
+    connection = get_connection()
+    try:
+        request = connection.execute(
+            "SELECT user_id FROM support_requests WHERE id = ?",
+            (request_id,),
+        ).fetchone()
+        if not request:
+            return
+        sender_id = request["user_id"] if is_admin else None
+        if is_admin:
+            connection.execute(
+                """
+                UPDATE support_messages
+                SET read_at = CURRENT_TIMESTAMP
+                WHERE request_id = ? AND sender_id = ? AND read_at IS NULL
+                """,
+                (request_id, sender_id),
+            )
+        else:
+            connection.execute(
+                """
+                UPDATE support_messages
+                SET read_at = CURRENT_TIMESTAMP
+                WHERE request_id = ? AND sender_id != ? AND read_at IS NULL
+                """,
+                (request_id, reader_id),
+            )
+        connection.commit()
+    finally:
+        connection.close()
+
+
+def get_support_unread_count(user_id, is_admin=False):
+    connection = get_connection()
+    try:
+        if is_admin:
+            row = connection.execute(
+                """
+                SELECT COUNT(*) AS unread_count
+                FROM support_messages
+                JOIN support_requests
+                    ON support_requests.id = support_messages.request_id
+                WHERE support_requests.status = 'open'
+                  AND support_messages.sender_id = support_requests.user_id
+                  AND support_messages.read_at IS NULL
+                """
+            ).fetchone()
+        else:
+            row = connection.execute(
+                """
+                SELECT COUNT(*) AS unread_count
+                FROM support_messages
+                JOIN support_requests
+                    ON support_requests.id = support_messages.request_id
+                WHERE support_requests.user_id = ?
+                  AND support_requests.status = 'open'
+                  AND support_messages.sender_id != ?
+                  AND support_messages.read_at IS NULL
+                """,
+                (user_id, user_id),
+            ).fetchone()
+        return row["unread_count"]
+    finally:
+        connection.close()
+
+
+def close_support_request(request_id, admin_id):
+    connection = get_connection()
+    try:
+        connection.execute("BEGIN IMMEDIATE")
+        support_request = connection.execute(
+            """
+            SELECT user_id
+            FROM support_requests
+            WHERE id = ? AND status = 'open'
+            """,
+            (request_id,),
+        ).fetchone()
+        if not support_request:
+            connection.rollback()
+            return False
+        connection.execute(
+            """
+            UPDATE support_requests
+            SET status = 'closed',
+                closed_at = CURRENT_TIMESTAMP,
+                closed_by = ?
+            WHERE id = ? AND status = 'open'
+            """,
+            (admin_id, request_id),
+        )
+        _record_admin_action(
+            connection,
+            "close_support_request",
+            admin_id,
+            support_request["user_id"],
+            item_id=request_id,
+        )
+        connection.commit()
+        return True
+    finally:
+        connection.close()
+
 
 def add_block(blocker_id, blocked_id):
     if blocker_id == blocked_id:
