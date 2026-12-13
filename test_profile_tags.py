@@ -9,11 +9,29 @@ from profile_tags import (
 
 
 class ProfileTagsTests(unittest.TestCase):
-    def test_shue_category_is_third_and_has_all_tags(self):
+    def test_shue_is_third_and_furry_follows_with_all_tags(self):
         category = PROFILE_TAG_CATEGORIES[2]
         self.assertEqual(category["id"], "shue")
         self.assertEqual(len(category["tags"]), 23)
-        self.assertEqual(len(PROFILE_TAG_CATEGORIES), 15)
+        furry_category = PROFILE_TAG_CATEGORIES[3]
+        self.assertEqual(furry_category["id"], "furry")
+        self.assertEqual(furry_category["name"], "Фурри")
+        self.assertEqual(
+            furry_category["tags"],
+            (
+                "Фурри", "фурри-Новичок", "Старожил фурри-фандома",
+                "Есть фурсона", "Есть фурсьют", "Ищу фурри-друзей",
+                "Ищу фурри-пару",
+                "Хочу познакомиться с фурри", "Рисую фурри",
+                "Заказываю фурри-арты", "Делаю фурсьюты", "Люблю Furmeet",
+                "Посещаю конвенты", "Играю в фурри-VRChat",
+                "Участвую в фурри-RP",
+                "Коллекционирую фурри-мерч", "Toony", "Kemono", "Realistic",
+                "Feral", "Anthro", "Scalies", "Avians", "Dragons",
+                "Cute furry", "Dark furry",
+            ),
+        )
+        self.assertEqual(len(PROFILE_TAG_CATEGORIES), 16)
 
     def test_normalizes_duplicates_and_preserves_selection_order(self):
         selected = ["music:0", "shue:0", "music:0"]

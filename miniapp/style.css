@@ -5987,6 +5987,7 @@ button.feed-author-name {
 [data-profile-tag-category="music"] { --profile-tag-color: #3b82f6; }
 [data-profile-tag-category="cinema"] { --profile-tag-color: #8b5cf6; }
 [data-profile-tag-category="shue"] { --profile-tag-color: #ec4899; }
+[data-profile-tag-category="furry"] { --profile-tag-color: #f59e0b; }
 [data-profile-tag-category="art"] { --profile-tag-color: #f97316; }
 [data-profile-tag-category="literature"] { --profile-tag-color: #14b8a6; }
 [data-profile-tag-category="gaming"] { --profile-tag-color: #22c55e; }
