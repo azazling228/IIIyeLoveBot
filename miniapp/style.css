@@ -6118,6 +6118,7 @@ button.feed-author-name {
 
 .system-chat-actions .primary-button {
   width: 100%;
+  font-size: 19px;
 }
 
 .support-avatar {
