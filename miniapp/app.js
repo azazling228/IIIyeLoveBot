@@ -928,6 +928,7 @@
             title="Вернуть предыдущую анкету">
             <svg class="round-icon" viewBox="0 0 32 32" aria-hidden="true">
               <path d="M12 5 5 12l7 7M5 12h10a6 6 0 0 1 0 12h-2"
+                transform="translate(3 1)"
                 fill="none" stroke="currentColor" stroke-width="2.4"
                 stroke-linecap="round" stroke-linejoin="round"></path>
             </svg>
