@@ -125,6 +125,10 @@ MAX_FEED_POST_LENGTH = 2000
 MAX_FEED_COMMENT_LENGTH = 1000
 MAX_REPORT_REASON_LENGTH = 500
 MAX_ADMIN_BAN_REASON_LENGTH = 500
+REENGAGEMENT_REMINDER = (
+    "Привет! Заметили, что ты давно не заходил. "
+    "Заходи в ШУЕ Знакомства и продолжай общаться — мы тебя ждём 💜"
+)
 ADMIN_BAN_DURATIONS_SECONDS = {
     "hour": 60 * 60,
     "day": 24 * 60 * 60,
@@ -1647,6 +1651,32 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
         if action == "block":
             add_block(user_id, profile_id)
             return web.json_response({"blocked": True})
+        if action == "remind":
+            if user_id not in admin_ids:
+                return _json_error("Admin access required.", 403)
+            if profile_id in admin_ids:
+                return _json_error("Cannot send a reminder to an administrator.", 400)
+            if bot is None:
+                logging.error(
+                    "Cannot send re-engagement reminder to user %s: Telegram bot unavailable",
+                    profile_id,
+                )
+                return _json_error("Telegram bot is unavailable.", 503)
+            try:
+                await bot.send_message(profile_id, REENGAGEMENT_REMINDER)
+            except TelegramForbiddenError:
+                logging.info(
+                    "Could not send re-engagement reminder to user %s: bot is blocked",
+                    profile_id,
+                )
+                return _json_error("User has blocked the bot.", 409)
+            except TelegramAPIError:
+                logging.exception(
+                    "Could not send re-engagement reminder to user %s",
+                    profile_id,
+                )
+                return _json_error("Could not send the reminder.", 502)
+            return web.json_response({"sent": True})
         if action == "report":
             try:
                 payload = await request.json()

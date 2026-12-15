@@ -212,6 +212,33 @@ class SupportRequestTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Жалоба на анкету", self.bot.sent_messages[0][1])
         self.assertTrue(database.is_report_notified(101, 202))
 
+    async def test_admin_can_send_reminder_from_user_profile(self):
+        response = await self.client.post(
+            "/api/profiles/101/remind",
+            headers=self.auth_header(self.admin_id),
+            json={},
+        )
+        self.assertEqual(response.status, 200)
+        self.assertEqual((await response.json())["sent"], True)
+        self.assertEqual(
+            self.bot.sent_messages,
+            [
+                (
+                    101,
+                    "Привет! Заметили, что ты давно не заходил. "
+                    "Заходи в ШУЕ Знакомства и продолжай общаться — мы тебя ждём 💜",
+                )
+            ],
+        )
+
+        response = await self.client.post(
+            "/api/profiles/202/remind",
+            headers=self.auth_header(101),
+            json={},
+        )
+        self.assertEqual(response.status, 403)
+        self.assertEqual(len(self.bot.sent_messages), 1)
+
     def test_existing_admin_history_migrates_and_keeps_entries(self):
         connection = database.get_connection()
         try:
