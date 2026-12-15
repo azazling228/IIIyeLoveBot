@@ -6128,6 +6128,8 @@ button.feed-author-name {
 
 .support-avatar {
   display: grid;
+  width: 58px;
+  height: 58px;
   flex: 0 0 58px;
   place-items: center;
   border: 1px solid color-mix(in srgb, var(--rose) 48%, var(--line));
