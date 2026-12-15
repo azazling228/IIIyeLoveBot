@@ -5083,7 +5083,7 @@ button.feed-author-name {
   letter-spacing: .015em;
 }
 
-:root[data-style="classic"] button:not(.nav-item):not(.round-action):not(.icon-button):not(.profile-setting-row):not(.admin-history-profile) {
+:root[data-style="classic"] button:not(.nav-item):not(.round-action):not(.icon-button):not(.profile-setting-row):not(.admin-history-profile):not(.admin-support-request-card) {
   position: relative;
   overflow: visible;
   border: 0;
@@ -5092,14 +5092,14 @@ button.feed-author-name {
   background-image: none;
 }
 
-:root[data-style="classic"] button:not(.nav-item)::before,
-:root[data-style="classic"] button:not(.nav-item)::after {
+:root[data-style="classic"] button:not(.nav-item):not(.admin-support-request-card)::before,
+:root[data-style="classic"] button:not(.nav-item):not(.admin-support-request-card)::after {
   display: none;
   content: none;
 }
 
-:root[data-style="classic"] button:not(.nav-item):not(.round-action):not(.icon-button):not(.profile-setting-row):not(.admin-history-profile):hover,
-:root[data-style="classic"] button:not(.nav-item):not(.round-action):not(.icon-button):not(.profile-setting-row):not(.admin-history-profile):active {
+:root[data-style="classic"] button:not(.nav-item):not(.round-action):not(.icon-button):not(.profile-setting-row):not(.admin-history-profile):not(.admin-support-request-card):hover,
+:root[data-style="classic"] button:not(.nav-item):not(.round-action):not(.icon-button):not(.profile-setting-row):not(.admin-history-profile):not(.admin-support-request-card):active {
   background-image: none;
   filter: none;
 }
@@ -6128,7 +6128,7 @@ button.feed-author-name {
 
 .support-avatar {
   display: grid;
-  flex: 0 0 48px;
+  flex: 0 0 58px;
   place-items: center;
   border: 1px solid color-mix(in srgb, var(--rose) 48%, var(--line));
   color: var(--rose-dark);
