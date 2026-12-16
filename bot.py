@@ -2,6 +2,7 @@ import asyncio
 import logging
 import os
 import random
+import time
 from urllib.parse import urlsplit
 from dotenv import load_dotenv
 from aiogram import BaseMiddleware, Bot, Dispatcher
@@ -19,7 +20,10 @@ from aiogram.types import (
     WebAppInfo,
     MenuButtonWebApp,
 )
-from aiogram.exceptions import TelegramAPIError
+from aiogram.exceptions import (
+    TelegramAPIError,
+    TelegramForbiddenError,
+)
 from aiogram.utils.backoff import BackoffConfig
 from database import (
     init_database,
@@ -100,6 +104,69 @@ if MINI_APP_URL:
 
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
+
+POLLING_LOCK_FILE = "/app/data/bot-polling.lock"
+POLLING_LOCK_MAX_AGE_SECONDS = 180
+
+
+def acquire_polling_lock():
+    lock_path = os.path.abspath(POLLING_LOCK_FILE)
+    lock_directory = os.path.dirname(lock_path)
+    os.makedirs(lock_directory, exist_ok=True)
+    payload = f"{os.getpid()}"
+    try:
+        fd = os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    except FileExistsError:
+        try:
+            lock_age = max(0, time.time() - os.path.getmtime(lock_path))
+            with open(lock_path, "r", encoding="utf-8") as lock_file:
+                owner_pid = lock_file.read().strip()
+        except OSError:
+            lock_age = POLLING_LOCK_MAX_AGE_SECONDS + 1
+            owner_pid = ""
+        if lock_age > POLLING_LOCK_MAX_AGE_SECONDS:
+            try:
+                os.unlink(lock_path)
+                return acquire_polling_lock()
+            except OSError:
+                return False
+        logging.warning(
+            "Telegram polling is already owned by PID %s; this process will keep "
+            "the Mini App and notifications but will not call getUpdates.",
+            owner_pid or "unknown",
+        )
+        return False
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as lock_file:
+            lock_file.write(payload)
+            lock_file.flush()
+        return True
+    except OSError:
+        try:
+            os.unlink(lock_path)
+        except OSError:
+            pass
+        return False
+
+
+def refresh_polling_lock():
+    try:
+        with open(POLLING_LOCK_FILE, "r", encoding="utf-8") as lock_file:
+            if lock_file.read().strip() != str(os.getpid()):
+                return False
+        os.utime(POLLING_LOCK_FILE, None)
+        return True
+    except OSError:
+        return False
+
+
+def release_polling_lock():
+    try:
+        with open(POLLING_LOCK_FILE, "r", encoding="utf-8") as lock_file:
+            if lock_file.read().strip() == str(os.getpid()):
+                os.unlink(POLLING_LOCK_FILE)
+    except (OSError, FileNotFoundError):
+        pass
 
 class UserBanMiddleware(BaseMiddleware):
     async def __call__(self, handler, event, data):
@@ -2465,6 +2532,11 @@ async def notification_scheduler():
                 )
                 try:
                     await bot.send_message(ban["telegram_id"], text)
+                except TelegramForbiddenError:
+                    logging.info(
+                        "Skipped expired-ban notification for blocked user %s",
+                        ban["telegram_id"],
+                    )
                 except TelegramAPIError:
                     logging.exception(
                         "Could not notify user %s about expired ban",
@@ -2488,6 +2560,11 @@ async def notification_scheduler():
                 )
                 try:
                     await bot.send_message(candidate["telegram_id"], text)
+                except TelegramForbiddenError:
+                    logging.info(
+                        "Skipped re-engagement notification for blocked user %s",
+                        candidate["telegram_id"],
+                    )
                 except TelegramAPIError:
                     logging.exception(
                         "Could not send re-engagement notification to user %s",
@@ -2501,6 +2578,7 @@ async def notification_scheduler():
 async def main():
     init_database()
     from miniapp import start_miniapp_server
+    polling_owner = acquire_polling_lock()
 
     if MINI_APP_URL:
         await bot.set_chat_menu_button(
@@ -2511,20 +2589,41 @@ async def main():
         )
     web_runner = await start_miniapp_server(bot, BOT_TOKEN, BOT_ADMIN_IDS)
     logging.info("Bot and Telegram Mini App are starting")
-    scheduler_task = asyncio.create_task(notification_scheduler())
+    scheduler_task = (
+        asyncio.create_task(notification_scheduler())
+        if polling_owner
+        else None
+    )
+    lock_task = None
+    if polling_owner:
+        async def polling_lock_heartbeat():
+            while True:
+                await asyncio.sleep(60)
+                if not refresh_polling_lock():
+                    logging.error("Polling lock was lost")
+                    return
+        lock_task = asyncio.create_task(polling_lock_heartbeat())
     try:
-        await dp.start_polling(
-            bot,
-            polling_timeout=30,
-            backoff_config=BackoffConfig(
-                min_delay=6,
-                max_delay=60,
-                factor=2,
-                jitter=0,
-            ),
-        )
+        if polling_owner:
+            await dp.start_polling(
+                bot,
+                polling_timeout=25,
+                backoff_config=BackoffConfig(
+                    min_delay=10,
+                    max_delay=120,
+                    factor=2,
+                    jitter=0,
+                ),
+            )
+        else:
+            await asyncio.Event().wait()
     finally:
-        scheduler_task.cancel()
+        if scheduler_task:
+            scheduler_task.cancel()
+        if lock_task:
+            lock_task.cancel()
+        if polling_owner:
+            release_polling_lock()
         await web_runner.cleanup()
 
 if __name__ == "__main__":
