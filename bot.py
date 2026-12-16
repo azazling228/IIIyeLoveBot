@@ -54,6 +54,10 @@ from database import (
     message_matches_banned_words,
     is_report_notified,
     mark_report_notified,
+    touch_user_activity,
+    get_reengagement_candidates,
+    expire_timed_user_bans,
+    add_system_message,
 )
 from profile_tags import PROFILE_TAG_CATEGORIES
 
@@ -102,6 +106,7 @@ class UserBanMiddleware(BaseMiddleware):
         telegram_event = getattr(event, "event", event)
         sender = getattr(telegram_event, "from_user", None)
         if sender and sender.id not in BOT_ADMIN_IDS:
+            touch_user_activity(sender.id)
             ban = get_user_ban(sender.id)
             if ban:
                 reason = f"\nПричина: {ban['reason']}" if ban["reason"] else ""
@@ -2447,6 +2452,52 @@ async def settings_age_max(
 # ЗАПУСК
 # ==========================================
 
+async def notification_scheduler():
+    while True:
+        try:
+            expired_bans = expire_timed_user_bans()
+            for ban in expired_bans:
+                text = "✅ Срок блокировки истёк. Доступ к боту и приложению восстановлен."
+                add_system_message(
+                    ban["telegram_id"],
+                    text,
+                    notification_key=ban["notification_key"],
+                )
+                try:
+                    await bot.send_message(ban["telegram_id"], text)
+                except TelegramAPIError:
+                    logging.exception(
+                        "Could not notify user %s about expired ban",
+                        ban["telegram_id"],
+                    )
+
+            for candidate in get_reengagement_candidates():
+                stage = candidate["stage"]
+                text = (
+                    "Привет! Заметили, что ты давно не заходил. "
+                    "Заходи в ШУЕ Знакомства и продолжай общаться — мы тебя ждём 💜"
+                )
+                if stage == "14":
+                    text = "Привет! Мы скучаем — зайди в ШУЕ Знакомства, появились новые анкеты и собеседники 💜"
+                elif stage == "30":
+                    text = "Давно не виделись в ШУЕ Знакомства. Заходи, чтобы снова найти знакомства и продолжить общение 💜"
+                add_system_message(
+                    candidate["telegram_id"],
+                    text,
+                    notification_key=candidate["notification_key"],
+                )
+                try:
+                    await bot.send_message(candidate["telegram_id"], text)
+                except TelegramAPIError:
+                    logging.exception(
+                        "Could not send re-engagement notification to user %s",
+                        candidate["telegram_id"],
+                    )
+        except Exception:
+            logging.exception("Notification scheduler iteration failed")
+        await asyncio.sleep(60 * 60)
+
+
 async def main():
     init_database()
     from miniapp import start_miniapp_server
@@ -2460,6 +2511,7 @@ async def main():
         )
     web_runner = await start_miniapp_server(bot, BOT_TOKEN, BOT_ADMIN_IDS)
     logging.info("Bot and Telegram Mini App are starting")
+    scheduler_task = asyncio.create_task(notification_scheduler())
     try:
         await dp.start_polling(
             bot,
@@ -2472,6 +2524,7 @@ async def main():
             ),
         )
     finally:
+        scheduler_task.cancel()
         await web_runner.cleanup()
 
 if __name__ == "__main__":

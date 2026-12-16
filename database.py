@@ -111,6 +111,14 @@ def init_database():
                 connection.execute(
                     f"ALTER TABLE users ADD COLUMN {column_name} {column_definition}"
                 )
+        if "last_active_at" not in column_names:
+            connection.execute(
+                "ALTER TABLE users ADD COLUMN last_active_at TEXT"
+            )
+            connection.execute(
+                "UPDATE users SET last_active_at = datetime('now') "
+                "WHERE last_active_at IS NULL"
+            )
 
         # ======================================
         # ПРОСМОТРЫ
@@ -691,6 +699,116 @@ def get_user(telegram_id):
             (telegram_id,)
         ).fetchone()
         return user
+    finally:
+        connection.close()
+
+
+def touch_user_activity(telegram_id):
+    connection = get_connection()
+    try:
+        connection.execute("BEGIN IMMEDIATE")
+        connection.execute(
+            """
+            UPDATE users
+            SET last_active_at = datetime('now')
+            WHERE telegram_id = ?
+            """,
+            (telegram_id,),
+        )
+        connection.execute(
+            """
+            DELETE FROM system_messages
+            WHERE recipient_id = ?
+              AND notification_key LIKE 'reengagement-%'
+            """,
+            (telegram_id,),
+        )
+        connection.commit()
+    finally:
+        connection.close()
+
+
+def get_reengagement_candidates():
+    connection = get_connection()
+    try:
+        users = connection.execute(
+            """
+            SELECT telegram_id, name,
+                   CAST(julianday('now') - julianday(last_active_at) AS INTEGER)
+                       AS inactive_days
+            FROM users
+            WHERE is_active = 1
+            """
+        ).fetchall()
+        candidates = []
+        for user in users:
+            inactive_days = user["inactive_days"]
+            if inactive_days >= 30:
+                stage = "30"
+            elif inactive_days >= 14:
+                stage = "14"
+            elif inactive_days >= 7:
+                stage = "7"
+            else:
+                continue
+            notification_key = f"reengagement-{stage}"
+            sent = connection.execute(
+                """
+                SELECT 1
+                FROM system_messages
+                WHERE recipient_id = ? AND notification_key = ?
+                """,
+                (user["telegram_id"], notification_key),
+            ).fetchone()
+            if not sent:
+                candidates.append({
+                    "telegram_id": user["telegram_id"],
+                    "name": user["name"],
+                    "inactive_days": inactive_days,
+                    "stage": stage,
+                    "notification_key": notification_key,
+                })
+        return candidates
+    finally:
+        connection.close()
+
+
+def expire_timed_user_bans():
+    connection = get_connection()
+    try:
+        connection.execute("BEGIN IMMEDIATE")
+        bans = connection.execute(
+            """
+            SELECT telegram_id, expires_at
+            FROM user_bans
+            WHERE expires_at IS NOT NULL
+              AND datetime(expires_at) <= CURRENT_TIMESTAMP
+            """
+        ).fetchall()
+        expired = []
+        for ban in bans:
+            telegram_id = ban["telegram_id"]
+            notification_key = f"ban-expired-{telegram_id}"
+            exists = connection.execute(
+                """
+                SELECT 1
+                FROM system_messages
+                WHERE recipient_id = ? AND notification_key = ?
+                """,
+                (telegram_id, notification_key),
+            ).fetchone()
+            connection.execute(
+                "DELETE FROM user_bans WHERE telegram_id = ?",
+                (telegram_id,),
+            )
+            if not exists:
+                expired.append({
+                    "telegram_id": telegram_id,
+                    "expires_at": ban["expires_at"],
+                    "notification_key": notification_key,
+                })
+        connection.commit()
+        return expired
     finally:
         connection.close()
 

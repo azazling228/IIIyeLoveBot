@@ -107,6 +107,7 @@ from database import (
     update_search_settings,
     update_profile_fields,
     update_message_media_file_id,
+    touch_user_activity,
 )
 from quiz_data import QUESTIONS, quiz_title
 from profile_tags import (
@@ -400,6 +401,7 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             return _json_error("Telegram authorization expired. Reopen the app.", 401)
         request["telegram_user"] = telegram_user
         request["telegram_id"] = telegram_user["id"]
+        touch_user_activity(request["telegram_id"])
         if request["telegram_id"] not in admin_ids:
             ban = get_user_ban(request["telegram_id"])
             if ban:
@@ -1513,6 +1515,18 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             response["notification_warning"] = (
                 "Message saved, but administrators could not all be notified."
             )
+        if user_id in admin_ids:
+            try:
+                await bot.send_message(
+                    message["user_id"],
+                    f"💬 Администратор ответил на Обращение {request_id}:\n\n{text}",
+                )
+            except TelegramAPIError:
+                logging.exception(
+                    "Failed to notify user %s about support request %s reply",
+                    message["user_id"],
+                    request_id,
+                )
         return web.json_response(response, status=201)
 
     async def close_admin_support_request(request):
@@ -1566,7 +1580,22 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             return _json_error("Valid ban settings are required.", 400)
 
         report_notification = None
+        report_reporter_id = None
         if report_id is not None:
+            connection = get_connection()
+            try:
+                report_row = connection.execute(
+                    """
+                    SELECT reporter_id
+                    FROM reports
+                    WHERE id = ? AND reported_id = ? AND status = 'pending'
+                    """,
+                    (report_id, user_id),
+                ).fetchone()
+                if report_row:
+                    report_reporter_id = report_row["reporter_id"]
+            finally:
+                connection.close()
             report_notification = (
                 f"Ваша жалоба на пользователя {user['name']} рассмотрена. "
                 f"Пользователь заблокирован "
@@ -1602,6 +1631,19 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
                 "Could not notify user %s about admin ban",
                 user_id,
             )
+        if report_reporter_id is not None:
+            try:
+                await bot.send_message(
+                    report_reporter_id,
+                    "✅ По вашей жалобе пользователь "
+                    f"{user['name'][:100]} был заблокирован "
+                    f"{ADMIN_BAN_REPORT_DURATIONS[duration]}.",
+                )
+            except TelegramAPIError:
+                logging.exception(
+                    "Could not notify reporting user %s about admin ban",
+                    report_reporter_id,
+                )
         return web.json_response(
             {"banned": True, "report_resolved": report_id is not None}
         )
@@ -1739,15 +1781,28 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
         if has_like(profile_id, user_id):
             new_match = create_match(user_id, profile_id)
             matched = True
-            if new_match and profile["notify_matches"]:
-                try:
-                    await bot.send_message(
-                        profile_id,
-                        f"💘 У вас мэтч с {get_user(user_id)['name'][:100]}! "
-                        "Вы можете продолжить общение в боте или приложении.",
-                    )
-                except TelegramAPIError:
-                    logging.exception("Failed to notify user about Mini App match")
+            if new_match:
+                sender = get_user(user_id)
+                recipient_notification_enabled = bool(profile["notify_matches"])
+                sender_notification_enabled = bool(sender and sender["notify_matches"])
+                if recipient_notification_enabled:
+                    try:
+                        await bot.send_message(
+                            profile_id,
+                            f"💘 У вас мэтч с {sender['name'][:100]}! "
+                            "Вы можете продолжить общение в боте или приложении.",
+                        )
+                    except TelegramAPIError:
+                        logging.exception("Failed to notify matched recipient")
+                if sender_notification_enabled:
+                    try:
+                        await bot.send_message(
+                            user_id,
+                            f"💘 У вас взаимная симпатия с {profile['name'][:100]}! "
+                            "Вы можете продолжить общение в боте или приложении.",
+                        )
+                    except TelegramAPIError:
+                        logging.exception("Failed to notify matched sender")
         else:
             await _notify_like(profile_id, user_id)
         return web.json_response({"matched": matched})
@@ -1791,15 +1846,26 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             return _json_error("Action must be like or skip.", 400)
         add_like(user_id, profile_id)
         new_match = create_match(user_id, profile_id)
-        if new_match and profile["notify_matches"]:
+        if new_match:
+            sender = get_user(user_id)
+            if profile["notify_matches"]:
+                try:
+                    await bot.send_message(
+                        profile_id,
+                        f"💘 У вас мэтч с {sender['name'][:100]}! "
+                        "Вы можете продолжить общение в боте или приложении.",
+                    )
+                except TelegramAPIError:
+                    logging.exception("Failed to notify matched recipient")
+        if new_match and sender and sender["notify_matches"]:
             try:
                 await bot.send_message(
-                    profile_id,
-                    f"💘 У вас мэтч с {get_user(user_id)['name'][:100]}! "
+                    user_id,
+                    f"💘 У вас взаимная симпатия с {profile['name'][:100]}! "
                     "Вы можете продолжить общение в боте или приложении.",
                 )
             except TelegramAPIError:
-                logging.exception("Failed to notify user about Mini App match")
+                logging.exception("Failed to notify matched sender")
         return web.json_response({"matched": True})
 
     async def notify_anonymous_user(user_id, text):

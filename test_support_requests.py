@@ -4,6 +4,7 @@ import json
 import tempfile
 import time
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlencode
 
@@ -130,6 +131,11 @@ class SupportRequestTests(unittest.IsolatedAsyncioTestCase):
             json={"text": "Здравствуйте!"},
         )
         self.assertEqual(response.status, 201)
+        self.assertIn(
+            (101, "💬 Администратор ответил на Обращение "
+             f"{request_id}:\n\nЗдравствуйте!"),
+            self.bot.sent_messages,
+        )
 
         response = await self.client.get(
             f"/api/support/requests/{request_id}/messages",
@@ -211,6 +217,53 @@ class SupportRequestTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.bot.sent_messages[0][0], self.admin_id)
         self.assertIn("Жалоба на анкету", self.bot.sent_messages[0][1])
         self.assertTrue(database.is_report_notified(101, 202))
+
+    async def test_expired_ban_is_removed_and_reported_once(self):
+        expires_at = (
+            datetime.now(timezone.utc) - timedelta(hours=1)
+        ).strftime("%Y-%m-%d %H:%M:%S")
+        connection = database.get_connection()
+        try:
+            connection.execute(
+                """
+                INSERT INTO user_bans (
+                    telegram_id, banned_by, reason, expires_at
+                ) VALUES (?, ?, ?, ?)
+                """,
+                (101, self.admin_id, "Test", expires_at),
+            )
+            connection.commit()
+        finally:
+            connection.close()
+
+        expired = database.expire_timed_user_bans()
+        self.assertEqual(len(expired), 1)
+        self.assertEqual(expired[0]["telegram_id"], 101)
+        self.assertIsNone(database.get_user_ban(101))
+        self.assertEqual(database.expire_timed_user_bans(), [])
+
+    async def test_reengagement_candidates_use_7_14_30_day_stages(self):
+        connection = database.get_connection()
+        try:
+            connection.execute(
+                "UPDATE users SET last_active_at = datetime('now', '-8 days') "
+                "WHERE telegram_id = 101"
+            )
+            connection.execute(
+                "UPDATE users SET last_active_at = datetime('now', '-15 days') "
+                "WHERE telegram_id = 202"
+            )
+            connection.commit()
+        finally:
+            connection.close()
+
+        candidates = database.get_reengagement_candidates()
+        stages = {
+            candidate["telegram_id"]: candidate["stage"]
+            for candidate in candidates
+        }
+        self.assertEqual(stages[101], "7")
+        self.assertEqual(stages[202], "14")
 
     def test_existing_admin_history_migrates_and_keeps_entries(self):
         connection = database.get_connection()
