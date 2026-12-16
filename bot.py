@@ -212,7 +212,7 @@ if MINI_APP_URL:
         0,
         [
             KeyboardButton(
-                text="💖 Открыть приложение",
+                text="💖 Открыть",
                 web_app=WebAppInfo(url=MINI_APP_URL),
             )
         ],
@@ -2454,7 +2454,7 @@ async def main():
     if MINI_APP_URL:
         await bot.set_chat_menu_button(
             menu_button=MenuButtonWebApp(
-                text="💖 Открыть приложение",
+                text="💖 Открыть",
                 web_app=WebAppInfo(url=MINI_APP_URL),
             )
         )

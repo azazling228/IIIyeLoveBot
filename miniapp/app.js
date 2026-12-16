@@ -1204,10 +1204,6 @@
             <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-alert"></use></svg>
             Пожаловаться
           </button>
-          ${state.me?.is_admin && !profile.is_admin
-            ? `<button class="secondary-button" id="remind-public-profile"
-                 type="button">🔔 Отправить напоминание</button>`
-            : ""}
         </div>
       </section>`;
     loadGalleryPhotos();
@@ -1234,18 +1230,6 @@
       "click",
       () => runAction(() => reportPublicProfile(profile.id)),
     );
-    document.getElementById("remind-public-profile")?.addEventListener(
-      "click",
-      () => runAction(() => sendReengagementReminder(profile.id)),
-    );
-  }
-
-  async function sendReengagementReminder(profileId) {
-    await api(`/api/profiles/${profileId}/remind`, {
-      method: "POST",
-      body: JSON.stringify({}),
-    });
-    showToast("Напоминание отправлено пользователю");
   }
 
   async function likePublicProfile(profileId, message = "") {
