@@ -6486,6 +6486,23 @@ button.feed-author-name {
 }
 
 :root[data-style="newyear"] .primary-button,
+:root[data-style="newyear"] .secondary-button,
+:root[data-style="newyear"] .back-button,
+:root[data-style="newyear"] .quiz-start-button,
+:root[data-style="newyear"] .quiz-delete-result {
+  font-size: 11px;
+}
+
+:root[data-style="newyear"] .feed-board-tab,
+:root[data-style="newyear"] .connection-tabs button {
+  font-size: 11px;
+}
+
+:root[data-style="newyear"] .page-heading {
+  font-size: 28px;
+}
+
+:root[data-style="newyear"] .primary-button,
 :root[data-style="newyear"] .search-save-button,
 :root[data-style="newyear"] .quiz-start-button,
 :root[data-style="newyear"] .feed-comments-toggle {
@@ -6504,7 +6521,7 @@ button.feed-author-name {
   min-height: 40px;
   padding: 8px 15px;
   border-radius: 15px;
-  font-size: 22px;
+  font-size: 20px;
   line-height: 1;
   letter-spacing: .015em;
 }
@@ -6513,7 +6530,7 @@ button.feed-author-name {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 21px;
+  font-size: 19px;
 }
 
 :root[data-style="newyear"] .icon-button,
