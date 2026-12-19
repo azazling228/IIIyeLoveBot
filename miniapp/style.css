@@ -5660,7 +5660,7 @@ button.feed-author-name {
 }
 
 :root[data-style="classic"] .profile-settings-sheet .sheet-heading h2 {
-  font-size: 22px;
+  font-size: 32px;
 }
 
 :root[data-style="classic"] .profile-entry-list {
@@ -6893,6 +6893,9 @@ button.feed-author-name {
 :root[data-style="newyear"] .profile-title { font-size: 22px; }
 :root[data-style="newyear"] .profile-panel h2 { font-size: 23px; }
 :root[data-style="newyear"] .sheet-heading h2 { font-size: 22px; }
+:root[data-style="newyear"] .profile-settings-sheet .sheet-heading h2 {
+  font-size: 26px;
+}
 
 :root[data-style="newyear"] .quiz-rules-card h2,
 :root[data-style="newyear"] .quiz-leaderboard-heading h2,
