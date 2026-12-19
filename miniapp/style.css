@@ -6445,6 +6445,18 @@ button.feed-author-name {
   font-size: 15px;
 }
 
+:root[data-style="newyear"] .feed-composer textarea {
+  font-size: 16px;
+}
+
+:root[data-style="newyear"] .feed-anonymous-option {
+  font-size: 15px;
+}
+
+:root[data-style="newyear"] .feed-composer-footer > span {
+  font-size: 14px;
+}
+
 :root[data-style="newyear"] .match-card .match-person {
   border: 1px solid color-mix(in srgb, var(--holiday-ice) 40%, var(--line));
   background:
@@ -6964,7 +6976,9 @@ button.feed-author-name {
 
 :root[data-style="newyear"] .brand { font-size: 19px; }
 :root[data-style="newyear"] .page-heading { font-size: 30px; }
-:root[data-style="newyear"] .profile-title { font-size: 22px; }
+:root[data-style="newyear"] .profile-title { font-size: 24px; }
+:root[data-style="newyear"] .profile-meta { font-size: 16px; }
+:root[data-style="newyear"] .profile-description { font-size: 15px; }
 :root[data-style="newyear"] .profile-panel h2 { font-size: 23px; }
 :root[data-style="newyear"] .sheet-heading h2 { font-size: 22px; }
 :root[data-style="newyear"] #profile-settings-title {
