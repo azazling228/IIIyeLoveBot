@@ -1191,8 +1191,8 @@
             profile.quiz_percent,
             profile.gender,
           )}
+          <span class="profile-age">, ${profile.age}</span>
         </span>
-        <span class="profile-age">, ${profile.age}</span>
       </h1>
       <section class="profile-panel public-profile-panel">
         ${renderPhotoGallery(profile, "public-gallery")}

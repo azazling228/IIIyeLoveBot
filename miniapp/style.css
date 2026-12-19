@@ -418,14 +418,12 @@ button { color: inherit; }
   white-space: normal;
 }
 .public-profile-heading {
-  display: flex;
-  align-items: baseline;
-  gap: 5px;
+  display: block;
 }
 .public-profile-heading-main {
   display: flex;
+  width: 100%;
   min-width: 0;
-  flex: 1 1 auto;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 4px;
@@ -439,7 +437,6 @@ button { color: inherit; }
   text-overflow: clip;
   white-space: normal;
 }
-.public-profile-heading .profile-age { flex: 0 0 auto; }
 .profile-age { white-space: nowrap; }
 .profile-meta { margin: 0; color: var(--muted); font-size: 14px; }
 .profile-description {
@@ -1054,7 +1051,10 @@ button { color: inherit; }
 .quiz-ranking-user { display: grid; min-width: 0; flex: 1; gap: 3px; }
 .quiz-ranking-name { overflow-wrap: anywhere; font-size: 13px; font-weight: 750; }
 .quiz-ranking-profile {
+  display: block;
+  width: 100%;
   max-width: 100%;
+  min-width: 0;
   padding: 0;
   border: 0;
   color: inherit;
@@ -1062,6 +1062,22 @@ button { color: inherit; }
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+.quiz-ranking-profile .display-name {
+  display: flex;
+  width: 100%;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+.quiz-ranking-profile .user-title-inline {
+  flex: 0 1 auto;
+  max-width: 100%;
+  margin: 0;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
+  align-self: flex-start;
 }
 .quiz-ranking-profile:hover { color: var(--rose); }
 .quiz-ranking-profile:focus-visible {
