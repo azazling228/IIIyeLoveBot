@@ -406,10 +406,12 @@ button { color: inherit; }
   color: var(--ink);
 }
 .profile-title { margin: 0 0 4px; font-size: 21px; line-height: 1.2; letter-spacing: -.5px; overflow-wrap: anywhere; }
-.profile-title .display-name { flex-wrap: wrap; }
+.profile-title-primary { display: block; overflow-wrap: anywhere; }
 .profile-title .user-title-inline {
-  flex: 0 1 auto;
+  display: block;
+  width: fit-content;
   max-width: 100%;
+  margin: 0;
   overflow: visible;
   overflow-wrap: anywhere;
   text-overflow: clip;
@@ -4141,6 +4143,8 @@ button.feed-author-name {
 :root[data-style="neon"] .page-heading,
 :root[data-style="neon"] .profile-title,
 :root[data-style="neon"] .profile-panel h2,
+:root[data-style="neon"] .quiz-rules-card h2,
+:root[data-style="neon"] .quiz-leaderboard-heading h2,
 :root[data-style="neon"] .sheet-heading h2 {
   font-family: "Rubik", "Segoe UI", sans-serif;
   letter-spacing: -.025em;
