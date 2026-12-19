@@ -7059,7 +7059,11 @@ button.feed-author-name {
 }
 
 :root[data-style="newyear"] .feed-author-name {
-  font-size: 18px;
+  font-size: 22px;
+}
+
+:root[data-style="newyear"] .feed-author-name .user-title-inline {
+  font-size: 16px;
 }
 
 :root[data-style="newyear"] .feed-author-copy > span {
