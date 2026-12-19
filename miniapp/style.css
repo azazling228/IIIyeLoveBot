@@ -6437,6 +6437,14 @@ button.feed-author-name {
   font-size: 20px;
 }
 
+:root[data-style="newyear"] .setting-copy small {
+  font-size: 14px;
+}
+
+:root[data-style="newyear"] .profile-hint {
+  font-size: 15px;
+}
+
 :root[data-style="newyear"] .match-card .match-person {
   border: 1px solid color-mix(in srgb, var(--holiday-ice) 40%, var(--line));
   background:
