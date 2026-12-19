@@ -405,38 +405,14 @@ button { color: inherit; }
   padding: 2px 2px 4px;
   color: var(--ink);
 }
-.profile-title { margin: 0 0 4px; font-size: 21px; line-height: 1.2; letter-spacing: -.5px; overflow-wrap: anywhere; }
-.profile-title-primary { display: block; overflow-wrap: anywhere; }
-.profile-title .user-title-inline {
-  display: block;
-  width: fit-content;
-  max-width: 100%;
-  margin: 0;
-  overflow: visible;
-  overflow-wrap: anywhere;
-  text-overflow: clip;
-  white-space: normal;
-}
+.profile-title,
 .public-profile-heading {
-  display: block;
-}
-.public-profile-heading-main {
   display: flex;
-  width: 100%;
-  min-width: 0;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 4px;
 }
-.public-profile-heading-name { overflow-wrap: anywhere; }
-.public-profile-heading .user-title-inline {
-  flex: 0 1 auto;
-  max-width: 100%;
-  overflow: visible;
-  overflow-wrap: anywhere;
-  text-overflow: clip;
-  white-space: normal;
-}
+.profile-title { margin: 0 0 4px; font-size: 21px; line-height: 1.2; letter-spacing: -.5px; overflow-wrap: anywhere; }
 .profile-age { white-space: nowrap; }
 .profile-meta { margin: 0; color: var(--muted); font-size: 14px; }
 .profile-description {
@@ -899,11 +875,12 @@ button { color: inherit; }
 }
 .user-title-inline {
   position: relative;
-  flex: 0 0 auto;
-  max-width: 42%;
-  margin: -.28em 0 0;
+  flex: 0 1 auto;
+  max-width: 100%;
+  margin: 0;
   padding: 1px 3px;
-  overflow: hidden;
+  overflow: visible;
+  overflow-wrap: anywhere;
   border: 0;
   border-radius: 4px;
   background: transparent;
@@ -911,8 +888,8 @@ button { color: inherit; }
   font-size: .56em;
   font-weight: 800;
   line-height: 1.1;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-overflow: clip;
+  white-space: normal;
   cursor: pointer;
 }
 .user-title-inline:focus-visible {
@@ -922,6 +899,7 @@ button { color: inherit; }
 .display-name {
   display: inline-flex;
   align-items: flex-start;
+  flex-wrap: wrap;
   gap: 4px;
   max-width: 100%;
   min-width: 0;

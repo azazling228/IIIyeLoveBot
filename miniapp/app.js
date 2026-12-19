@@ -911,14 +911,7 @@
           <article class="profile-card">
             ${renderPhotoGallery(profile, "discover-gallery")}
             <div class="profile-info">
-              <h1 class="profile-title">
-                <span class="profile-title-primary">${escapeHtml(profile.name)}<span class="profile-age">, ${profile.age}</span></span>
-                ${renderQuizTitle(
-                  profile.quiz_title,
-                  profile.quiz_percent,
-                  profile.gender,
-                )}
-              </h1>
+              <h1 class="profile-title">${displayName(profile)}<span class="profile-age">, ${profile.age}</span></h1>
               <p class="profile-meta">⌖ ${escapeHtml(profile.city)}</p>
               ${profile.description
                 ? `<p class="profile-description"><strong>О себе:</strong> ${escapeHtml(profile.description)}</p>`
@@ -1183,17 +1176,7 @@
         <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-back"></use></svg>
         Назад
       </button>
-      <h1 class="page-heading public-profile-heading">
-        <span class="public-profile-heading-main">
-          <span class="public-profile-heading-name">${escapeHtml(profile.name)}</span>
-          ${renderQuizTitle(
-            profile.quiz_title,
-            profile.quiz_percent,
-            profile.gender,
-          )}
-          <span class="profile-age">, ${profile.age}</span>
-        </span>
-      </h1>
+      <h1 class="page-heading public-profile-heading">${displayName(profile)}<span class="profile-age">, ${profile.age}</span></h1>
       <section class="profile-panel public-profile-panel">
         ${renderPhotoGallery(profile, "public-gallery")}
         <p class="profile-meta">⌖ ${escapeHtml(profile.city)}</p>
