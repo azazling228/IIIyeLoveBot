@@ -6413,6 +6413,30 @@ button.feed-author-name {
   font-size: 16px;
 }
 
+:root[data-style="newyear"] .quiz-stat strong,
+:root[data-style="newyear"] .quiz-title-line {
+  font-size: 20px;
+}
+
+:root[data-style="newyear"] .quiz-stat span,
+:root[data-style="newyear"] .quiz-question-count,
+:root[data-style="newyear"] .quiz-attempt-policy strong,
+:root[data-style="newyear"] .quiz-title-toggle,
+:root[data-style="newyear"] .quiz-title-list li {
+  font-size: 15px;
+}
+
+:root[data-style="newyear"] .quiz-attempt-policy p,
+:root[data-style="newyear"] .quiz-attempt-policy small,
+:root[data-style="newyear"] .quiz-title-list strong {
+  font-size: 14px;
+}
+
+:root[data-style="newyear"] .quiz-rules-card h2,
+:root[data-style="newyear"] .quiz-leaderboard-heading h2 {
+  font-size: 20px;
+}
+
 :root[data-style="newyear"] .match-card .match-person {
   border: 1px solid color-mix(in srgb, var(--holiday-ice) 40%, var(--line));
   background:
