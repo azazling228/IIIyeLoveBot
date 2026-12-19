@@ -5659,7 +5659,7 @@ button.feed-author-name {
   inset: -3.3333%;
 }
 
-:root[data-style="classic"] .profile-settings-sheet .sheet-heading h2 {
+:root[data-style="classic"] #profile-settings-title {
   font-size: 32px;
 }
 
@@ -6893,7 +6893,7 @@ button.feed-author-name {
 :root[data-style="newyear"] .profile-title { font-size: 22px; }
 :root[data-style="newyear"] .profile-panel h2 { font-size: 23px; }
 :root[data-style="newyear"] .sheet-heading h2 { font-size: 22px; }
-:root[data-style="newyear"] .profile-settings-sheet .sheet-heading h2 {
+:root[data-style="newyear"] #profile-settings-title {
   font-size: 32px;
 }
 
