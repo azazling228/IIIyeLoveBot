@@ -136,6 +136,7 @@
   font-weight: 400;
   font-display: swap;
   src: url("./fonts/irmologion.ttf") format("truetype");
+  unicode-range: U+0000-002F, U+003A-10FFFF;
 }
 
 :root {
