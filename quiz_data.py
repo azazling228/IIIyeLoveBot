@@ -577,7 +577,7 @@ TITLE_RANGES = (
     (95, 100, "Магистр ШУЕ", "title-master"),
     (80, 94, "Безумец", "title-mad"),
     (65, 79, "Знаток", "title-expert"),
-    (50, 64, "Почётный зритель", "title-viewer"),
+    (50, 64, "Почетный зрил", "title-viewer"),
     (0, 49, "Позер", "title-poser"),
 )
 

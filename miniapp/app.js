@@ -136,7 +136,7 @@
       "Магистр ШУЕ": "title-master",
       "Безумец": "title-mad",
       "Знаток": "title-expert",
-      "Почётный зритель": "title-viewer",
+      "Почетный зрил": "title-viewer",
       "Позёр": "title-poser",
       "Позер": "title-poser",
       "Лега": "title-lega",
@@ -3221,7 +3221,7 @@
           <li><span class="title-master">Магистр ШУЕ</span><strong>95–100%</strong></li>
           <li><span class="title-mad">Безумец</span><strong>80–94%</strong></li>
           <li><span class="title-expert">Знаток</span><strong>65–79%</strong></li>
-          <li><span class="title-viewer">Почётный зритель</span><strong>50–64%</strong></li>
+          <li><span class="title-viewer">Почетный зрил</span><strong>50–64%</strong></li>
           <li><span class="title-poser">Позер</span><strong>меньше 50%</strong></li>
         </ul>
       </section>

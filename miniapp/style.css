@@ -406,6 +406,15 @@ button { color: inherit; }
   color: var(--ink);
 }
 .profile-title { margin: 0 0 4px; font-size: 21px; line-height: 1.2; letter-spacing: -.5px; overflow-wrap: anywhere; }
+.profile-title .display-name { flex-wrap: wrap; }
+.profile-title .user-title-inline {
+  flex: 0 1 auto;
+  max-width: 100%;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
+}
 .profile-age { white-space: nowrap; }
 .profile-meta { margin: 0; color: var(--muted); font-size: 14px; }
 .profile-description {
@@ -6127,7 +6136,7 @@ button.feed-author-name {
 }
 
 :root[data-style] .system-chat-actions .primary-button {
-  font-size: 25px;
+  font-size: 23px;
 }
 
 .support-avatar {
