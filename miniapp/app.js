@@ -75,6 +75,10 @@
     })[character]);
   }
 
+  function renderPercent(value) {
+    return `${escapeHtml(value)}<span class="percent-sign">%</span>`;
+  }
+
   function displayName(profile) {
     return `<span class="display-name">
       <span class="display-name-text">${escapeHtml(profile.name)}</span>${renderQuizTitle(
@@ -918,7 +922,7 @@
                 : ""}
               ${renderProfileTags(profile.profile_tags)}
               ${profile.quiz_percent !== null && profile.quiz_percent !== undefined
-                ? `<p class="profile-quiz-rating">♛ Рейтинг теста: ${profile.quiz_percent}%</p>`
+                ? `<p class="profile-quiz-rating">♛ Рейтинг теста: ${renderPercent(profile.quiz_percent)}</p>`
                 : ""}
             </div>
           </article>
@@ -1117,7 +1121,7 @@
           <span class="person-name">${displayName(profile)}, ${profile.age}</span>
           <span class="person-preview">${escapeHtml(profile.city)}${profile.description ? ` · ${escapeHtml(profile.description)}` : ""}</span>
           ${profile.quiz_percent !== null && profile.quiz_percent !== undefined
-            ? `<small class="quiz-card-rating">♛ Рейтинг теста: ${profile.quiz_percent}%</small>`
+            ? `<small class="quiz-card-rating">♛ Рейтинг теста: ${renderPercent(profile.quiz_percent)}</small>`
             : ""}
         </span>
         <span class="unread">♥</span>
@@ -1185,7 +1189,7 @@
           : "<p class=\"profile-hint\">Пользователь не добавил описание.</p>"}
         ${renderProfileTags(profile.profile_tags)}
         ${profile.quiz_percent !== null && profile.quiz_percent !== undefined
-          ? `<p class="profile-quiz-rating">♛ Рейтинг теста: ${profile.quiz_percent}%</p>`
+          ? `<p class="profile-quiz-rating">♛ Рейтинг теста: ${renderPercent(profile.quiz_percent)}</p>`
           : ""}
         <div class="public-profile-actions">
           <button class="primary-button" id="like-public-profile" type="button">
@@ -1852,7 +1856,7 @@
               <span class="person-name">${displayName(chat)}, ${chat.age}</span>
               <span class="person-preview">${escapeHtml(chat.last_message || chat.city)}</span>
               ${chat.quiz_percent !== null && chat.quiz_percent !== undefined
-                ? `<small class="quiz-card-rating">♛ ${chat.quiz_percent}%</small>`
+                ? `<small class="quiz-card-rating">♛ ${renderPercent(chat.quiz_percent)}</small>`
                 : ""}
             </span>
             ${chat.unread_count ? `<span class="unread">${chat.unread_count}</span>` : ""}
@@ -2112,7 +2116,7 @@
                 <span class="person-name">${displayName(match)}, ${match.age}</span>
                 <span class="person-preview">${escapeHtml(match.city)}</span>
                 ${match.quiz_percent !== null && match.quiz_percent !== undefined
-                  ? `<small class="quiz-card-rating">♛ ${match.quiz_percent}%</small>`
+                  ? `<small class="quiz-card-rating">♛ ${renderPercent(match.quiz_percent)}</small>`
                   : ""}
               </span>
               <span class="match-heart">♥</span>
@@ -3177,7 +3181,7 @@
     const quiz = state.quiz;
     const hasAttempts = quiz.unlimited_attempts || quiz.attempts_remaining > 0;
     const scoreText = quiz.has_result
-      ? `${quiz.best_score}/${quiz.total_questions} · ${quiz.percent}%`
+      ? `${quiz.best_score}/${quiz.total_questions} · ${renderPercent(quiz.percent)}`
       : "Ещё не проходил";
     main.innerHTML = `
       <button class="back-button" id="quiz-back" type="button">
@@ -3218,11 +3222,11 @@
       <section class="quiz-rules-card">
         <h2>Звания за лучший результат</h2>
         <ul class="quiz-title-list">
-          <li><span class="title-master">Магистр ШУЕ</span><strong>95–100%</strong></li>
-          <li><span class="title-mad">Безумец</span><strong>80–94%</strong></li>
-          <li><span class="title-expert">Знаток</span><strong>65–79%</strong></li>
-          <li><span class="title-viewer">Почетный зрил</span><strong>50–64%</strong></li>
-          <li><span class="title-poser">Позер</span><strong>меньше 50%</strong></li>
+          <li><span class="title-master">Магистр ШУЕ</span><strong>${renderPercent("95–100")}</strong></li>
+          <li><span class="title-mad">Безумец</span><strong>${renderPercent("80–94")}</strong></li>
+          <li><span class="title-expert">Знаток</span><strong>${renderPercent("65–79")}</strong></li>
+          <li><span class="title-viewer">Почетный зрил</span><strong>${renderPercent("50–64")}</strong></li>
+          <li><span class="title-poser">Позер</span><strong>меньше ${renderPercent(50)}</strong></li>
         </ul>
       </section>
       <section class="quiz-leaderboard">
@@ -3298,7 +3302,7 @@
               </span>
               <small>${entry.score}/${entry.total_questions} правильных</small>
             </span>
-            <strong class="quiz-ranking-score">${entry.percent}%</strong>
+            <strong class="quiz-ranking-score">${renderPercent(entry.percent)}</strong>
           </li>`).join("")}
       </ol>`;
     list.querySelectorAll("[data-quiz-profile]").forEach((button) => {
@@ -3389,10 +3393,10 @@
     main.innerHTML = `
       <section class="quiz-result-card ${quizTitleClass(result.title)}">
         <div class="quiz-result-crown">♛</div>
-        <h1>${result.percent}%</h1>
+        <h1>${renderPercent(result.percent)}</h1>
         <p>${result.score} из ${result.total_questions} правильных ответов</p>
         <h2>${escapeHtml(result.title)}</h2>
-        <p>Лучший результат: ${result.best_score}/${result.total_questions} · ${result.best_percent}% — ${escapeHtml(result.best_title)}</p>
+        <p>Лучший результат: ${result.best_score}/${result.total_questions} · ${renderPercent(result.best_percent)} — ${escapeHtml(result.best_title)}</p>
         <button class="primary-button" id="quiz-result-leaderboard">Посмотреть рейтинг</button>
         <button class="secondary-button" id="quiz-result-home">В раздел теста</button>
       </section>`;
@@ -3455,7 +3459,7 @@
         </div>
         ${profile.quiz_percent !== null && profile.quiz_percent !== undefined
           ? `<div class="profile-stat">
-              <span class="profile-stat-value">${profile.quiz_percent}%</span>
+              <span class="profile-stat-value">${renderPercent(profile.quiz_percent)}</span>
               <span class="profile-stat-label">Тест</span>
             </div>`
           : ""}
@@ -3467,7 +3471,7 @@
           <span class="setting-copy">
             <strong>Тест и таблица лидеров</strong>
             <small>${profile.quiz_percent !== null && profile.quiz_percent !== undefined
-              ? `Твой лучший результат: ${profile.quiz_percent}%`
+              ? `Твой лучший результат: ${renderPercent(profile.quiz_percent)}`
               : "Пройди тест, чтобы попасть в рейтинг"}</small>
           </span>
           <span class="setting-chevron">›</span>

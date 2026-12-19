@@ -136,16 +136,7 @@
   font-weight: 400;
   font-display: swap;
   src: url("./fonts/irmologion.ttf") format("truetype");
-  unicode-range: U+0000-0024, U+0026-002F, U+003A-003E, U+0040-10FFFF;
-}
-
-@font-face {
-  font-family: "Irmologion";
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: swap;
-  src: url("./fonts/rubik-latin.woff2") format("woff2");
-  unicode-range: U+0025;
+  unicode-range: U+0000-002F, U+003A-003E, U+0040-10FFFF;
 }
 
 :root {
@@ -6340,6 +6331,10 @@ button.feed-author-name {
 
 :root[data-style="newyear"] .setting-chevron,
 :root[data-style="newyear"] .anonymous-avatar {
+  font-family: "Rubik", "Segoe UI", sans-serif;
+}
+
+:root[data-style="newyear"] .percent-sign {
   font-family: "Rubik", "Segoe UI", sans-serif;
 }
 
