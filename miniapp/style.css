@@ -1630,7 +1630,10 @@ body {
   outline-offset: 3px;
 }
 .location-suggest-button { width: 100%; margin-top: 6px; }
-.location-privacy-hint { margin: 0 0 8px; }
+.location-privacy-hint {
+  margin: 0 0 8px;
+  text-align: left;
+}
 .send-button:active,
 .round-action:active,
 .nav-item:active {
@@ -7039,7 +7042,6 @@ button.feed-author-name {
 
 :root[data-style="newyear"] .profile-form .location-privacy-hint {
   font-family: "Rubik", "Segoe UI", sans-serif;
-  text-align: left;
 }
 
 :root[data-style="newyear"] .public-profile-actions button,
