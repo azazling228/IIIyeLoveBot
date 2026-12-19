@@ -136,7 +136,7 @@
   font-weight: 400;
   font-display: swap;
   src: url("./fonts/irmologion.ttf") format("truetype");
-  unicode-range: U+0000-002F, U+003A-10FFFF;
+  unicode-range: U+0000-002F, U+003A-003E, U+0040-10FFFF;
 }
 
 :root {
@@ -894,7 +894,7 @@ button { color: inherit; }
   border-radius: 4px;
   background: transparent;
   font: inherit;
-  font-size: .56em;
+  font-size: calc(.56em + 2px);
   font-weight: 800;
   line-height: 1.1;
   text-overflow: clip;
@@ -5643,10 +5643,6 @@ button.feed-author-name {
   line-height: 1.15;
 }
 
-:root[data-style="classic"] .user-title-inline {
-  font-size: calc(.56em + 2px);
-}
-
 :root[data-style="classic"] .public-profile-panel::before {
   inset: -3.3333%;
 }
@@ -6276,7 +6272,7 @@ button.feed-author-name {
     20% 28%, 17% 19%, 14% 29%, 11% 21%, 8% 31%, 5% 20%, 2% 27%, 0 23%
   );
   --holiday-snow-bottom-edge: polygon(
-    0 100%, 2% 76%, 5% 54%, 9% 49%, 13% 62%, 17% 47%, 21% 57%,
+    0 100%, 4% 100%, 7% 100%, 10% 96%, 13% 71%, 17% 47%, 21% 57%,
     26% 50%, 30% 63%, 32% 92%, 34% 100%, 36% 68%, 39% 48%,
     44% 56%, 49% 45%, 54% 60%, 59% 50%, 63% 62%, 67% 52%,
     70% 90%, 72% 100%, 74% 66%, 77% 49%, 82% 58%, 87% 47%,
@@ -6331,6 +6327,11 @@ button.feed-author-name {
 
 :root[data-style="newyear"] .app-shell {
   font-family: var(--holiday-display-font);
+}
+
+:root[data-style="newyear"] .setting-chevron,
+:root[data-style="newyear"] .anonymous-avatar {
+  font-family: "Rubik", "Segoe UI", sans-serif;
 }
 
 :root[data-style="newyear"] .brand-mark {
@@ -6402,6 +6403,14 @@ button.feed-author-name {
   box-shadow:
     inset 0 1px 0 var(--holiday-card-highlight),
     0 5px 14px color-mix(in srgb, var(--holiday-ice) 10%, transparent);
+}
+
+:root[data-style="newyear"] .profile-stats-card .profile-stat-value {
+  font-size: 27px;
+}
+
+:root[data-style="newyear"] .profile-stats-card .profile-stat-label {
+  font-size: 16px;
 }
 
 :root[data-style="newyear"] .match-card .match-person {
@@ -6670,6 +6679,7 @@ button.feed-author-name {
 
 :root[data-style="newyear"] .bubble {
   position: relative;
+  font-family: "Rubik", "Segoe UI", sans-serif;
   border: 2px solid transparent;
   background-image:
     var(--holiday-pattern),
