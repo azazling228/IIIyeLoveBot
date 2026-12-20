@@ -7056,6 +7056,28 @@ button.feed-author-name {
   font-weight: 400;
 }
 
+:root[data-style="newyear"] .feed-author {
+  align-items: center;
+  gap: 10px;
+}
+
+:root[data-style="newyear"] .feed-author-copy {
+  gap: 2px;
+  line-height: 1.05;
+}
+
+:root[data-style="newyear"] .feed-author-copy > strong {
+  font-size: 20px;
+  line-height: 1.05;
+}
+
+:root[data-style="newyear"] .feed-author-name .display-name {
+  flex-wrap: nowrap;
+  align-items: baseline;
+  gap: 5px;
+  line-height: 1.05;
+}
+
 :root[data-style="newyear"] .display-name-text--latin {
   font-family: "Rubik", "Segoe UI", sans-serif;
   font-weight: 700;
