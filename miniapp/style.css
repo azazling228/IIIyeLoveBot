@@ -7062,11 +7062,15 @@ button.feed-author-name {
 }
 
 :root[data-style="newyear"] .feed-author-name {
-  font-size: 22px;
+  font-size: 26px;
+}
+
+:root[data-style="newyear"] .feed-author-name .display-name-text {
+  font-size: 26px;
 }
 
 :root[data-style="newyear"] .feed-author-name .user-title-inline {
-  font-size: 16px;
+  font-size: 14px;
 }
 
 :root[data-style="newyear"] .feed-author-copy > span {
