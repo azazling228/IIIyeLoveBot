@@ -80,8 +80,9 @@
   }
 
   function displayName(profile) {
+    const latinNameClass = /[A-Za-z]/u.test(profile.name || "") ? " display-name-text--latin" : "";
     return `<span class="display-name">
-      <span class="display-name-text">${escapeHtml(profile.name)}</span>${renderQuizTitle(
+      <span class="display-name-text${latinNameClass}">${escapeHtml(profile.name)}</span>${renderQuizTitle(
         profile.quiz_title,
         profile.quiz_percent,
         profile.gender,
@@ -108,8 +109,9 @@
   }
 
   function renderFeedAuthorName(author) {
+    const latinNameClass = /[A-Za-z]/u.test(author.author_name || "") ? " display-name-text--latin" : "";
     return `<span class="display-name">
-      <span class="display-name-text">${escapeHtml(author.author_name)}</span>${renderQuizTitleLabel(author.quiz_title)}
+      <span class="display-name-text${latinNameClass}">${escapeHtml(author.author_name)}</span>${renderQuizTitleLabel(author.quiz_title)}
     </span>`;
   }
 
