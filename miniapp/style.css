@@ -7072,11 +7072,11 @@ button.feed-author-name {
 }
 
 :root[data-style="newyear"] .feed-author-name {
-  font-size: 26px;
+  font-size: 22px;
 }
 
 :root[data-style="newyear"] .feed-author-name .display-name-text {
-  font-size: 26px;
+  font-size: 22px;
 }
 
 :root[data-style="newyear"] .feed-author-name .user-title-inline {
