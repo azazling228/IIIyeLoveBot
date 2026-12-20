@@ -7061,6 +7061,11 @@ button.feed-author-name {
   font-size: 14px;
 }
 
+:root[data-style="newyear"] .person-row .person-preview {
+  font-family: "Rubik", "Segoe UI", sans-serif;
+  font-weight: 400;
+}
+
 :root[data-style="newyear"] .feed-author-name {
   font-size: 26px;
 }
