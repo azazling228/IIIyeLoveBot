@@ -7062,11 +7062,11 @@ button.feed-author-name {
 }
 
 :root[data-style="newyear"] .feed-author-name {
-  font-size: 22px;
+  font-size: 20px;
 }
 
 :root[data-style="newyear"] .feed-author-name .display-name-text {
-  font-size: 22px;
+  font-size: 20px;
 }
 
 :root[data-style="newyear"] .feed-author-name .user-title-inline {
