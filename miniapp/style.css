@@ -7065,6 +7065,10 @@ button.feed-author-name {
   font-size: 20px;
 }
 
+:root[data-style="newyear"] .feed-author-copy > strong {
+  font-size: 20px;
+}
+
 :root[data-style="newyear"] .feed-author-name .display-name-text {
   font-size: 20px;
 }
