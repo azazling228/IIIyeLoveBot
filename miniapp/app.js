@@ -3924,11 +3924,13 @@
             <div class="profile-tag-options-group">
               ${category.tags.map((tag) => {
                 const selected = state.profileTagsSelection.includes(tag.id);
+                const latinFurryTag = category.id === "furry"
+                  && /[A-Za-z]/u.test(tag.label);
                 return `<button class="profile-tag-option ${selected ? "selected" : ""}"
                   type="button" data-profile-tag="${escapeHtml(tag.id)}"
                   data-profile-tag-category="${escapeHtml(category.id)}"
                   aria-pressed="${selected}">
-                  <span>${escapeHtml(tag.label)}</span><span class="profile-tag-check" aria-hidden="true">${selected ? "✓" : "+"}</span>
+                  <span class="${latinFurryTag ? "profile-tag-label--latin" : ""}">${escapeHtml(tag.label)}</span><span class="profile-tag-check" aria-hidden="true">${selected ? "✓" : "+"}</span>
                 </button>`;
               }).join("")}
             </div>`).join("")

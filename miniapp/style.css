@@ -7152,6 +7152,10 @@ button.feed-author-name {
   font-size: 15px;
 }
 
+:root[data-style="newyear"] .profile-tags-sheet .profile-tag-label--latin {
+  font-family: "Rubik", "Segoe UI", sans-serif;
+}
+
 :root[data-style="newyear"] .profile-tags-sheet .profile-tag-search-category {
   font-size: 16px;
 }
