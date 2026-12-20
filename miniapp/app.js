@@ -3606,7 +3606,8 @@
 
     content.innerHTML = `
       <button class="settings-subsection-back" type="button" data-settings-back>
-        ‹ Настройки
+        <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-back"></use></svg>
+        <span>Настройки</span>
       </button>`;
     content.querySelector("[data-settings-back]").addEventListener(
       "click",

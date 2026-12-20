@@ -4632,6 +4632,9 @@ button.feed-author-name {
 }
 
 .settings-subsection-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   margin: 0 0 8px;
   padding: 4px 0;
   border: 0;
@@ -6614,6 +6617,18 @@ button.feed-author-name {
 :root[data-style="newyear"] .theme-tile {
   color: var(--ink);
   background-color: var(--surface);
+}
+
+:root[data-style="newyear"] .theme-tile-copy strong {
+  font-size: 18px;
+}
+
+:root[data-style="newyear"] .theme-tile-aero .theme-tile-copy strong {
+  font-family: "Rubik", "Segoe UI", sans-serif;
+}
+
+:root[data-style="newyear"] .settings-subsection-back {
+  font-size: 18px;
 }
 
 :root[data-style="newyear"] .profile-settings-card,
