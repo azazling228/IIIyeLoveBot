@@ -6810,18 +6810,8 @@ button.feed-author-name {
 :root[data-style="newyear"][data-theme="dark"] .quiz-question-card::after,
 :root[data-style="newyear"][data-theme="dark"] .feed-board-tabs::after,
 :root[data-style="newyear"][data-theme="dark"] .connection-tabs::after {
-  display: block;
-  position: absolute;
-  z-index: 2;
-  right: 3px;
-  bottom: -1px;
-  left: 3px;
-  height: 8px;
-  border-radius: 0 0 12px 12px;
-  content: "";
-  background: linear-gradient(0deg, #fff 0%, #e2f6ee 80%);
-  clip-path: var(--holiday-snow-bottom-edge);
-  pointer-events: none;
+  display: none;
+  content: none;
 }
 
 :root[data-style="newyear"][data-theme="dark"] .match-card .match-person::before,
