@@ -67,6 +67,8 @@ FURRY_BADGES = {
     },
 }
 
+BADGE_ASSET_VERSION = 2
+
 
 def furry_badge_details(badge_id):
     badge = FURRY_BADGES.get(badge_id)
@@ -75,5 +77,5 @@ def furry_badge_details(badge_id):
     return {
         "id": badge_id,
         **badge,
-        "image": f"/badges/furry/{badge_id}",
+        "image": f"/badges/furry/{badge_id}?v={BADGE_ASSET_VERSION}",
     }
