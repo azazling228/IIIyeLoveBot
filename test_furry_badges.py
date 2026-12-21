@@ -113,7 +113,7 @@ class FurryBadgeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(profile["furry_badge"]["id"], "fox")
         self.assertEqual(profile["furry_badge"]["phrase"], "Хи-хи, приветик!")
 
-        response = await self.client.get("/badges/furry/fox")
+        response = await self.client.get(profile["furry_badge"]["image"])
         self.assertEqual(response.status, 200)
         self.assertEqual(response.content_type, "image/png")
         self.assertGreater(len(await response.read()), 0)

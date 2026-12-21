@@ -75,5 +75,5 @@ def furry_badge_details(badge_id):
     return {
         "id": badge_id,
         **badge,
-        "image": f"/badges/furry/{badge['filename']}",
+        "image": f"/badges/furry/{badge_id}",
     }
