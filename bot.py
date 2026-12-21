@@ -6,7 +6,7 @@ import time
 from urllib.parse import urlsplit
 from dotenv import load_dotenv
 from aiogram import BaseMiddleware, Bot, Dispatcher
-from aiogram.filters import CommandStart
+from aiogram.filters import Command, CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import (
@@ -62,7 +62,9 @@ from database import (
     get_reengagement_candidates,
     expire_timed_user_bans,
     add_system_message,
+    update_furry_badge,
 )
+from furry_badges import FURRY_BADGES
 from profile_tags import PROFILE_TAG_CATEGORIES
 
 # ==========================================
@@ -1049,6 +1051,66 @@ async def registration_photo(
 # ==========================================
 # ЗНАКОМСТВА
 # ==========================================
+
+@dp.message(Command("furry"))
+@dp.message(lambda message: (message.text or "").strip().casefold() == "фурри")
+async def choose_furry_badge(message: Message):
+    if not get_user(message.from_user.id):
+        await message.answer("Сначала создай анкету через /start.")
+        return
+    badge_buttons = [
+        InlineKeyboardButton(
+            text=f"{badge['emoji']} {badge['name']}",
+            callback_data=f"furry_badge:{badge_id}",
+        )
+        for badge_id, badge in FURRY_BADGES.items()
+    ]
+    keyboard = InlineKeyboardMarkup(
+        inline_keyboard=[
+            badge_buttons[index:index + 2]
+            for index in range(0, len(badge_buttons), 2)
+        ]
+    )
+    badge_list = "\n".join(
+        f"{badge['emoji']} {badge['name']}"
+        for badge in FURRY_BADGES.values()
+    )
+    await message.answer(
+        "Привет! Выбери звериный значок для своего ника в приложении:\n\n"
+        f"{badge_list}\n\n"
+        "Ты сможешь поменять его, снова отправив /furry.",
+        reply_markup=keyboard,
+    )
+
+
+@dp.callback_query(
+    lambda callback: (callback.data or "").startswith("furry_badge:")
+)
+async def select_furry_badge(callback: CallbackQuery):
+    badge_id = callback.data.removeprefix("furry_badge:")
+    badge = FURRY_BADGES.get(badge_id)
+    if not badge:
+        await callback.answer("Неизвестный значок.", show_alert=True)
+        return
+    if not get_user(callback.from_user.id):
+        await callback.answer(
+            "Сначала создай анкету через /start.",
+            show_alert=True,
+        )
+        return
+    if not update_furry_badge(callback.from_user.id, badge_id):
+        await callback.answer(
+            "Не удалось найти анкету. Создай её через /start.",
+            show_alert=True,
+        )
+        return
+    await callback.answer(f"Выбран значок: {badge['name']}!")
+    if callback.message:
+        await callback.message.edit_text(
+            f"🎉 Ты выбрал значок {badge['emoji']} {badge['name']}!\n"
+            "Он появится рядом с твоим именем в приложении."
+        )
+
 
 @dp.message(
     lambda message: message.text == "💘 Знакомства"

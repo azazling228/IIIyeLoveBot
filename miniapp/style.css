@@ -916,6 +916,17 @@ button { color: inherit; }
   vertical-align: baseline;
 }
 .display-name-text { min-width: 0; overflow-wrap: anywhere; }
+.furry-badge-inline {
+  display: inline-flex;
+  width: 1.15em;
+  height: 1.15em;
+  flex: 0 0 auto;
+  align-self: center;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.furry-badge-inline img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .title-master { color: #ffcc45 !important; text-shadow: 0 0 12px rgba(255, 197, 50, .55); }
 .title-mad { color: #ff6ad5 !important; text-shadow: 0 0 10px rgba(255, 79, 200, .35); }
 .title-expert { color: #6de8ff !important; text-shadow: 0 0 10px rgba(80, 212, 255, .35); }

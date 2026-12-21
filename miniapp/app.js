@@ -82,11 +82,20 @@
   function displayName(profile) {
     const latinNameClass = /[A-Za-z]/u.test(profile.name || "") ? " display-name-text--latin" : "";
     return `<span class="display-name">
-      <span class="display-name-text${latinNameClass}">${escapeHtml(profile.name)}</span>${renderQuizTitle(
+      <span class="display-name-text${latinNameClass}">${escapeHtml(profile.name)}</span>${renderFurryBadge(profile.furry_badge)}${renderQuizTitle(
         profile.quiz_title,
         profile.quiz_percent,
         profile.gender,
       )}
+    </span>`;
+  }
+
+  function renderFurryBadge(badge) {
+    if (!badge) return "";
+    return `<span class="furry-badge-inline" role="button" tabindex="0"
+      data-furry-badge data-message="${escapeHtml(badge.phrase)}"
+      aria-label="Значок: ${escapeHtml(badge.name)}">
+      <img src="${escapeHtml(badge.image)}" alt="">
     </span>`;
   }
 
@@ -111,8 +120,17 @@
   function renderFeedAuthorName(author) {
     const latinNameClass = /[A-Za-z]/u.test(author.author_name || "") ? " display-name-text--latin" : "";
     return `<span class="display-name">
-      <span class="display-name-text${latinNameClass}">${escapeHtml(author.author_name)}</span>${renderQuizTitleLabel(author.quiz_title)}
+      <span class="display-name-text${latinNameClass}">${escapeHtml(author.author_name)}</span>${renderFurryBadge(author.furry_badge)}${renderQuizTitleLabel(author.quiz_title)}
     </span>`;
+  }
+
+  function showFurryBadgePopup(badge) {
+    const message = badge.dataset.message;
+    if (typeof telegram?.showPopup === "function") {
+      telegram.showPopup({ message, buttons: [{ type: "ok" }] });
+    } else {
+      window.alert(message);
+    }
   }
 
   function showQuizTitlePopup(badge) {
@@ -164,6 +182,23 @@
     event.preventDefault();
     event.stopPropagation();
     showQuizTitlePopup(badge);
+  }, true);
+
+  main.addEventListener("click", (event) => {
+    const badge = event.target.closest("[data-furry-badge]");
+    if (!badge) return;
+    event.preventDefault();
+    event.stopPropagation();
+    showFurryBadgePopup(badge);
+  }, true);
+
+  main.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    const badge = event.target.closest("[data-furry-badge]");
+    if (!badge) return;
+    event.preventDefault();
+    event.stopPropagation();
+    showFurryBadgePopup(badge);
   }, true);
 
   async function api(path, options = {}) {
@@ -3296,6 +3331,7 @@
                 <button class="quiz-ranking-profile" type="button" data-quiz-profile="${entry.id}">
                   ${displayName({
                     name: entry.name,
+                    furry_badge: entry.furry_badge,
                     quiz_title: entry.title,
                     quiz_percent: entry.percent,
                     gender: entry.gender,

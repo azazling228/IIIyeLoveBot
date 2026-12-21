@@ -2,6 +2,7 @@ import os
 import json
 import sqlite3
 from datetime import datetime, timedelta, timezone
+from furry_badges import FURRY_BADGES
 from profile_tags import normalize_profile_tags
 
 os.makedirs("/app/data", exist_ok=True)
@@ -18,6 +19,7 @@ SYSTEM_CHAT_WELCOME = (
     "в фоне, а о совпадении придёт уведомление; каждый сам решает, открывать ли свой профиль;\n"
     "• публиковать посты и комментарии в тематической ленте, в том числе анонимно;\n"
     "• проходить тест на знание нижнего интернета, получать звания и смотреть рейтинг;\n"
+    "• выбирать звериный значок для ника командой /furry;\n"
     "• выбирать оформление приложения и настраивать уведомления;\n"
     "• отправлять жалобы на анкеты и блокировать пользователей.\n\n"
     "Приятного знакомства!"
@@ -64,7 +66,8 @@ def init_database():
                 quiz_attempts_remaining INTEGER NOT NULL DEFAULT 2,
                 quiz_last_refill_month TEXT NOT NULL DEFAULT '',
                 quiz_show_title INTEGER NOT NULL DEFAULT 1,
-                profile_tags TEXT NOT NULL DEFAULT '[]'
+                profile_tags TEXT NOT NULL DEFAULT '[]',
+                furry_badge TEXT
             )
         """)
 
@@ -106,6 +109,7 @@ def init_database():
             ("quiz_last_refill_month", "TEXT NOT NULL DEFAULT ''"),
             ("quiz_show_title", "INTEGER NOT NULL DEFAULT 1"),
             ("profile_tags", "TEXT NOT NULL DEFAULT '[]'"),
+            ("furry_badge", "TEXT"),
         ):
             if column_name not in column_names:
                 connection.execute(
@@ -699,6 +703,21 @@ def get_user(telegram_id):
             (telegram_id,)
         ).fetchone()
         return user
+    finally:
+        connection.close()
+
+
+def update_furry_badge(telegram_id, badge_id):
+    if badge_id not in FURRY_BADGES:
+        raise ValueError(f"Unknown furry badge: {badge_id}")
+    connection = get_connection()
+    try:
+        cursor = connection.execute(
+            "UPDATE users SET furry_badge = ? WHERE telegram_id = ?",
+            (badge_id, telegram_id),
+        )
+        connection.commit()
+        return cursor.rowcount > 0
     finally:
         connection.close()
 
@@ -1718,7 +1737,8 @@ def get_matches(
                 users.city,
                 users.photo_file_id,
                 users.description,
-                users.quiz_show_title
+                users.quiz_show_title,
+                users.furry_badge
             FROM matches
             JOIN users
                 ON users.telegram_id =
@@ -3197,6 +3217,7 @@ def get_feed_posts(viewer_id, board, limit=50):
                 users.name AS author_name,
                 users.gender AS author_gender,
                 users.quiz_show_title,
+                users.furry_badge,
                 (
                     SELECT CAST(ROUND(
                         100.0 * quiz_results.score / quiz_results.total_questions
@@ -3304,6 +3325,7 @@ def get_feed_comments(viewer_id, post_id):
                 users.name AS author_name,
                 users.gender AS author_gender,
                 users.quiz_show_title,
+                users.furry_badge,
                 (
                     SELECT CAST(ROUND(
                         100.0 * quiz_results.score / quiz_results.total_questions
@@ -3655,6 +3677,7 @@ def get_quiz_leaderboard(gender=None, excluded_user_id=None):
                 users.name,
                 users.gender,
                 users.quiz_show_title,
+                users.furry_badge,
                 best_results.score,
                 best_results.total_questions,
                 best_results.percent

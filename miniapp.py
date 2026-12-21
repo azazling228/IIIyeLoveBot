@@ -110,6 +110,7 @@ from database import (
     touch_user_activity,
 )
 from quiz_data import QUESTIONS, quiz_title
+from furry_badges import furry_badge_details
 from profile_tags import (
     PROFILE_TAG_CATEGORIES,
     normalize_profile_tags,
@@ -234,6 +235,7 @@ def _profile_payload(profile, admin_ids=None):
         "city": profile["city"],
         "description": profile["description"] or "",
         "profile_tags": profile_tag_details(profile_tags),
+        "furry_badge": furry_badge_details(profile["furry_badge"]),
         "has_photo": bool(photo_ids),
         "photos": [
             f"/api/profiles/{profile['telegram_id']}/photos/{index}"
@@ -258,6 +260,7 @@ def _chat_payload(chat, admin_ids=None):
         "gender": chat["gender"],
         "city": chat["city"],
         "description": chat["description"] or "",
+        "furry_badge": furry_badge_details(chat["furry_badge"]),
         "has_photo": bool(chat["photo_file_id"]),
         "last_message": chat["last_message"] or "",
         "last_message_at": chat["last_message_at"] or chat["created_at"],
@@ -386,7 +389,7 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             "/vintage-chat-row-frame.svg",
             "/healthz",
             "/legal",
-        } or request.path.startswith("/fonts/"):
+        } or request.path.startswith(("/fonts/", "/badges/furry/")):
             return await handler(request)
         authorization = request.headers.get("Authorization", "")
         if not authorization.startswith("tma "):
@@ -440,6 +443,15 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             raise web.HTTPNotFound()
         return web.FileResponse(
             font_path,
+            headers={"Cache-Control": "public, max-age=31536000, immutable"},
+        )
+
+    async def furry_badge_asset(request):
+        badge = furry_badge_details(request.match_info["badge_id"])
+        if not badge:
+            raise web.HTTPNotFound()
+        return web.FileResponse(
+            MINIAPP_DIR / "badges" / "furry" / badge["filename"],
             headers={"Cache-Control": "public, max-age=31536000, immutable"},
         )
 
@@ -657,6 +669,11 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             post_data["has_photo"] = (
                 not is_anonymous and bool(get_profile_photo_ids(post))
             )
+            post_data["furry_badge"] = (
+                None
+                if is_anonymous
+                else furry_badge_details(post_data["furry_badge"])
+            )
             if is_anonymous:
                 post_data["quiz_title"] = None
                 post_data["quiz_percent"] = None
@@ -739,6 +756,11 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             comment_data["is_own"] = comment_data["author_id"] == user_id
             comment_data["has_photo"] = (
                 not is_anonymous and bool(get_profile_photo_ids(comment))
+            )
+            comment_data["furry_badge"] = (
+                None
+                if is_anonymous
+                else furry_badge_details(comment_data["furry_badge"])
             )
             if is_anonymous:
                 comment_data["quiz_title"] = None
@@ -1000,6 +1022,7 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
                         "rank": rank,
                         "id": entry["telegram_id"],
                         "name": entry["name"],
+                        "furry_badge": furry_badge_details(entry["furry_badge"]),
                         "gender": entry["gender"],
                         "percent": entry["percent"],
                         "score": entry["score"],
@@ -2465,6 +2488,7 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
     app.router.add_get("/vintage-wave-frame.svg", vintage_wave_frame)
     app.router.add_get("/vintage-chat-row-frame.svg", vintage_chat_row_frame)
     app.router.add_get("/fonts/{filename}", font_asset)
+    app.router.add_get("/badges/furry/{badge_id}", furry_badge_asset)
     app.router.add_get("/legal", legal)
     app.router.add_get("/healthz", health)
     app.router.add_get("/api/me", me)
