@@ -94,6 +94,7 @@
     if (!badge) return "";
     return `<span class="furry-badge-inline" role="button" tabindex="0"
       data-furry-badge data-message="${escapeHtml(badge.phrase)}"
+      data-name="${escapeHtml(badge.name)}"
       aria-label="Значок: ${escapeHtml(badge.name)}">
       <img src="${escapeHtml(badge.image)}" alt="">
     </span>`;
@@ -125,12 +126,52 @@
   }
 
   function showFurryBadgePopup(badge) {
-    const message = badge.dataset.message;
-    if (typeof telegram?.showPopup === "function") {
-      telegram.showPopup({ message, buttons: [{ type: "ok" }] });
-    } else {
-      window.alert(message);
-    }
+    const name = badge.dataset.name;
+    const backdrop = document.createElement("div");
+    const dialog = document.createElement("section");
+    const title = document.createElement("h2");
+    const image = document.createElement("img");
+    const message = document.createElement("p");
+    const closeButton = document.createElement("button");
+    const previousOverflow = document.body.style.overflow;
+
+    backdrop.className = "furry-badge-dialog-backdrop";
+    dialog.className = "furry-badge-dialog";
+    dialog.setAttribute("role", "dialog");
+    dialog.setAttribute("aria-modal", "true");
+    dialog.setAttribute("aria-labelledby", "furry-badge-dialog-title");
+    dialog.setAttribute("aria-describedby", "furry-badge-dialog-message");
+    title.className = "furry-badge-dialog-title";
+    title.id = "furry-badge-dialog-title";
+    title.textContent = name;
+    image.className = "furry-badge-dialog-image";
+    image.src = badge.querySelector("img").src;
+    image.alt = `Значок: ${name}`;
+    message.className = "furry-badge-dialog-message";
+    message.id = "furry-badge-dialog-message";
+    message.textContent = badge.dataset.message;
+    closeButton.className = "furry-badge-dialog-close";
+    closeButton.type = "button";
+    closeButton.setAttribute("aria-label", "Закрыть");
+    closeButton.textContent = "×";
+
+    const close = () => {
+      backdrop.remove();
+      document.body.style.overflow = previousOverflow;
+      badge.focus();
+    };
+    closeButton.addEventListener("click", close);
+    backdrop.addEventListener("click", (event) => {
+      if (event.target === backdrop) close();
+    });
+    backdrop.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") close();
+    });
+    dialog.append(closeButton, title, image, message);
+    backdrop.append(dialog);
+    document.body.append(backdrop);
+    document.body.style.overflow = "hidden";
+    closeButton.focus();
   }
 
   function showQuizTitlePopup(badge) {
