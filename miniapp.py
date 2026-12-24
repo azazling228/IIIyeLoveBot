@@ -59,6 +59,7 @@ from database import (
     get_user_ban,
     get_active_user_bans,
     get_admin_action_history,
+    get_bot_statistics,
     get_profile_photo_ids,
     get_feed_posts,
     get_reports,
@@ -108,6 +109,7 @@ from database import (
     update_profile_fields,
     update_message_media_file_id,
     touch_user_activity,
+    record_bot_user_seen,
 )
 from quiz_data import QUESTIONS, quiz_title
 from furry_badges import furry_badge_details
@@ -405,6 +407,8 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
         request["telegram_user"] = telegram_user
         request["telegram_id"] = telegram_user["id"]
         touch_user_activity(request["telegram_id"])
+        if request["telegram_id"] not in admin_ids:
+            record_bot_user_seen(request["telegram_id"])
         if request["telegram_id"] not in admin_ids:
             ban = get_user_ban(request["telegram_id"])
             if ban:
@@ -1387,6 +1391,38 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
             return _json_error("Admin access required.", 403)
         return web.json_response(
             {"bans": [dict(ban) for ban in get_active_user_bans()]}
+        )
+
+    async def admin_statistics(request):
+        if request["telegram_id"] not in admin_ids:
+            return _json_error("Admin access required.", 403)
+        start_value = request.query.get("start_date", "")
+        end_value = request.query.get("end_date", "")
+        try:
+            start_date = datetime.strptime(start_value, "%Y-%m-%d").date()
+            end_date = datetime.strptime(end_value, "%Y-%m-%d").date()
+        except ValueError:
+            return _json_error(
+                "Choose valid start_date and end_date values (YYYY-MM-DD).",
+                400,
+            )
+        if start_date.isoformat() != start_value or end_date.isoformat() != end_value:
+            return _json_error(
+                "Choose valid start_date and end_date values (YYYY-MM-DD).",
+                400,
+            )
+        if start_date > end_date:
+            return _json_error("Start date must not be after end date.", 400)
+        statistics = get_bot_statistics(
+            start_date.isoformat(),
+            end_date.isoformat(),
+        )
+        return web.json_response(
+            {
+                "start_date": start_date.isoformat(),
+                "end_date": end_date.isoformat(),
+                **statistics,
+            }
         )
 
     async def admin_history(request):
@@ -2500,6 +2536,7 @@ def create_miniapp_app(bot, bot_token, admin_id=None):
         dismiss_admin_report,
     )
     app.router.add_get("/api/admin/bans", admin_bans)
+    app.router.add_get("/api/admin/statistics", admin_statistics)
     app.router.add_get("/api/admin/history", admin_history)
     app.router.add_get("/api/admin/support", admin_support_requests)
     app.router.add_post("/api/support/requests", create_support_request_endpoint)

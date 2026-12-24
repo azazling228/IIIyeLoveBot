@@ -115,6 +115,34 @@ def init_database():
                 connection.execute(
                     f"ALTER TABLE users ADD COLUMN {column_name} {column_definition}"
                 )
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS bot_statistics_events (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                event_type TEXT NOT NULL CHECK (
+                    event_type IN (
+                        'new_user',
+                        'profile_created',
+                        'profile_deleted',
+                        'match_created',
+                        'report_received'
+                    )
+                ),
+                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        connection.execute("""
+            CREATE INDEX IF NOT EXISTS idx_bot_statistics_events_created
+            ON bot_statistics_events(created_at, event_type)
+        """)
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS bot_statistics_seen_users (
+                telegram_id INTEGER PRIMARY KEY
+            )
+        """)
+        connection.execute("""
+            INSERT OR IGNORE INTO bot_statistics_seen_users (telegram_id)
+            SELECT telegram_id FROM users
+        """)
         if "last_active_at" not in column_names:
             connection.execute(
                 "ALTER TABLE users ADD COLUMN last_active_at TEXT"
@@ -707,6 +735,120 @@ def get_user(telegram_id):
         connection.close()
 
 
+def record_bot_user_seen(telegram_id):
+    connection = get_connection()
+    try:
+        cursor = connection.execute(
+            """
+            INSERT OR IGNORE INTO bot_statistics_seen_users (telegram_id)
+            VALUES (?)
+            """,
+            (telegram_id,),
+        )
+        if cursor.rowcount:
+            connection.execute(
+                """
+                INSERT INTO bot_statistics_events (event_type)
+                VALUES ('new_user')
+                """
+            )
+        connection.commit()
+        return cursor.rowcount > 0
+    finally:
+        connection.close()
+
+
+def get_bot_statistics(start_date, end_date):
+    connection = get_connection()
+    try:
+        totals = connection.execute(
+            """
+            SELECT
+                COALESCE(SUM(event_type = 'new_user'), 0) AS new_users,
+                COALESCE(SUM(event_type = 'profile_created'), 0) AS profiles_created,
+                COALESCE(SUM(event_type = 'profile_deleted'), 0) AS profiles_deleted,
+                COALESCE(SUM(event_type = 'match_created'), 0) AS matches_created,
+                COALESCE(SUM(event_type = 'report_received'), 0) AS reports_received
+            FROM bot_statistics_events
+            WHERE date(created_at) BETWEEN ? AND ?
+            """,
+            (start_date, end_date),
+        ).fetchone()
+        current_profiles = connection.execute(
+            "SELECT COUNT(*) AS count FROM users"
+        ).fetchone()["count"]
+
+        period_days = (
+            datetime.strptime(end_date, "%Y-%m-%d").date()
+            - datetime.strptime(start_date, "%Y-%m-%d").date()
+        ).days
+        if period_days <= 62:
+            bucket_unit = "day"
+            bucket_modifier = "+1 day"
+            bucket_expression = "date(event.created_at)"
+            bucket_start = start_date
+            bucket_end = end_date
+        elif period_days <= 730:
+            bucket_unit = "week"
+            bucket_modifier = "+7 days"
+            bucket_expression = "date(event.created_at, 'weekday 0', '-6 days')"
+            start_day = datetime.strptime(start_date, "%Y-%m-%d").date()
+            end_day = datetime.strptime(end_date, "%Y-%m-%d").date()
+            bucket_start = (start_day - timedelta(days=start_day.weekday())).isoformat()
+            bucket_end = (end_day - timedelta(days=end_day.weekday())).isoformat()
+        else:
+            bucket_unit = "month"
+            bucket_modifier = "+1 month"
+            bucket_expression = "date(event.created_at, 'start of month')"
+            bucket_start = start_date[:7] + "-01"
+            bucket_end = end_date[:7] + "-01"
+
+        series = connection.execute(
+            f"""
+            WITH RECURSIVE buckets(bucket) AS (
+                SELECT date(?)
+                UNION ALL
+                SELECT date(bucket, ?)
+                FROM buckets
+                WHERE bucket < date(?)
+            ),
+            daily_events AS (
+                SELECT
+                    {bucket_expression} AS bucket,
+                    SUM(event.event_type = 'new_user') AS new_users,
+                    SUM(event.event_type = 'profile_created') AS profiles_created,
+                    SUM(event.event_type = 'profile_deleted') AS profiles_deleted
+                FROM bot_statistics_events AS event
+                WHERE date(event.created_at) BETWEEN ? AND ?
+                GROUP BY bucket
+            )
+            SELECT
+                buckets.bucket AS date,
+                COALESCE(daily_events.new_users, 0) AS new_users,
+                COALESCE(daily_events.profiles_created, 0) AS profiles_created,
+                COALESCE(daily_events.profiles_deleted, 0) AS profiles_deleted
+            FROM buckets
+            LEFT JOIN daily_events ON daily_events.bucket = buckets.bucket
+            ORDER BY buckets.bucket
+            """,
+            (
+                bucket_start,
+                bucket_modifier,
+                bucket_end,
+                start_date,
+                end_date,
+            ),
+        ).fetchall()
+        return {
+            "totals": dict(totals),
+            "current_profiles": current_profiles,
+            "bucket": bucket_unit,
+            "series": [dict(row) for row in series],
+        }
+    finally:
+        connection.close()
+
+
 def update_furry_badge(telegram_id, badge_id):
     if badge_id not in FURRY_BADGES:
         raise ValueError(f"Unknown furry badge: {badge_id}")
@@ -1096,6 +1238,12 @@ def create_user(
             VALUES (?, 'welcome', ?)
             """,
             (telegram_id, SYSTEM_CHAT_WELCOME),
+        )
+        connection.execute(
+            """
+            INSERT INTO bot_statistics_events (event_type)
+            VALUES ('profile_created')
+            """
         )
         connection.commit()
     finally:
@@ -1677,6 +1825,13 @@ def create_match(
                 user_two,
             )
         )
+        if cursor.rowcount:
+            connection.execute(
+                """
+                INSERT INTO bot_statistics_events (event_type)
+                VALUES ('match_created')
+                """
+            )
         connection.commit()
         return cursor.rowcount > 0
     finally:
@@ -2834,6 +2989,13 @@ def add_report(reporter_id, reported_id, reason=""):
             """,
             (reporter_id, reported_id, reason),
         )
+        if cursor.rowcount:
+            connection.execute(
+                """
+                INSERT INTO bot_statistics_events (event_type)
+                VALUES ('report_received')
+                """
+            )
         connection.commit()
         return cursor.rowcount > 0
     finally:
@@ -3196,6 +3358,17 @@ def delete_user(
             )
         )
 
+        if cursor.rowcount:
+            connection.execute(
+                """
+                INSERT INTO bot_statistics_events (event_type)
+                VALUES ('profile_deleted')
+                """
+            )
+            connection.execute(
+                "DELETE FROM bot_statistics_seen_users WHERE telegram_id = ?",
+                (telegram_id,),
+            )
         connection.commit()
         return cursor.rowcount > 0
     finally:

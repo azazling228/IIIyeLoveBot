@@ -4714,6 +4714,112 @@ button.feed-author-name {
   gap: 12px;
 }
 
+.admin-statistics-range {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.admin-statistics-range label {
+  display: grid;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+.admin-statistics-range .chat-input {
+  min-width: 0;
+  padding: 10px 8px;
+}
+.admin-statistics-range .primary-button {
+  grid-column: 1 / -1;
+}
+.admin-statistics-note {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.admin-statistics-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.admin-statistics-card,
+.admin-statistics-panel {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.admin-statistics-card {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+.admin-statistics-card strong {
+  color: var(--rose);
+  font-size: 24px;
+  line-height: 1;
+}
+.admin-statistics-card span {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+.admin-statistics-panel h2 {
+  margin: 0 0 10px;
+  font-size: 17px;
+}
+.admin-statistics-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.admin-statistics-grid-line {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.admin-statistics-axis-label {
+  fill: var(--muted);
+  font-size: 11px;
+}
+.admin-statistics-line {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.admin-statistics-line--users { stroke: #7b8cff; }
+.admin-statistics-line--created { stroke: #42bd8a; }
+.admin-statistics-line--deleted { stroke: #f27b8b; }
+.admin-statistics-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.admin-statistics-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.admin-statistics-legend span::before {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  content: "";
+}
+.admin-statistics-legend--users::before { background: #7b8cff; }
+.admin-statistics-legend--created::before { background: #42bd8a; }
+.admin-statistics-legend--deleted::before { background: #f27b8b; }
+
 .admin-report-card {
   display: grid;
   gap: 8px;

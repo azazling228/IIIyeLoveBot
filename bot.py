@@ -63,6 +63,7 @@ from database import (
     expire_timed_user_bans,
     add_system_message,
     update_furry_badge,
+    record_bot_user_seen,
 )
 from furry_badges import FURRY_BADGES
 from profile_tags import PROFILE_TAG_CATEGORIES
@@ -176,6 +177,7 @@ class UserBanMiddleware(BaseMiddleware):
         sender = getattr(telegram_event, "from_user", None)
         if sender and sender.id not in BOT_ADMIN_IDS:
             touch_user_activity(sender.id)
+            record_bot_user_seen(sender.id)
             ban = get_user_ban(sender.id)
             if ban:
                 reason = f"\nПричина: {ban['reason']}" if ban["reason"] else ""

@@ -1369,6 +1369,18 @@
           </span>
           <span class="setting-chevron">›</span>
         </button>
+        <button class="profile-setting-row profile-card-action" id="open-admin-statistics" type="button">
+          <span class="setting-icon"><svg viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M5 26V6m0 20h23M10 22v-7m6 7V9m6 13v-5m6 5V4"
+              fill="none" stroke="currentColor" stroke-linecap="round"
+              stroke-linejoin="round" stroke-width="2.5"></path>
+          </svg></span>
+          <span class="setting-copy">
+            <strong>Статистика</strong>
+            <small>Показатели бота за выбранный период</small>
+          </span>
+          <span class="setting-chevron">›</span>
+        </button>
       </section>`;
     document.getElementById("back-admin-dashboard").addEventListener(
       "click",
@@ -1389,6 +1401,158 @@
     document.getElementById("open-admin-history").addEventListener(
       "click",
       () => runAction(openAdminHistory),
+    );
+    document.getElementById("open-admin-statistics").addEventListener(
+      "click",
+      () => runAction(() => openAdminStatistics()),
+    );
+  }
+
+  function formatAdminDateInput(value) {
+    const year = value.getFullYear();
+    const month = String(value.getMonth() + 1).padStart(2, "0");
+    const day = String(value.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  }
+
+  function renderAdminStatisticsChart(series) {
+    const width = 360;
+    const height = 240;
+    const left = 42;
+    const right = 334;
+    const top = 18;
+    const bottom = 190;
+    const maximum = Math.max(
+      1,
+      ...series.flatMap((point) => [
+        point.new_users,
+        point.profiles_created,
+        point.profiles_deleted,
+      ]),
+    );
+    const x = (index) => series.length < 2
+      ? (left + right) / 2
+      : left + index / (series.length - 1) * (right - left);
+    const y = (value) => bottom - value / maximum * (bottom - top);
+    const line = (key) => series
+      .map((point, index) => `${x(index)},${y(point[key])}`)
+      .join(" ");
+    const grid = [0, 0.5, 1].map((fraction) => {
+      const position = bottom - fraction * (bottom - top);
+      const value = Math.round(maximum * fraction);
+      return `<line class="admin-statistics-grid-line" x1="${left}" y1="${position}"
+          x2="${right}" y2="${position}"></line>
+        <text class="admin-statistics-axis-label" x="${left - 8}" y="${position + 4}"
+          text-anchor="end">${value}</text>`;
+    }).join("");
+    const labels = series.length
+      ? [...new Set([0, Math.floor((series.length - 1) / 2), series.length - 1])]
+        .map((index) => {
+          const label = new Intl.DateTimeFormat("ru-RU", {
+            day: "2-digit",
+            month: "2-digit",
+            timeZone: "UTC",
+          }).format(new Date(`${series[index].date}T00:00:00Z`));
+          return `<text class="admin-statistics-axis-label" x="${x(index)}"
+            y="${bottom + 24}" text-anchor="middle">${label}</text>`;
+        }).join("")
+      : "";
+    return `<svg class="admin-statistics-chart" viewBox="0 0 ${width} ${height}"
+        role="img" aria-label="График новых пользователей и изменений анкет">
+      ${grid}
+      <polyline class="admin-statistics-line admin-statistics-line--users"
+        points="${line("new_users")}"></polyline>
+      <polyline class="admin-statistics-line admin-statistics-line--created"
+        points="${line("profiles_created")}"></polyline>
+      <polyline class="admin-statistics-line admin-statistics-line--deleted"
+        points="${line("profiles_deleted")}"></polyline>
+      ${labels}
+    </svg>`;
+  }
+
+  async function openAdminStatistics(startDate = null, endDate = null) {
+    const today = new Date();
+    const initialEnd = formatAdminDateInput(today);
+    const initialStartDate = new Date(today);
+    initialStartDate.setDate(initialStartDate.getDate() - 29);
+    const start = startDate || formatAdminDateInput(initialStartDate);
+    const end = endDate || initialEnd;
+    const query = new URLSearchParams({ start_date: start, end_date: end });
+    const statistics = await api(`/api/admin/statistics?${query}`);
+    const { totals } = statistics;
+    setNativeBackAction(openAdminDashboard);
+    main.innerHTML = `
+      <button class="back-button" id="back-admin-statistics" type="button">
+        <svg class="ui-icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#aero-back"></use></svg>
+        Назад
+      </button>
+      <h1 class="page-heading">Статистика</h1>
+      <form class="admin-statistics-range" id="admin-statistics-range">
+        <label>С <input class="chat-input" type="date" name="start_date"
+          required value="${escapeHtml(start)}"></label>
+        <label>По <input class="chat-input" type="date" name="end_date"
+          required value="${escapeHtml(end)}"></label>
+        <button class="primary-button" type="submit">Показать</button>
+      </form>
+      <p class="admin-statistics-note">
+        События собираются с момента включения статистики. Старые анкеты показаны
+        отдельно в текущем количестве. График группирует данные ${({
+          day: "по дням",
+          week: "по неделям",
+          month: "по месяцам",
+        })[statistics.bucket]}.
+      </p>
+      <section class="admin-statistics-cards" aria-label="Показатели за период">
+        <article class="admin-statistics-card">
+          <strong>${Number(totals.new_users).toLocaleString("ru-RU")}</strong>
+          <span>Новые пользователи</span>
+        </article>
+        <article class="admin-statistics-card">
+          <strong>${Number(totals.profiles_created).toLocaleString("ru-RU")}</strong>
+          <span>Анкет создано</span>
+        </article>
+        <article class="admin-statistics-card">
+          <strong>${Number(totals.profiles_deleted).toLocaleString("ru-RU")}</strong>
+          <span>Анкет удалено</span>
+        </article>
+        <article class="admin-statistics-card">
+          <strong>${Number(totals.matches_created).toLocaleString("ru-RU")}</strong>
+          <span>Новых мэтчей</span>
+        </article>
+        <article class="admin-statistics-card">
+          <strong>${Number(totals.reports_received).toLocaleString("ru-RU")}</strong>
+          <span>Получено жалоб</span>
+        </article>
+        <article class="admin-statistics-card">
+          <strong>${Number(statistics.current_profiles).toLocaleString("ru-RU")}</strong>
+          <span>Анкет сейчас</span>
+        </article>
+      </section>
+      <section class="admin-statistics-panel" aria-label="График статистики">
+        <h2>Динамика за период</h2>
+        ${renderAdminStatisticsChart(statistics.series)}
+        <div class="admin-statistics-legend">
+          <span class="admin-statistics-legend--users">Новые пользователи</span>
+          <span class="admin-statistics-legend--created">Созданные анкеты</span>
+          <span class="admin-statistics-legend--deleted">Удалённые анкеты</span>
+        </div>
+      </section>`;
+    document.getElementById("back-admin-statistics").addEventListener(
+      "click",
+      openAdminDashboard,
+    );
+    document.getElementById("admin-statistics-range").addEventListener(
+      "submit",
+      (event) => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const startInput = form.elements.namedItem("start_date");
+        const endInput = form.elements.namedItem("end_date");
+        runAction(() => openAdminStatistics(
+          startInput.value,
+          endInput.value,
+        ));
+      },
     );
   }
 
